@@ -1,7 +1,5 @@
 # Fluid Lab: seven-release agent implementation plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** Ship seven independently verifiable increments of FluidDynamicsMetal. Someone can play immediately, an undergraduate can predict and explain a result, and an advanced learner can reproduce the calculation.
 
 **Architecture:** Keep one simulation and reveal three depths of explanation. Share Swift state, numerical contracts and Metal code between native clients. Observation is read-only; comparison and physical experiments get explicit, isolated simulation sessions. The Mac volume view uses the existing 3D state.

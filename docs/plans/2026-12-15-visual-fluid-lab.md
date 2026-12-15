@@ -1,7 +1,5 @@
 # Visual Fluid Lab Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** Let a newcomer discover a surprising feature of moving fluid, an undergraduate explain it using vector calculus and a numerical methods student check the calculation, all in the same scene.
 
 **Architecture:** Extend the three existing 256² lessons with optional 2D observation tools. Sample the current solver state on the GPU, share mathematical conventions and lesson state across platforms, and keep input and presentation native. Observing a scene must never advance or perturb the solver.
