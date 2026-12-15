@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seeing the mathematics of fluid dynamics — FluidDynamicsMetal</title>
+<style>
+body{margin:0;color:#183444;background:#f9fbfa;font:17px/1.58 system-ui,sans-serif}
+main,header{max-width:46rem;margin:auto;padding:2rem 5%}
+header{background:#102d40;color:white;border-bottom:6px solid #edaa53}
+small,h3,dt,strong{font-weight:650}small{letter-spacing:.09em;color:#8fe2da}
+h1,h2{font-family:Georgia,serif;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(2.2rem,6vw,3.9rem);margin:.5em 0}
+h2{font-size:1.95rem;border-top:1px solid #91b7bc;padding-top:1em;margin-top:1.6em}
+h3,dt,a{color:#076761}h3{margin-bottom:0}p{margin:.55em 0 1em}
+dd{margin:0 0 .8em}table{width:100%;border-collapse:collapse;font-size:.92em}
+td,th{text-align:left;vertical-align:top;padding:.55em .3em;border-bottom:1px solid #bed3d6}
+blockquote,.math{background:#e4f2ef;margin:1em 0;padding:1em;border-left:3px solid #08766c}
+.math{font:1.17em/1.7 Georgia,serif;text-align:center}
+tr,blockquote,.math{break-inside:avoid}h2,h3,dt{break-after:avoid}
+@media print{body{font-size:11pt;background:white}header,main{padding:0}header,small{background:white;color:#183444}nav{display:none}h1{font-size:28pt}h2{font-size:19pt}}
+</style>
+</head>
+<body>
+<header>
+<small>FLUIDDYNAMICSMETAL · DESIGN REPORT · 15 DEC 2026</small>
+<h1>Seeing the mathematics of fluid dynamics</h1>
+<p>How an interactive fluid simulation can invite play, teach vector calculus and support numerical experiments.</p>
+</header>
+<main>
+<p><strong>Start with something worth watching.</strong> Two ribbons of dye curl around one another. A student pauses the flow and puts a paddle wheel where the dye moves fastest. Will it spin fastest there, too? That moment between seeing and predicting is where this app can teach.</p>
+<p>FluidDynamicsMetal already runs a real-time GPU simulation on Mac, iPhone and iPad. Its 2D experiments offer dye, velocity, vorticity and pressure views, particles, trails, arrows and repeatable starting conditions. A Mac preview adds a movable slice through a 64³ simulation. The following ideas are proposals for building on that foundation.</p>
+<p><strong>Audience:</strong> welcome curious newcomers, design the explanations around undergraduate mathematics and physics, and let engineering students inspect the numerical method. Give all three audiences the same fluid to explore.</p>
+<nav aria-label="Contents"><a href="#geometry">Geometry</a> · <a href="#equations">Equations</a> · <a href="#rendering">Rendering</a> · <a href="#experiments">Experiments</a> · <a href="#compare">Comparison</a> · <a href="#measure">Instruments</a> · <a href="#interface">Interface</a> · <a href="#further">Further ideas</a> · <a href="#priorities">Priorities</a></nav>
+
+<h2 id="geometry">1. Make the mathematics visible</h2>
+<h3>A probe with a physical meaning</h3>
+<p>Click or touch a point to inspect the flow. Keep a small geometric illustration on the canvas and put the numbers in a quiet inspector. For example, at (0.42, 0.68) a velocity of (0.83, −0.24) gives a speed of 0.864. Pressure, divergence and signed vorticity complete the local picture. These are illustrative values in simulation coordinates.</p>
+<table>
+<tr><th>Quantity</th><th>What to draw at the sample point</th></tr>
+<tr><td>Velocity</td><td>An arrow for direction and magnitude.</td></tr>
+<tr><td>Divergence</td><td>A small circle expanding or contracting with the local area change.</td></tr>
+<tr><td>Vorticity</td><td>A paddle wheel turning with local fluid spin, half the signed 2D curl.</td></tr>
+<tr><td>Pressure gradient</td><td>An arrow toward increasing pressure. Pressure acceleration points the other way.</td></tr>
+<tr><td>Strain rate</td><td>A circle deforming into an ellipse.</td></tr>
+<tr><td>Material acceleration</td><td>An arrow showing how velocity changes along a particle’s path.</td></tr>
+</table>
+<p>Move the wheel from a vortex core to a fast, nearly uniform current. Speed measures how quickly fluid passes; vorticity measures local rotation. A curved path alone does not establish local spin.</p>
+<h3>A deformable material grid</h3>
+<p>Release a regular lattice of marked fluid particles. Connect the same neighbours as the lattice stretches, folds and wraps around vortices. Leave a faint copy of the starting grid behind. The stationary coordinates describe the Eulerian view; the travelling marks give the Lagrangian view.</p>
+<p>Select one cell and track its area relative to its initial area. In a smooth incompressible flow the exact material area stays constant even during dramatic shear. This gives the Jacobian determinant of the flow map a visual meaning. Measured drift can come from the simulated velocity, trajectory integration or too few samples along curved edges.</p>
+<h3>Three meanings of a line</h3>
+<dl>
+<dt>Streamline</dt><dd>Trace a curve tangent to velocity everywhere in one frozen snapshot.</dd>
+<dt>Pathline</dt><dd>Follow one particle over time. Existing particle trails show a recent segment.</dd>
+<dt>Streakline</dt><dd>Continuously release markers from one location and connect their present positions in release order.</dd>
+</dl>
+<p>Overlay the three with distinct line styles. Begin in steady flow, where the corresponding curves coincide, then change the flow and watch them separate.</p>
+
+<h2 id="equations">2. Make the equations interactive</h2>
+<p>In an optional Equation Explorer, select a term in the constant-density incompressible Navier–Stokes equations to see the relevant field and a short explanation.</p>
+<div class="math">∂<b>u</b>/∂t + (<b>u</b>·∇)<b>u</b> = −∇p/ρ + ν∇²<b>u</b> + <b>f</b><br>∇·<b>u</b> = 0</div>
+<table>
+<tr><th>Term</th><th>Question to investigate</th></tr>
+<tr><td>Local change</td><td>How does velocity change at a fixed point?</td></tr>
+<tr><td>Advection</td><td>How does the flow transport momentum?</td></tr>
+<tr><td>Pressure</td><td>Which way does a pressure gradient accelerate the fluid?</td></tr>
+<tr><td>Viscosity</td><td>How do neighbouring velocities become more alike?</td></tr>
+<tr><td>Forcing</td><td>Where does an external influence add motion?</td></tr>
+<tr><td>Incompressibility</td><td>Where does a small parcel tend to expand or contract?</td></tr>
+</table>
+<p>Distinguish the governing equations from what the current code approximates. Explicit motion damping is not viscous diffusion. Swirl enhancement is an extra numerical technique. Keep viscosity conceptual until the app implements and validates a diffusion operator. A step is a solver advance, not a second.</p>
+<h3>Watch the solver solve</h3>
+<p>Open a single step and inspect its stages: advect velocity and dye, apply forces, compute and enhance vorticity, measure divergence, solve for pressure, subtract the pressure gradient and inspect the corrected flow. During the existing 40 pressure iterations, graph the residual of the discrete pressure equation.</p>
+<p>Compare divergence computed before and after projection on the same scale. Show the removed gradient alongside the remaining velocity. This makes the Helmholtz–Hodge decomposition tangible and lets students distinguish pressure-solve convergence from the divergence left in the resulting flow.</p>
+
+<h2 id="rendering">3. Give every rendering style a purpose</h2>
+<h3>Luminous ink</h3>
+<p>Set fine turquoise and amber filaments against deep black. Let independent dye sources intertwine, with subtle bloom and slow playback. Preserve faint concentrations and provide a plain quantitative rendering so a glow never masquerades as measured dye.</p>
+<h3>Engraved flow</h3>
+<p>Line integral convolution (LIC) smears a noise texture along instantaneous streamlines. The fine grain reveals recirculation, separatrices, shear layers, saddle points and stagnation regions between sparse arrows. Static LIC shows orientation; arrows or a directional treatment supply the sense of motion. Investigate animated LIC on Metal.</p>
+<h3>Topographic fluid</h3>
+<p>Draw labelled contours of pressure, speed, vorticity or dye with adjustable spacing. Overlay velocity arrows on isobars to investigate curved motion. For suitable incompressible 2D flows, contours of a streamfunction also trace streamlines.</p>
+<h3>Vortex anatomy</h3>
+<p>Use a balanced diverging palette with a clear zero and contours around strong rotation. An Okubo–Weiss diagnostic could distinguish strain-dominated regions from rotation-dominated ones. Look between two vortices for a region that stretches material.</p>
+<h3>Volumetric 3D</h3>
+<p>Build on the Mac slice viewer with ray-marched translucent dye, illuminated clouds, streamtubes and surfaces of constant vorticity magnitude. Add clipping planes, orthogonal slices and an orbiting perspective view. Keep a precise cross-section available: a bright volume projection and a high local concentration answer different questions.</p>
+
+<h2 id="experiments">4. Build a laboratory of questions</h2>
+<p>Start each experiment with a prediction, change one condition, then ask what observation would settle the question.</p>
+<table>
+<tr><th>Experiment</th><th>What to look for</th></tr>
+<tr><td>Vortex pair</td><td>Orbit or translation as the signs of circulation change.</td></tr>
+<tr><td>Taylor–Green vortex</td><td>Symmetrical periodic cells and predictable viscous decay.</td></tr>
+<tr><td>Kelvin–Helmholtz instability</td><td>A perturbed shear layer rolling into waves and vortices.</td></tr>
+<tr><td>Flow past a cylinder</td><td>An alternating vortex street as Reynolds number changes.</td></tr>
+<tr><td>Lid-driven cavity</td><td>Nested recirculation driven by a moving boundary.</td></tr>
+<tr><td>Couette flow</td><td>A linear velocity profile between sliding plates in steady simple shear.</td></tr>
+<tr><td>Poiseuille flow</td><td>A parabolic velocity profile in steady pressure-driven channel flow.</td></tr>
+<tr><td>Double gyre</td><td>Chaotic advection through repeated stretching and folding.</td></tr>
+<tr><td>Lamb–Oseen vortex</td><td>A vortex core spreading through viscous diffusion.</td></tr>
+<tr><td>Vortex ring</td><td>A travelling three-dimensional structure resembling a smoke ring.</td></tr>
+</table>
+<blockquote><strong>Why does a vortex street form behind a cylinder?</strong> Begin with a steady wake. Predict what will happen as the incident speed increases. Change it, inspect the wake and relate the change to Re = UL/ν, where U is speed, L is cylinder diameter and ν is kinematic viscosity.</blockquote>
+<p>The cylinder requires validated viscosity and solid boundaries. A prescribed double gyre offers an earlier way to explore mixing. Label prescribed velocity fields separately from solved flows.</p>
+
+<h2 id="compare">5. Compare two simulations</h2>
+<p>Run two copies with the same initial state, camera, step count, colour scales and optionally mirrored input. Vary one parameter. Synchronize pause, step and restart. Offer a difference field, Δ<b>u</b> = <b>u</b><sub>A</sub> − <b>u</b><sub>B</sub>, to expose small departures.</p>
+<p>Try doubling initial speed, reversing one vortex, disabling swirl enhancement or comparing 10 pressure iterations with 40. To study numerical diffusion at different resolutions, first align coordinates, time intervals and sampling.</p>
+<p><strong>Start with a scale lock.</strong> The current speed, pressure and curl colours adapt each frame. That reveals detail but can make a weakening vortex look undiminished. Fixed ranges let the eye compare magnitudes honestly.</p>
+
+<h2 id="measure">6. Add mathematical instruments</h2>
+<p>Graph kinetic energy per unit density and enstrophy over solver steps. One measures motion; the other weights intense rotation.</p>
+<div class="math">E = ½ ∫<sub>Ω</sub> |<b>u</b>|² dA &nbsp; &nbsp; Z = ½ ∫<sub>Ω</sub> ω² dA</div>
+<h3>Draw a loop and discover Stokes’ theorem</h3>
+<p>Let the learner draw a positively oriented closed boundary around a vortex. Sum tangential velocity along the boundary and separately integrate signed vorticity over its interior. In the plane, Green’s circulation theorem gives:</p>
+<div class="math">Γ = ∮<sub>∂A</sub> <b>u</b>·d<b>l</b> = ∬<sub>A</sub> ω dA</div>
+<p>Drag the loop across the vortex. Stretch it. Enclose a second vortex of the opposite sign. Can the total be nearly zero even though both vortices are strong? Show both estimates and their discrepancy. Numerical error is part of the lesson.</p>
+<p>Other instruments include total dye, maximum speed, mean and maximum absolute divergence, pressure residual, material area change and mixing efficiency. An energy spectrum opens a route to Fourier analysis and energy transfer across spatial scales.</p>
+
+<h2 id="interface">7. Keep the fluid at the centre</h2>
+<p>Offer three depths of engagement with the same scene. Let people move between them without losing the moment they wanted to understand.</p>
+<dl>
+<dt>Explore</dt><dd>Play with brushes, dye and motion. Keep the canvas open and mathematics optional.</dd>
+<dt>Learn</dt><dd>Pose one question, make a prediction and reveal a geometric explanation followed by the equation.</dd>
+<dt>Investigate</dt><dd>Inspect samples, numerical methods, comparable scales, graphs and errors.</dd>
+</dl>
+<p>On Mac and iPad, surround the canvas with a collapsible experiment and layer browser on the left, instruments on the right and equations above the playback controls. On iPhone, use a compact toolbar and contextual sheets. Close every panel to return to the fluid.</p>
+
+<h2 id="further">8. Four longer-term ideas</h2>
+<h3>A differential-operator magnifier</h3>
+<p>Magnify a grid cell and show the neighbours, arrows, values and arithmetic behind a derivative. For uniform spacing, a centred divergence approximation is:</p>
+<div class="math">∇·<b>u</b> ≈ (u<sub>R</sub> − u<sub>L</sub>)/(2Δx) + (v<sub>T</sub> − v<sub>B</sub>)/(2Δy)</div>
+<p>Use the actual solver stencil and explain boundary handling. This is where calculus becomes a GPU calculation.</p>
+<h3>Ride with a particle</h3>
+<p>Switch between a fixed observer and one following a parcel. Compare their readings to explain the material derivative, D<b>u</b>/Dt = ∂<b>u</b>/∂t + (<b>u</b>·∇)<b>u</b>.</p>
+<h3>Reverse the mixing</h3>
+<p>Replay a prescribed velocity history in reverse order with reversed sign. Compare the returned dye with its starting outline. Separate ideal reversibility, integration error, numerical smoothing and physical diffusion. Simply negating the last velocity of an unsteady flow is insufficient.</p>
+<h3>A mathematical flow playground</h3>
+<p>Enter <b>u</b> = (−y, x) for rigid rotation or <b>u</b> = (x, −y) for area-preserving saddle flow. Display streamlines, divergence, curl and critical points. Students can investigate vector calculus before studying a momentum equation.</p>
+
+<h2 id="priorities">9. What to build first</h2>
+<p>Original opportunity ranking. Visual and learning scores are judgements out of five; effort is relative, not a schedule.</p>
+<table>
+<tr><th>Opportunity</th><th>Visual</th><th>Learning</th><th>Effort</th></tr>
+<tr><td>1. Material grid</td><td>5</td><td>5</td><td>Medium</td></tr>
+<tr><td>2. Probes and wheels</td><td>4</td><td>5</td><td>Medium</td></tr>
+<tr><td>3. Streamlines and LIC</td><td>5</td><td>4</td><td>Medium</td></tr>
+<tr><td>4. Contours and scale locks</td><td>4</td><td>5</td><td>Low–medium</td></tr>
+<tr><td>5. Live graphs</td><td>3</td><td>5</td><td>Medium</td></tr>
+<tr><td>6. Circulation and Stokes</td><td>5</td><td>5</td><td>Medium</td></tr>
+<tr><td>7. Equations and solver stepping</td><td>4</td><td>5</td><td>High</td></tr>
+<tr><td>8. Synchronized comparison</td><td>4</td><td>5</td><td>High</td></tr>
+<tr><td>9. Viscosity and boundaries</td><td>5</td><td>5</td><td>High</td></tr>
+<tr><td>10. Volumetric rendering</td><td>5</td><td>4</td><td>High</td></tr>
+</table>
+<p><strong>Recommended first collection:</strong> luminous dye and continuous flow textures, a deformable grid, probes with paddle wheels, contours with quantitative legends and a hands-on circulation experiment. Each makes a mathematical relationship visible using the existing 2D flow.</p>
+<blockquote>See the flow. Understand the equations. Discover the mathematics.</blockquote>
+</main>
+</body>
+</html>
