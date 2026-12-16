@@ -146,6 +146,73 @@ final class HUDUITests: XCTestCase {
         lesson.tap()
         XCTAssertTrue(app.staticTexts["Step 0"].waitForExistence(timeout: 5))
     }
+    // MARK: Fluid Lab A5 — speed and spin
+
+    private func waitForLabel(_ id: String, containing fragment: String, timeout: TimeInterval = 8,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.staticTexts[id]
+        let predicate = NSPredicate(format: "label CONTAINS %@", fragment)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout)
+        XCTAssertEqual(result, .completed, "\(id) should contain “\(fragment)”; got \(element.exists ? element.label : "missing")", file: file, line: line)
+    }
+
+    func testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        let inspect = app.switches["lab.probe.inspect"]
+        tap(inspect)
+        waitForLabel("lab.probe.prompt", containing: "tiny wheel")
+        tap(app.buttons["lab.probe.predictCore"])
+        tap(app.buttons["lab.probe.core"])
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        waitForLabel("lab.probe.compact", containing: "Clockwise spin")
+        tap(app.buttons["lab.probe.pin"])
+        waitForLabel("lab.probe.pinned", containing: "A (double ring) · cell (89, 127) · step 0")
+        tap(app.buttons["lab.probe.rim"])
+        waitForLabel("lab.probe.readout", containing: "cell (63, 127) · step 0")
+        waitForLabel("lab.probe.comparison", containing: "Fast motion is not the same as spin.")
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); capture.name = "iOS-probe-core-rim"; capture.lifetime = .keepAlways; add(capture)
+        tap(app.buttons["lab.probe.advance"])
+        waitForLabel("lab.probe.prompt", containing: "Speed measures motion past a point")
+        tap(app.switches["lab.probe.calculation"])
+        waitForLabel("lab.probe.calculationText", containing: "ω ≈")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0", "Inspecting never advances the lesson")
+        // A canvas tap selects a cell without adding dye or stepping.
+        let canvas = app.images["lessonCanvas"]
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).tap()
+        waitForLabel("lab.probe.compact", containing: "B (")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+        app.buttons["transport.step"].tap()
+        XCTAssertTrue(app.staticTexts["Step 1"].waitForExistence(timeout: 5))
+        waitForLabel("lab.probe.pinned", containing: "A: none pinned")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            waitForLabel("lab.probe.compact", containing: "B (")
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = "iOS-probe-\(orientation.rawValue)"; shot.lifetime = .keepAlways; add(shot)
+        }
+        app.buttons["transport.restart"].tap()
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+        tap(inspect)
+        XCTAssertFalse(app.staticTexts["lab.probe.compact"].exists && app.staticTexts["lab.probe.compact"].isHittable,
+                       "Leaving Inspect dismisses the readout")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+    }
+
+    func testProbeOppositeRotationRetry() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.buttons["experimentAdjustment"])
+        app.buttons["Opposite rotation"].tap()
+        tap(app.switches["lab.probe.inspect"])
+        let vortex = app.segmentedControls["lab.probe.vortex"]
+        reveal(vortex); vortex.buttons["Right vortex"].tap()
+        tap(app.buttons["lab.probe.core"])
+        waitForLabel("lab.probe.readout", containing: "cell (166, 127)")
+        waitForLabel("lab.probe.compact", containing: "Anticlockwise spin")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+    }
+
     func testEveryLessonWorkflowAndSquareLayout() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         for (index, title) in ["Dye carried by a flow", "Two interacting vortices", "Stretching dye by stirring"].enumerated() {

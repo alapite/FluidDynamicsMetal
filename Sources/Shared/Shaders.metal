@@ -360,22 +360,31 @@ kernel void reduceFieldStatistics(device const float4 *partials [[buffer(0)]], d
                             max(1e-5f, max(abs(values[0].y - mean), abs(values[0].z - mean))));
     }
 }
+// locks.x / locks.y fix the speed / curl extent (Lock); zero keeps the adaptive extent (Auto).
 fragment float4 displayField(VertexOut in [[stage_in]], texture2d<float> field [[texture(0)]],
-                             constant float4 &stats [[buffer(0)]], constant uint &choice [[buffer(1)]]) {
+                             constant float4 &stats [[buffer(0)]], constant uint &choice [[buffer(1)]],
+                             constant float2 &locks [[buffer(2)]]) {
     constexpr sampler s(filter::nearest);
     float2 value = field.sample(s, in.textureCoorinates).xy;
     float3 color;
+    bool clipped = false;
     if (choice == 0) {
         float concentration = max(0.0f, value.x), t = sqrt(concentration / (1 + concentration));
         color = t < 0.5 ? mix(float3(0), float3(0.02, 0.32, 0.85), t * 2) : mix(float3(0.02, 0.32, 0.85), float3(0.8, 1, 1), (t - 0.5) * 2);
     } else if (choice == 2) {
-        float t = saturate(length(value) / stats.y);
+        float extent = locks.x > 0 ? locks.x : stats.y;
+        float raw = length(value) / extent, t = saturate(raw);
+        clipped = locks.x > 0 && raw > 1;
         color = t < 0.5 ? mix(float3(0.09, 0.02, 0.18), float3(0.02, 0.65, 0.60), t * 2) : mix(float3(0.02, 0.65, 0.60), float3(1, 0.92, 0.20), (t - 0.5) * 2);
     } else {
         // Positive curl is clockwise in downward-positive texture coordinates.
-        float signedValue = choice == 1 ? (value.x - stats.x) / stats.w : value.x / stats.z;
+        float extent = locks.y > 0 ? locks.y : stats.z;
+        float signedValue = choice == 1 ? (value.x - stats.x) / stats.w : value.x / extent;
+        clipped = choice == 3 && locks.y > 0 && abs(signedValue) > 1;
         color = mix(float3(0.88), signedValue < 0 ? float3(0.08, 0.35, 0.85) : float3(0.95, 0.38, 0.06), saturate(abs(signedValue)));
     }
+    // Locked scales mark clipped values with dark diagonal stripes instead of hiding them.
+    if (clipped && fmod(floor((in.position.x + in.position.y) / 6.0f), 2.0f) == 0) color *= 0.55f;
     return float4(color, 1);
 }
 struct OverlayOut { float4 position [[position]]; float2 local; float alpha; };
@@ -499,4 +508,116 @@ fragment float4 startingOutlineFragment(StartingOutlineOut in [[stage_in]]) {
     float core = 1.0f - smoothstep(0.25f, 0.75f, edge);
     float alpha = 1.0f - smoothstep(0.75f, 1.5f, edge);
     return float4(float3(mix(0.06f, 0.83f, core)), alpha * 0.65f);
+}
+
+// MARK: Fluid Lab probe
+
+// GPU ABI: matches ProbeRequestData in ProbeSampler.swift.
+struct ProbeRequestData { uint2 cell; uint slot; uint padding; };
+// GPU ABI: matches ProbeRawSample in LabInspection.swift (56-byte stride). Storage components:
+// +x right, +y down; `top` is row − 1. Edge neighbours are clamped and rejected on the CPU.
+struct ProbeResult {
+    float2 centre; float2 left; float2 right; float2 top; float2 bottom;
+    float curl; float speedMaximum; float curlExtent; uint valid;
+};
+
+// Reads cell centres exactly from the current velocity and the matching final curl.
+kernel void sampleProbe(texture2d<float, access::read> velocity [[texture(0)]],
+                        texture2d<float, access::read> curl [[texture(1)]],
+                        device const float4 &statistics [[buffer(0)]],
+                        device ProbeResult *results [[buffer(1)]],
+                        constant ProbeRequestData &request [[buffer(2)]],
+                        uint gid [[thread_position_in_grid]]) {
+    if (gid != 0) return;
+    uint2 size(velocity.get_width(), velocity.get_height());
+    uint2 c = min(request.cell, size - 1);
+    ProbeResult result;
+    result.centre = velocity.read(c).xy;
+    result.left = velocity.read(uint2(c.x > 0 ? c.x - 1 : 0, c.y)).xy;
+    result.right = velocity.read(uint2(min(c.x + 1, size.x - 1), c.y)).xy;
+    result.top = velocity.read(uint2(c.x, c.y > 0 ? c.y - 1 : 0)).xy;
+    result.bottom = velocity.read(uint2(c.x, min(c.y + 1, size.y - 1))).xy;
+    result.curl = curl.read(c).x;
+    result.speedMaximum = statistics.y;
+    result.curlExtent = statistics.z;
+    result.valid = 1;
+    results[request.slot] = result;
+}
+
+// GPU ABI: matches ProbeGlyph in FieldVisualization.swift (48-byte stride).
+// kind: 0 live wheel, 1 velocity arrow, 2 pinned wheel, 3 sampling ring.
+struct ProbeGlyph {
+    float2 centre; float2 direction; float length; float radius; float phase; float spin;
+    uint kind; float alpha; float2 padding;
+};
+struct ProbeGlyphOut {
+    float4 position [[position]];
+    float2 local;
+    uint kind [[flat]];
+    float length [[flat]];
+    float radius [[flat]];
+    float phase [[flat]];
+    float spin [[flat]];
+    float alpha [[flat]];
+};
+vertex ProbeGlyphOut probeGlyphVertex(uint vid [[vertex_id]], uint instance [[instance_id]],
+                                      const device ProbeGlyph *glyphs [[buffer(0)]],
+                                      constant float2 &pointSize [[buffer(1)]]) {
+    ProbeGlyph g = glyphs[instance];
+    float2 corner = quadCorners[vid];
+    float2 local, offset;
+    if (g.kind == 1) {
+        float2 d = g.direction, n = float2(-d.y, d.x);
+        float along = mix(-4.0f, g.length + 8.0f, (corner.x + 1) * 0.5f);
+        float across = corner.y * 8.0f;
+        local = float2(along, across);
+        offset = d * along + n * across;
+    } else {
+        local = corner * (g.radius + 12);
+        offset = local;
+    }
+    float2 uv = g.centre + offset / pointSize;
+    return {float4(uv.x * 2 - 1, 1 - uv.y * 2, 0, 1), local, g.kind, g.length, g.radius, g.phase, g.spin, g.alpha};
+}
+// Local coordinates are points with +y down. Positive spin is anticlockwise on screen.
+fragment float4 probeGlyphFragment(ProbeGlyphOut in [[stage_in]]) {
+    float2 p = in.local;
+    float3 ink = float3(1);
+    float d;
+    if (in.kind == 1) {
+        float L = in.length;
+        d = min(segmentDistance(p, float2(0), float2(L, 0)),
+                min(segmentDistance(p, float2(L, 0), float2(L - 6, -4.5)), segmentDistance(p, float2(L, 0), float2(L - 6, 4.5))));
+    } else {
+        float R = in.radius, r = length(p);
+        d = abs(r - R);
+        if (in.kind == 2) d = min(d, abs(r - R + 3.5f));
+        if (in.kind != 3) {
+            // Three spokes turned anticlockwise by the illustrative phase.
+            for (int k = 0; k < 3; ++k) {
+                float a = in.phase + float(k) * 2.0943951f + 1.5707963f;
+                d = min(d, segmentDistance(p, float2(0), float2(cos(a), -sin(a)) * R));
+            }
+            float s = in.spin;
+            if (abs(s) > 0.00025f) {
+                // Static signed arc with a chevron at its leading end.
+                float sign = s > 0 ? 1.0f : -1.0f, arcRadius = R + 6, start = 0.5235988f, span = 4.1887902f;
+                float theta = atan2(-p.y, p.x);
+                float rel = fract((sign * (theta - start)) / 6.2831853f) * 6.2831853f;
+                if (rel <= span) d = min(d, abs(length(p) - arcRadius));
+                float endAngle = start + sign * span;
+                float2 e = float2(cos(endAngle), -sin(endAngle)) * arcRadius;
+                float2 tangent = sign * float2(-sin(endAngle), -cos(endAngle));
+                float2 radial = normalize(e);
+                d = min(d, min(segmentDistance(p, e, e - tangent * 5 + radial * 4), segmentDistance(p, e, e - tangent * 5 - radial * 4)));
+                ink = s > 0 ? float3(0.45, 0.70, 1.0) : float3(1.0, 0.62, 0.25);
+            }
+        }
+        if (in.kind == 3) ink = float3(0.8);
+    }
+    float core = 1 - smoothstep(0.9f, 1.6f, d);
+    float halo = 1 - smoothstep(2.2f, 3.2f, d);
+    float alpha = max(core, halo * 0.8f) * in.alpha;
+    if (alpha <= 0.001f) discard_fragment();
+    return float4(ink * core / max(core, halo * 0.8f + 1e-4f), alpha);
 }

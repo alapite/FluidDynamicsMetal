@@ -172,6 +172,8 @@ struct SimulationState {
     private(set) var displayOptions = DisplayOptions()
     private(set) var startingOutlineEnabled = false
     private(set) var inspection3D = InspectionState3D()
+    /// Fluid Lab speed-and-spin probe. Observation only: it never advances or perturbs the solver.
+    private(set) var lab = LabInspection()
     private(set) var stepCount = 0
     private(set) var pendingSteps = 0
     private(set) var resetting = false
@@ -201,7 +203,47 @@ struct SimulationState {
         startingOutlineEnabled = enabled
         return true
     }
-    var acceptsInput: Bool { mode == .freePlay && shouldAdvance }
+    var acceptsInput: Bool { mode == .freePlay && shouldAdvance && !lab.isInspecting }
+    /// Inspect is an explicit Free Play tool and part of Two interacting vortices.
+    var offersProbe: Bool { mode == .freePlay || mode == .experiment(.interactingVortices) }
+    mutating func setInspecting(_ value: Bool) {
+        guard offersProbe || !value else { return }
+        lab.setInspecting(value)
+    }
+    @discardableResult mutating func selectProbeCell(_ cell: SIMD2<Int32>, grid: SIMD2<Int32>) -> Bool {
+        guard offersProbe, !resetting else { return false }
+        return lab.select(cell, grid: grid)
+    }
+    @discardableResult mutating func moveProbe(by delta: SIMD2<Int32>, grid: SIMD2<Int32>) -> Bool {
+        guard offersProbe, lab.isInspecting, !resetting else { return false }
+        return lab.move(by: delta, grid: grid)
+    }
+    /// Jumps to a verified lesson cell; only the vortex lesson grid has them.
+    @discardableResult mutating func jumpProbe(to landmark: ProbeLandmark) -> Bool {
+        guard mode == .experiment(.interactingVortices) else { return false }
+        return selectProbeCell(VerifiedProbeCells.cell(landmark, vortex: lab.vortex), grid: VerifiedProbeCells.grid)
+    }
+    mutating func setProbeVortex(_ vortex: ProbeVortex) { lab.setVortex(vortex) }
+    /// Pin pauses, then saves A once a reading represents the fully drained step.
+    @discardableResult mutating func pinProbe() -> Bool {
+        guard offersProbe, lab.isInspecting, lab.selection != nil, !resetting, !inactive else { return false }
+        if !userPaused { userPaused = true; pendingSteps = 0 }
+        lab.requestPin()
+        lab.completePinIfReady(step: stepCount, pendingSteps: pendingSteps)
+        return true
+    }
+    @discardableResult mutating func acceptProbe(_ outcome: ProbeOutcome) -> Bool {
+        guard lab.accept(outcome) else { return false }
+        lab.completePinIfReady(step: stepCount, pendingSteps: pendingSteps)
+        return true
+    }
+    /// Resize or replaced resources: outstanding measurements become obsolete.
+    mutating func invalidateLabSnapshots(grid: SIMD2<Int32>?) { lab.invalidateSnapshots(grid: grid) }
+    mutating func setScaleLock(_ field: LabScaleField, locked: Bool) { lab.setScale(field, locked: locked) }
+    mutating func predictProbe(_ value: ProbePrediction) { lab.predict(value) }
+    mutating func advanceProbeStage() { lab.advanceStage() }
+    mutating func setProbeCalculation(_ value: Bool) { lab.setShowsCalculation(value) }
+    mutating func predictRotation(_ value: RotationPrediction) { lab.predictRotation(value) }
     var status: String { complete ? "Experiment complete. Restart to compare." : "Step \(stepCount)" }
     mutating func nextField() {
         guard !mode.is3D else { return }
@@ -222,7 +264,7 @@ struct SimulationState {
     mutating func togglePause() {
         guard !complete else { return }
         userPaused.toggle()
-        if !userPaused { pendingSteps = 0 }
+        if !userPaused { pendingSteps = 0; lab.clearPinned() }
     }
     @discardableResult mutating func requestSingleStep() -> Bool {
         guard canStep else { return false }
@@ -235,6 +277,7 @@ struct SimulationState {
         guard shouldAdvance || (canStep && pendingSteps > 0) else { return false }
         if userPaused { pendingSteps -= 1 }
         stepCount += 1
+        lab.stepAccepted()
         if complete { userPaused = true; pendingSteps = 0 }
         return true
     }
@@ -244,12 +287,16 @@ struct SimulationState {
         guard !mode.is3D else { return }
         tuning = mode == .freePlay ? SimulationTuning() : .lesson
     }
-    mutating func beginReset() { resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true } }
+    mutating func beginReset() {
+        resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
+        lab.invalidateSnapshots(grid: nil)
+    }
     mutating func finishReset() { resetting = false }
     mutating func selectMode(_ mode: SimulationMode) {
         if self.mode == .freePlay { freePlayTuning = tuning; freePlayField = field; freePlayOptions = displayOptions }
         self.mode = mode
         startingOutlineEnabled = false
+        lab.resetForModeChange()
         if let lesson = mode.experiment {
             adjustment = lesson.defaultAdjustment; tuning = .lesson
             field = lesson.defaultField; displayOptions = lesson.defaultDisplayOptions; userPaused = true

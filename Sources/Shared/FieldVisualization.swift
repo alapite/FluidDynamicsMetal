@@ -1,6 +1,21 @@
 import Metal
 import simd
 
+/// GPU ABI: matches ProbeGlyph in Shaders.metal (48-byte stride, 8-byte alignment).
+/// kind: 0 live wheel, 1 velocity arrow, 2 pinned wheel, 3 sampling or edge ring.
+/// Sizes are view points; `direction` is a unit vector with +y down on screen.
+struct ProbeGlyph: Equatable {
+    var centre: SIMD2<Float>
+    var direction: SIMD2<Float>
+    var length: Float
+    var radius: Float
+    var phase: Float
+    var spin: Float
+    var kind: UInt32
+    var alpha: Float
+    var padding = SIMD2<Float>.zero
+}
+
 @MainActor
 final class FieldVisualization {
     let metal: MetalDevice
@@ -13,6 +28,7 @@ final class FieldVisualization {
     private var outlineBuffers: [ExperimentID: (buffer: MTLBuffer, count: Int)] = [:]
     private let outlinePipeline: MTLRenderPipelineState
     private let arrowPipeline: MTLRenderPipelineState
+    private let probePipeline: MTLRenderPipelineState
     init(metal: MetalDevice = .sharedInstance) {
         self.metal = metal
         statistics = metal.device.makeBuffer(length: 16, options: .storageModePrivate)!
@@ -27,6 +43,7 @@ final class FieldVisualization {
             outlinePipeline = try metal.createRenderPipeline(vertexFunctionName: "startingOutlineVertex",
                 fragmentFunctionName: "startingOutlineFragment", pixelFormat: .bgra8Unorm, blending: true)
             arrowPipeline = try metal.createRenderPipeline(vertexFunctionName: "arrowVertex", fragmentFunctionName: "arrowFragment", pixelFormat: .bgra8Unorm, blending: true)
+            probePipeline = try metal.createRenderPipeline(vertexFunctionName: "probeGlyphVertex", fragmentFunctionName: "probeGlyphFragment", pixelFormat: .bgra8Unorm, blending: true)
         } catch { fatalError("Field visualization pipeline initialization failed: \(error)") }
     }
     func encodeStatistics(command: MTLCommandBuffer, simulation: FluidSimulation) {
@@ -61,7 +78,9 @@ final class FieldVisualization {
         encoder.setScissorRect(MTLScissorRect(x: x, y: y, width: max(1, min(destination.width - x, Int(viewport.width))), height: max(1, min(destination.height - y, Int(viewport.height)))))
         return encoder
     }
-    func encodeField(command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture, viewport: MTLViewport, field: DisplayField) {
+    /// `scaleLocks` holds fixed speed and curl extents; zero keeps the adaptive (Auto) scale.
+    func encodeField(command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture, viewport: MTLViewport, field: DisplayField,
+                     scaleLocks: SIMD2<Float> = .zero) {
         encodeStatistics(command: command, simulation: simulation)
         let encoder = Self.encoder(command: command, destination: destination, viewport: viewport, load: .clear)
         encoder.setRenderPipelineState(fieldPipeline)
@@ -70,13 +89,17 @@ final class FieldVisualization {
         encoder.setFragmentBuffer(statistics, offset: 0, index: 0)
         var choice = UInt32(field.rawValue)
         encoder.setFragmentBytes(&choice, length: 4, index: 1)
+        var locks = SIMD2<Float>(scaleLocks.x.isFinite ? max(0, scaleLocks.x) : 0, scaleLocks.y.isFinite ? max(0, scaleLocks.y) : 0)
+        encoder.setFragmentBytes(&locks, length: MemoryLayout<SIMD2<Float>>.stride, index: 2)
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: 6, indexType: .uint16, indexBuffer: simulation.indices, indexBufferOffset: 0)
         encoder.endEncoding()
     }
     func encodePresentation(command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture,
                             viewport: MTLViewport, pointSize: SIMD2<Float>, mode: SimulationMode,
-                            field: DisplayField, options: DisplayOptions, showsStartingOutline: Bool = false) {
-        encodeField(command: command, simulation: simulation, destination: destination, viewport: viewport, field: field)
+                            field: DisplayField, options: DisplayOptions, showsStartingOutline: Bool = false,
+                            scaleLocks: SIMD2<Float> = .zero, probeGlyphs: [ProbeGlyph] = []) {
+        encodeField(command: command, simulation: simulation, destination: destination, viewport: viewport, field: field,
+                    scaleLocks: scaleLocks)
         if showsStartingOutline, let lesson = mode.experiment, lesson.supportsStartingOutline, field == .density {
             encodeStartingOutline(command: command, destination: destination, viewport: viewport,
                                   pointSize: pointSize, lesson: lesson)
@@ -89,6 +112,22 @@ final class FieldVisualization {
             encodeArrows(command: command, simulation: simulation, destination: destination, viewport: viewport,
                          pointSize: pointSize, sparse: mode.experiment == .interactingVortices)
         }
+        if !probeGlyphs.isEmpty {
+            encodeProbeGlyphs(command: command, destination: destination, viewport: viewport, pointSize: pointSize, glyphs: probeGlyphs)
+        }
+    }
+    /// Draws the fixed-location probe wheel and arrow. Presentation only; never feeds measurements.
+    func encodeProbeGlyphs(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport,
+                           pointSize: SIMD2<Float>, glyphs: [ProbeGlyph]) {
+        guard !glyphs.isEmpty else { return }
+        let encoder = Self.encoder(command: command, destination: destination, viewport: viewport, load: .load)
+        encoder.setRenderPipelineState(probePipeline)
+        var glyphs = glyphs
+        encoder.setVertexBytes(&glyphs, length: MemoryLayout<ProbeGlyph>.stride * glyphs.count, index: 0)
+        var size = pointSize
+        encoder.setVertexBytes(&size, length: MemoryLayout<SIMD2<Float>>.stride, index: 1)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: glyphs.count)
+        encoder.endEncoding()
     }
     private func encodeStartingOutline(command: MTLCommandBuffer, destination: MTLTexture,
                                        viewport: MTLViewport, pointSize: SIMD2<Float>, lesson: ExperimentID) {

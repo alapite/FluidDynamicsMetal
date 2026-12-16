@@ -1,0 +1,6 @@
+translation: 64516 interior cells exactly 0.0; 1020 edge cells rejected
+anticlockwise: 64516 interior cells exactly 2.0; 1020 edge cells rejected
+clockwise: 64516 interior cells exactly -2.0; 1020 edge cells rejected
+saddle: 64516 interior cells exactly 0.0; 1020 edge cells rejected
+edge (0,127) production clamped value 1.5 ≠ 2 → rejected as unavailable
+PASS: fixtures

@@ -1281,6 +1281,107 @@ final class HUDUITests: XCTestCase {
         }
     }
 
+    // MARK: Fluid Lab A5 — speed and spin
+
+    private func waitForText(_ id: String, containing fragment: String, timeout: TimeInterval = 8,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.staticTexts[id]
+        let predicate = NSPredicate(format: "value CONTAINS %@", fragment)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout)
+        XCTAssertEqual(result, .completed, "\(id) should contain “\(fragment)”; got \(String(describing: element.value))", file: file, line: line)
+    }
+    private func captureProbe(_ name: String) {
+        for window in ["FluidDynamicsMetalOSX", "Simulation Controls"] {
+            let capture = XCTAttachment(screenshot: app.windows[window].screenshot())
+            capture.name = "Mac-probe-\(name)-\(window)"; capture.lifetime = .keepAlways; add(capture)
+        }
+    }
+
+    func testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        let inspect = app.checkBoxes["lab.probe.inspect"]
+        XCTAssertTrue(inspect.waitForExistence(timeout: 5))
+        inspect.click()
+        waitForText("lab.probe.prompt", containing: "tiny wheel")
+        app.buttons["lab.probe.predictCore"].click()
+        app.buttons["lab.probe.core"].click()
+        waitForText("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        waitForText("lab.probe.readout", containing: "Clockwise spin")
+        app.buttons["lab.probe.pin"].click()
+        waitForText("lab.probe.pinned", containing: "A (double ring) · cell (89, 127) · step 0")
+        app.buttons["lab.probe.rim"].click()
+        waitForText("lab.probe.readout", containing: "cell (63, 127) · step 0")
+        waitForText("lab.probe.comparison", containing: "B moves faster; A spins faster. Fast motion is not the same as spin.")
+        captureProbe("paused-core-rim")
+        app.buttons["lab.probe.advance"].click()
+        waitForText("lab.probe.prompt", containing: "Speed measures motion past a point")
+        app.checkBoxes["lab.probe.calculation"].click()
+        waitForText("lab.probe.calculationText", containing: "ω ≈")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0", "Inspecting never advances the lesson")
+        // Locks need a sampled range; locking and unlocking keeps the step.
+        app.checkBoxes["field.3"].click()
+        app.checkBoxes["lab.scale.curl"].click()
+        waitForText("lab.scale.summary", containing: "Locked")
+        app.checkBoxes["lab.scale.curl"].click()
+        waitForText("lab.scale.summary", containing: "Auto")
+        // Step clears A so the comparison is always same-step.
+        command(XCUIKeyboardKey.rightArrow.rawValue)
+        XCTAssertTrue(app.staticTexts["Step 1"].waitForExistence(timeout: 5))
+        waitForText("lab.probe.pinned", containing: "A: none pinned")
+        waitForText("lab.probe.readout", containing: "step 1")
+        // Running shows its step; Pin pauses and waits for the represented step.
+        app.buttons["transport.pause"].click()
+        app.buttons["lab.probe.pin"].click()
+        XCTAssertTrue(app.buttons["Resume simulation"].waitForExistence(timeout: 5), "Pin pauses")
+        waitForText("lab.probe.pinned", containing: "A (double ring) · cell (63, 127)")
+        captureProbe("pinned-after-run")
+        command("r")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        waitForText("lab.probe.pinned", containing: "A: none pinned")
+        waitForText("lab.probe.readout", containing: "step 0")
+        inspect.click()
+        XCTAssertFalse(app.staticTexts["lab.probe.readout"].isHittable, "Leaving Inspect dismisses the inspector")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+    }
+
+    func testProbeOppositeRotationRetryCanvasClicksAndLetterbox() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Opposite rotation"].click()
+        app.checkBoxes["lab.probe.inspect"].click()
+        app.radioButtons["Right vortex"].click()
+        app.buttons["lab.probe.core"].click()
+        waitForText("lab.probe.readout", containing: "cell (166, 127)")
+        waitForText("lab.probe.readout", containing: "Anticlockwise spin")
+        // Clicking the canvas selects a cell and never adds dye, pauses differently or steps.
+        let panel = app.windows["Simulation Controls"]
+        panel.buttons[XCUIIdentifierCloseWindow].click()
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).click()
+        app.typeKey("k", modifierFlags: [.command, .option])
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        waitForText("lab.probe.readout", containing: "B · cell (")
+        XCTAssertFalse((app.staticTexts["lab.probe.readout"].value as? String ?? "").contains("(166, 127)"), "Canvas click must move B")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        XCTAssertTrue(app.buttons["Run"].exists || app.buttons["Resume simulation"].exists, "Canvas clicks keep the lesson paused")
+        let before = app.staticTexts["lab.probe.readout"].value as? String
+        let frame = canvas.frame
+        if abs(frame.width - frame.height) > 80 {
+            panel.buttons[XCUIIdentifierCloseWindow].click()
+            let offset = frame.width > frame.height ? CGVector(dx: 0.01, dy: 0.5) : CGVector(dx: 0.5, dy: 0.99)
+            canvas.coordinate(withNormalizedOffset: offset).click()
+            app.typeKey("k", modifierFlags: [.command, .option])
+            XCTAssertTrue(panel.waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["lab.probe.readout"].value as? String, before, "Letterbox clicks are rejected")
+        }
+        captureProbe("opposite-right-core")
+        command("1")
+        XCTAssertEqual(app.checkBoxes["lab.probe.inspect"].value as? Int ?? 0, 0, "Lesson change turns Inspect off")
+    }
+
     private func command(_ key: String) {
         app.activate()
         app.typeKey(key, modifierFlags: .command)

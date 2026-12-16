@@ -111,6 +111,36 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private let aboutButton = NSButton(title: "About this simulation", target: nil, action: nil)
     private let aboutText = NSTextField(wrappingLabelWithString: LearningCopy.about)
     private let startingOutlineButton = NSButton(checkboxWithTitle: "Show starting outline", target: nil, action: nil)
+    // Fluid Lab speed-and-spin probe
+    private let probeGroup = NSStackView()
+    private let probeToolsGroup = NSStackView()
+    private let probeLessonGroup = NSStackView()
+    private let probeInspectButton = NSButton(checkboxWithTitle: "Inspect speed and spin", target: nil, action: nil)
+    private let probePrompt = NSTextField(wrappingLabelWithString: "")
+    private let probePredictionRow = NSStackView()
+    private let probePredictCoreButton = NSButton(title: "At the centre", target: nil, action: nil)
+    private let probePredictRimButton = NSButton(title: "Where it moves fastest", target: nil, action: nil)
+    private let probeVortexControl = NSSegmentedControl(labels: ProbeVortex.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+    private let probeJumpRow = NSStackView()
+    private let probeCoreButton = NSButton(title: "Core", target: nil, action: nil)
+    private let probeRimButton = NSButton(title: "Rim", target: nil, action: nil)
+    private let probePinButton = NSButton(title: "Pin as A", target: nil, action: nil)
+    private let probeReadout = NSTextField(wrappingLabelWithString: "")
+    private let probePinned = NSTextField(wrappingLabelWithString: "")
+    private let probeComparison = NSTextField(wrappingLabelWithString: "")
+    private let probeAdvanceButton = NSButton(title: "Why?", target: nil, action: nil)
+    private let probeCalculationButton = NSButton(checkboxWithTitle: "Show calculation", target: nil, action: nil)
+    private let probeCalculation = NSTextField(wrappingLabelWithString: "")
+    private let probeRetryRow = NSStackView()
+    private let probePredictClockwiseButton = NSButton(title: "Clockwise", target: nil, action: nil)
+    private let probePredictAnticlockwiseButton = NSButton(title: "Anticlockwise", target: nil, action: nil)
+    private let probeRetryFeedback = NSTextField(wrappingLabelWithString: "")
+    private let probeSpeedLockButton = NSButton(checkboxWithTitle: "Lock speed colour scale", target: nil, action: nil)
+    private let probeCurlLockButton = NSButton(checkboxWithTitle: "Lock curl colour scale", target: nil, action: nil)
+    private let probeScaleSummary = NSTextField(wrappingLabelWithString: "")
+    private let probeWheelNote = NSTextField(wrappingLabelWithString: ProbeLessonCopy.wheel)
+    private var probeDragActive = false
+    private var displayedProbeModel: ProbePanelModel?
     private var overlayButtons: [NSButton] = []
     private let bodyStack = NSStackView()
     private let pinnedStack = NSStackView()
@@ -172,7 +202,9 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         renderer.stateDidChange = { [weak self] in
             self?.refreshTransport()
             self?.refreshInspectionControls()
+            self?.refreshProbeControls()
         }
+        renderer.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         renderer.modeOutcomeDidChange = { [weak self] outcome in
             guard let self else { return }
             let sourceMode = self.modeTransitionSource
@@ -207,6 +239,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             // change; Space there must not fall through to canvas transport.
             if $0.window == self.controlsPanel { return $0 }
             if $0.keyCode == 0x31 || $0.keyCode == 0x01 {
+                self.keyDown(with: $0)
+                return nil
+            }
+            if self.renderer.state.lab.isInspecting, (0x7B...0x7E).contains($0.keyCode) {
                 self.keyDown(with: $0)
                 return nil
             }
@@ -269,6 +305,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
 
     @objc private func reduceMotionChanged() {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { freePlayPreview?.playback.showStill() }
+        renderer.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     /// The storyboard positions the canvas with struts designed for a smaller
@@ -696,6 +733,8 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         colourLegend.heightAnchor.constraint(equalToConstant: 12).isActive = true
         threeDColourLegend.heightAnchor.constraint(equalToConstant: 12).isActive = true
         legend.setAccessibilityIdentifier("fieldLegend")
+        installProbeControls(button: button, vertical: vertical)
+        twoDBodyStack.addArrangedSubview(probeGroup)
         for (index, title) in ["Velocity arrows", "Particles", "Trails"].enumerated() {
             let item = NSButton(checkboxWithTitle: title, target: self, action: #selector(changeOverlay(_:)))
             item.tag = index; item.setAccessibilityIdentifier("overlay.\(index)"); overlayButtons.append(item); twoDBodyStack.addArrangedSubview(item)
@@ -754,6 +793,136 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     }
 
     private func fieldTitle(_ field: DisplayField) -> String { field.title }
+
+    // MARK: Fluid Lab probe
+
+    private func installProbeControls(button: (NSButton, Selector, String) -> Void, vertical: (NSStackView) -> Void) {
+        for stack in [probeGroup, probeToolsGroup, probeLessonGroup] { vertical(stack) }
+        probeInspectButton.target = self; probeInspectButton.action = #selector(toggleProbe(_:))
+        probeInspectButton.setAccessibilityIdentifier("lab.probe.inspect")
+        probeInspectButton.setAccessibilityHelp(ProbeLessonCopy.inspectHelp)
+        let heading = NSTextField(labelWithString: "Speed and spin")
+        heading.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+        let ids: [(NSTextField, String)] = [(probePrompt, "lab.probe.prompt"), (probeReadout, "lab.probe.readout"),
+            (probePinned, "lab.probe.pinned"), (probeComparison, "lab.probe.comparison"),
+            (probeCalculation, "lab.probe.calculationText"), (probeRetryFeedback, "lab.probe.retryFeedback"),
+            (probeScaleSummary, "lab.scale.summary"), (probeWheelNote, "lab.probe.wheelNote")]
+        for (field, id) in ids {
+            field.setAccessibilityIdentifier(id)
+            field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            field.isSelectable = true
+        }
+        probePrompt.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        button(probePredictCoreButton, #selector(predictProbeCore(_:)), "lab.probe.predictCore")
+        button(probePredictRimButton, #selector(predictProbeRim(_:)), "lab.probe.predictRim")
+        button(probeCoreButton, #selector(jumpProbeCore(_:)), "lab.probe.core")
+        button(probeRimButton, #selector(jumpProbeRim(_:)), "lab.probe.rim")
+        button(probePinButton, #selector(pinProbe(_:)), "lab.probe.pin")
+        button(probeAdvanceButton, #selector(advanceProbe(_:)), "lab.probe.advance")
+        button(probePredictClockwiseButton, #selector(predictClockwise(_:)), "lab.probe.predictClockwise")
+        button(probePredictAnticlockwiseButton, #selector(predictAnticlockwise(_:)), "lab.probe.predictAnticlockwise")
+        probeCoreButton.setAccessibilityLabel("Jump to vortex core")
+        probeRimButton.setAccessibilityLabel("Jump to vortex rim")
+        probePinButton.setAccessibilityHelp("Pause and save the current reading as A")
+        probeVortexControl.target = self; probeVortexControl.action = #selector(changeProbeVortex(_:))
+        probeVortexControl.selectedSegment = 0
+        probeVortexControl.setAccessibilityIdentifier("lab.probe.vortex")
+        probeVortexControl.setAccessibilityLabel("Vortex for Core and Rim")
+        for (checkbox, action, id) in [(probeCalculationButton, #selector(toggleProbeCalculation(_:)), "lab.probe.calculation"),
+                                       (probeSpeedLockButton, #selector(toggleSpeedLock(_:)), "lab.scale.speed"),
+                                       (probeCurlLockButton, #selector(toggleCurlLock(_:)), "lab.scale.curl")] {
+            checkbox.target = self; checkbox.action = action; checkbox.setAccessibilityIdentifier(id)
+        }
+        for (row, views) in [(probePredictionRow, [probePredictCoreButton, probePredictRimButton]),
+                             (probeJumpRow, [probeCoreButton, probeRimButton, probePinButton]),
+                             (probeRetryRow, [probePredictClockwiseButton, probePredictAnticlockwiseButton])] {
+            row.orientation = .horizontal; row.spacing = 4; row.alignment = .centerY
+            views.forEach(row.addArrangedSubview)
+        }
+        probeJumpRow.removeArrangedSubview(probePinButton); probePinButton.removeFromSuperview()
+        for view in [probePredictionRow, probeVortexControl, probeJumpRow] { probeLessonGroup.addArrangedSubview(view) }
+        let pinRow = NSStackView(views: [probePinButton]); pinRow.orientation = .horizontal
+        for view in [probePrompt, probeLessonGroup, pinRow, probeReadout, probePinned, probeComparison, probeAdvanceButton,
+                     probeCalculationButton, probeCalculation, probeRetryRow, probeRetryFeedback,
+                     probeSpeedLockButton, probeCurlLockButton, probeScaleSummary, probeWheelNote] {
+            probeToolsGroup.addArrangedSubview(view)
+        }
+        for view in [heading, probeInspectButton, probeToolsGroup] { probeGroup.addArrangedSubview(view) }
+        for stack in [probeGroup, probeToolsGroup, probeLessonGroup] {
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            for child in stack.arrangedSubviews where child is NSTextField || child is NSStackView || child === probeVortexControl {
+                child.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+            }
+        }
+    }
+
+    private func refreshProbeControls() {
+        let model = ProbePanelModel(state: renderer.state)
+        guard model != displayedProbeModel else { return }
+        let visibilityChanged = displayedProbeModel.map {
+            $0.offersInspect != model.offersInspect || $0.showsTools != model.showsTools
+                || $0.showsLessonTools != model.showsLessonTools || $0.showsPrediction != model.showsPrediction
+                || $0.showsRetry != model.showsRetry || $0.showsCalculation != model.showsCalculation
+        } ?? true
+        displayedProbeModel = model
+        probeGroup.isHidden = !model.offersInspect || renderer.state.mode.is3D
+        probeInspectButton.state = model.showsTools ? .on : .off
+        probeToolsGroup.isHidden = !model.showsTools
+        probeLessonGroup.isHidden = !model.showsLessonTools
+        probePredictionRow.isHidden = !model.showsPrediction
+        probePrompt.stringValue = model.prompt
+        probeVortexControl.selectedSegment = renderer.state.lab.vortex.rawValue
+        probePinButton.isEnabled = model.canPin
+        probeReadout.stringValue = model.readout
+        probeReadout.setAccessibilityLabel(model.readout)
+        probePinned.stringValue = model.pinnedReadout
+        probeComparison.stringValue = model.comparison
+        probeAdvanceButton.title = model.advanceTitle
+        probeAdvanceButton.isHidden = !model.showsLessonTools || model.showsRetry
+        probeAdvanceButton.isEnabled = model.canAdvance
+        probeCalculationButton.state = model.showsCalculation ? .on : .off
+        probeCalculation.isHidden = !model.showsCalculation
+        probeCalculation.stringValue = model.calculation
+        probeRetryRow.isHidden = !model.showsRetry
+        probeRetryFeedback.isHidden = !model.showsRetry
+        probeRetryFeedback.stringValue = model.retryFeedback
+        probeSpeedLockButton.state = model.speedLocked ? .on : .off
+        probeCurlLockButton.state = model.curlLocked ? .on : .off
+        probeSpeedLockButton.isEnabled = model.canLockScales || model.speedLocked
+        probeCurlLockButton.isEnabled = model.canLockScales || model.curlLocked
+        probeScaleSummary.stringValue = model.scaleSummary
+        if visibilityChanged { updateControlLayout() }
+        updateCanvasCursor()
+    }
+
+    @objc private func toggleProbe(_ sender: NSButton) {
+        guard !modeTransitionInProgress else { return }
+        dismissFreePlayPreview()
+        mouseHeld = false; rebaseDrag = false; probeDragActive = false
+        renderer.clearInput()
+        renderer.setInspecting(sender.state == .on)
+        refreshControls()
+    }
+    @objc private func predictProbeCore(_ sender: Any?) { renderer.predictProbe(.core) }
+    @objc private func predictProbeRim(_ sender: Any?) { renderer.predictProbe(.rim) }
+    @objc private func jumpProbeCore(_ sender: Any?) { renderer.jumpProbe(to: .core) }
+    @objc private func jumpProbeRim(_ sender: Any?) { renderer.jumpProbe(to: .rim) }
+    @objc private func pinProbe(_ sender: Any?) { renderer.pinProbe(); refreshTransport() }
+    @objc private func advanceProbe(_ sender: Any?) { renderer.advanceProbeStage() }
+    @objc private func toggleProbeCalculation(_ sender: NSButton) { renderer.setProbeCalculation(sender.state == .on) }
+    @objc private func predictClockwise(_ sender: Any?) { renderer.predictRotation(.clockwise) }
+    @objc private func predictAnticlockwise(_ sender: Any?) { renderer.predictRotation(.anticlockwise) }
+    @objc private func toggleSpeedLock(_ sender: NSButton) { renderer.setScaleLock(.speed, locked: sender.state == .on) }
+    @objc private func toggleCurlLock(_ sender: NSButton) { renderer.setScaleLock(.curl, locked: sender.state == .on) }
+    @objc private func changeProbeVortex(_ sender: NSSegmentedControl) {
+        guard let vortex = ProbeVortex(rawValue: sender.selectedSegment) else { return }
+        renderer.setProbeVortex(vortex)
+    }
+    private func selectProbe(atWindowLocation location: NSPoint) {
+        let point = metalView.convert(location, from: nil)
+        guard metalView.bounds.contains(point) else { return }
+        renderer.selectProbe(atPointYDown: CGPoint(x: point.x, y: metalView.bounds.height - point.y), in: metalView)
+    }
 
     private func configureInspectionControls() {
         inspectionSliceStack.orientation = .vertical
@@ -1322,6 +1491,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
         displayedLesson = state.mode.experiment
         explanation.stringValue = state.field.explanation
+        refreshProbeControls()
         colourLegend.field = state.field
         legend.stringValue = state.field.legend + "\n" + state.field.scaleNote
         let options = state.displayOptions
@@ -1372,6 +1542,13 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         guard event.window === metalView.window else { return }
         let point = metalView.convert(event.locationInWindow, from: nil)
         guard metalView.bounds.contains(point) else { return }
+        if renderer.state.lab.isInspecting {
+            dismissFreePlayPreview()
+            mouseHeld = false
+            probeDragActive = true
+            selectProbe(atWindowLocation: event.locationInWindow)
+            return
+        }
         let dismissedPreview = dismissFreePlayPreview()
         mouseHeld = true
         rebaseDrag = false
@@ -1430,6 +1607,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             return
         }
 
+        if probeDragActive {
+            if renderer.state.lab.isInspecting { selectProbe(atWindowLocation: event.locationInWindow) }
+            return
+        }
         guard mouseHeld, renderer.state.shouldAdvance else { return }
         let point = metalView.convert(event.locationInWindow, from: nil)
 
@@ -1448,6 +1629,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             return
         }
 
+        if probeDragActive {
+            probeDragActive = false
+            return
+        }
         mouseHeld = false
         rebaseDrag = false
         renderer.updateMouseInteraction(position: nil, in: metalView)
@@ -1513,6 +1698,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
         let windowPoint = window.convertPoint(fromScreen: NSEvent.mouseLocation)
         let canvasPoint = metalView.convert(windowPoint, from: nil)
+        if renderer.state.lab.isInspecting, !renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) {
+            NSCursor.crosshair.set()
+            return
+        }
         guard renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) else {
             NSCursor.arrow.set()
             return
@@ -1526,6 +1715,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             changePauseState()
         case 0x01:
             changeSource()
+        case 0x7B where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(-1, 0))
+        case 0x7C where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(1, 0))
+        case 0x7D where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(0, 1))
+        case 0x7E where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(0, -1))
         default:
             break
         }

@@ -523,4 +523,315 @@ final class SimulationStateTests: XCTestCase {
         XCTAssertEqual(ExperimentRecipes.stirringAmplitude(step: 240, adjustment: .strength(.strong)), 0)
         XCTAssertGreaterThan(ExperimentRecipes.stirringAmplitude(step: 60, adjustment: .strength(.strong)), 0.059)
     }
+
+    // MARK: Fluid Lab A2 — inspection, pinning and scales
+
+    private let labGrid = SIMD2<Int32>(256, 256)
+
+    private func labReading(_ state: SimulationState, cell: SIMD2<Int32>? = nil, step: Int? = nil,
+                            velocity: SIMD2<Float> = SIMD2(0.5, 0), curl: Float = -0.1,
+                            speedMaximum: Float = 1, curlExtent: Float = 0.13) -> ProbeOutcome {
+        let id = state.lab.snapshotID(step: step ?? state.stepCount)
+        let selected = cell ?? state.lab.selection!
+        let reading = ProbeReading(id: id, cell: selected, velocity: velocity, curl: curl,
+                                   stencil: ProbeStencil(left: .zero, right: .zero, bottom: .zero, top: .zero))
+        return .reading(reading, ProbeStatistics(id: id, speedMaximum: speedMaximum, curlExtent: curlExtent))
+    }
+
+    private func vortexLabState() -> SimulationState {
+        var state = SimulationState()
+        state.selectMode(.experiment(.interactingVortices)); state.finishReset()
+        return state
+    }
+
+    func testLabInspectIsOptInAndBlocksInjectionUntilExit() {
+        var state = SimulationState()
+        XCTAssertFalse(state.lab.isInspecting)
+        XCTAssertTrue(state.offersProbe)
+        XCTAssertTrue(state.acceptsInput)
+        state.setInspecting(true)
+        XCTAssertTrue(state.lab.isInspecting)
+        XCTAssertFalse(state.acceptsInput, "Inspect routes pointer input ahead of injection")
+        XCTAssertTrue(state.shouldAdvance, "Turning Inspect on must not pause Free Play")
+        state.setInspecting(false)
+        XCTAssertTrue(state.acceptsInput, "Leaving Inspect restores gestures")
+        for lesson in ExperimentID.allCases {
+            var lessonState = SimulationState()
+            lessonState.selectMode(.experiment(lesson))
+            XCTAssertEqual(lessonState.offersProbe, lesson == .interactingVortices)
+        }
+        var threeD = SimulationState(); threeD.selectMode(.dyeAdvection3D)
+        XCTAssertFalse(threeD.offersProbe)
+        threeD.setInspecting(true)
+        XCTAssertFalse(threeD.lab.isInspecting)
+    }
+
+    func testLabInvalidCellsNeverSelectOrInject() {
+        var state = SimulationState()
+        XCTAssertFalse(state.selectProbeCell(SIMD2(3, 3), grid: labGrid), "Inspect off ignores selection")
+        state.setInspecting(true)
+        for cell in [SIMD2<Int32>(-1, 0), SIMD2(0, -1), SIMD2(256, 0), SIMD2(0, 256)] {
+            XCTAssertFalse(state.selectProbeCell(cell, grid: labGrid))
+            XCTAssertNil(state.lab.selection)
+        }
+        XCTAssertFalse(state.acceptsInput)
+        XCTAssertTrue(state.selectProbeCell(SIMD2(0, 255), grid: labGrid))
+    }
+
+    func testLabCoreAndRimJumpsUseVerifiedCellsForChosenVortex() {
+        var state = vortexLabState()
+        XCTAssertFalse(state.jumpProbe(to: .core), "Jumps need Inspect")
+        state.setInspecting(true)
+        XCTAssertTrue(state.jumpProbe(to: .core))
+        XCTAssertEqual(state.lab.selection, VerifiedProbeCells.cell(.core, vortex: .left))
+        XCTAssertTrue(state.jumpProbe(to: .rim))
+        XCTAssertEqual(state.lab.selection, VerifiedProbeCells.cell(.rim, vortex: .left))
+        state.setProbeVortex(.right)
+        XCTAssertTrue(state.jumpProbe(to: .core))
+        XCTAssertEqual(state.lab.selection, VerifiedProbeCells.cell(.core, vortex: .right))
+        var free = SimulationState(); free.setInspecting(true)
+        XCTAssertFalse(free.jumpProbe(to: .core), "Verified cells belong to the vortex lesson grid")
+    }
+
+    func testLabSelectionGenerationsRejectStaleAndOlderResults() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        XCTAssertTrue(state.selectProbeCell(SIMD2(10, 10), grid: labGrid))
+        let stale = labReading(state)
+        XCTAssertTrue(state.selectProbeCell(SIMD2(11, 10), grid: labGrid))
+        XCTAssertTrue(state.lab.awaitingReading, "A new selection shows Sampling…, not the previous cell")
+        XCTAssertFalse(state.acceptProbe(stale), "A superseded selection is rejected")
+        XCTAssertNil(state.lab.current)
+        state.togglePause(); state.consumeStep(); state.consumeStep(); state.togglePause()
+        let newer = labReading(state, step: 2), older = labReading(state, step: 1)
+        XCTAssertTrue(state.acceptProbe(newer))
+        XCTAssertFalse(state.acceptProbe(older), "Out-of-order completion cannot replace a newer step")
+        XCTAssertEqual(state.lab.current?.id.step, 2)
+        XCTAssertFalse(state.acceptProbe(labReading(state, cell: SIMD2(12, 10))), "Reading must describe the selected cell")
+    }
+
+    func testLabPinPausesWaitsForRepresentedStepThenKeepsAWhileBMoves() {
+        var free = SimulationState()
+        free.setInspecting(true)
+        XCTAssertTrue(free.selectProbeCell(SIMD2(40, 40), grid: labGrid))
+        XCTAssertTrue(free.shouldAdvance)
+        let inFlight = labReading(free)          // sampled while running at step 0
+        XCTAssertTrue(free.pinProbe())
+        XCTAssertTrue(free.userPaused, "Pin pauses")
+        XCTAssertTrue(free.lab.pinRequested)
+        XCTAssertNil(free.lab.pinned, "Pin waits for the represented step")
+        XCTAssertTrue(free.acceptProbe(inFlight))
+        XCTAssertEqual(free.lab.pinned?.cell, SIMD2(40, 40))
+        XCTAssertFalse(free.lab.pinRequested)
+
+        XCTAssertTrue(free.selectProbeCell(SIMD2(50, 40), grid: labGrid))
+        XCTAssertEqual(free.lab.pinned?.cell, SIMD2(40, 40), "Moving B never changes A")
+        XCTAssertTrue(free.acceptProbe(labReading(free)))
+        XCTAssertTrue(free.lab.comparisonIsSameStep)
+    }
+
+    func testLabPinWithPendingStepCapturesTheNewStep() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        _ = state.jumpProbe(to: .core)
+        XCTAssertTrue(state.requestSingleStep())
+        XCTAssertTrue(state.pinProbe())
+        XCTAssertTrue(state.acceptProbe(labReading(state, step: 0)))
+        XCTAssertNil(state.lab.pinned, "A reading before the pending step drains is not pinned")
+        XCTAssertTrue(state.consumeStep())
+        XCTAssertTrue(state.acceptProbe(labReading(state, step: 1)))
+        XCTAssertEqual(state.lab.pinned?.id.step, 1)
+    }
+
+    func testLabStepAndResumeClearAButKeepSelection() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        _ = state.jumpProbe(to: .core)
+        XCTAssertTrue(state.pinProbe())
+        XCTAssertTrue(state.acceptProbe(labReading(state)))
+        XCTAssertNotNil(state.lab.pinned)
+        XCTAssertTrue(state.requestSingleStep()); XCTAssertTrue(state.consumeStep())
+        XCTAssertNil(state.lab.pinned, "Step clears A so comparisons stay same-step")
+        XCTAssertNotNil(state.lab.selection)
+        XCTAssertTrue(state.pinProbe())
+        XCTAssertTrue(state.acceptProbe(labReading(state)))
+        state.togglePause()
+        XCTAssertNil(state.lab.pinned, "Resume clears A")
+        XCTAssertFalse(state.lab.pinRequested)
+    }
+
+    func testLabRestartClearsReadingsRetainsLocksLessonChangeClearsBoth() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        _ = state.jumpProbe(to: .core)
+        XCTAssertFalse(state.lab.canLockScales, "Locks need a sampled range")
+        let beforeRestart = labReading(state)
+        XCTAssertTrue(state.acceptProbe(beforeRestart))
+        state.setScaleLock(.speed, locked: true); state.setScaleLock(.curl, locked: true)
+        XCTAssertEqual(state.lab.speedScale, .locked(1))
+        XCTAssertEqual(state.lab.curlScale, .locked(0.13))
+        XCTAssertTrue(state.pinProbe())
+        state.beginReset(); state.finishReset()
+        XCTAssertNil(state.lab.current); XCTAssertNil(state.lab.pinned); XCTAssertFalse(state.lab.pinRequested)
+        XCTAssertFalse(state.acceptProbe(beforeRestart), "A completion from before restart is obsolete")
+        XCTAssertEqual(state.lab.speedScale, .locked(1), "Restart keeps locks")
+        XCTAssertEqual(state.lab.curlScale, .locked(0.13))
+        XCTAssertTrue(state.lab.isInspecting)
+        XCTAssertTrue(state.setExperimentAdjustment(.rotation(.opposite)))
+        XCTAssertEqual(state.lab.curlScale, .locked(0.13), "An adjustment restart keeps locks")
+        state.selectMode(.experiment(.advection))
+        XCTAssertEqual(state.lab.speedScale, .auto); XCTAssertEqual(state.lab.curlScale, .auto)
+        XCTAssertFalse(state.lab.isInspecting)
+        XCTAssertNil(state.lab.selection)
+    }
+
+    func testLabResizeInvalidatesInFlightPinAndOutOfRangeSelection() {
+        var state = SimulationState()
+        state.setInspecting(true)
+        XCTAssertTrue(state.selectProbeCell(SIMD2(300, 200), grid: SIMD2(400, 300)))
+        let pending = labReading(state)
+        XCTAssertTrue(state.pinProbe())
+        state.invalidateLabSnapshots(grid: SIMD2(256, 256))
+        XCTAssertNil(state.lab.selection, "A cell outside the resized grid is dropped")
+        XCTAssertFalse(state.lab.pinRequested)
+        XCTAssertFalse(state.acceptProbe(pending))
+        XCTAssertTrue(state.selectProbeCell(SIMD2(100, 100), grid: SIMD2(256, 256)))
+        let kept = state.lab.selection
+        state.invalidateLabSnapshots(grid: SIMD2(256, 256))
+        XCTAssertEqual(state.lab.selection, kept, "An in-range selection survives a resize")
+    }
+
+    func testLabFailedSampleClearsStaleOutput() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        _ = state.jumpProbe(to: .core)
+        XCTAssertTrue(state.acceptProbe(labReading(state)))
+        XCTAssertTrue(state.acceptProbe(.failed(state.lab.snapshotID(step: state.stepCount))))
+        XCTAssertNil(state.lab.current)
+        XCTAssertTrue(state.lab.unavailable)
+        XCTAssertFalse(state.lab.awaitingReading)
+        XCTAssertTrue(state.acceptProbe(labReading(state)))
+        XCTAssertFalse(state.lab.unavailable)
+    }
+
+    func testLabScalesAreIndependentAndZeroFieldsStayFinite() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        _ = state.jumpProbe(to: .core)
+        XCTAssertTrue(state.acceptProbe(labReading(state, speedMaximum: 1e-5, curlExtent: 0)))
+        state.setScaleLock(.curl, locked: true)
+        XCTAssertEqual(state.lab.curlScale, .locked(1), "A zero range locks to the finite fallback")
+        XCTAssertEqual(state.lab.speedScale, .auto, "Locks are independent")
+        state.setScaleLock(.curl, locked: false)
+        XCTAssertEqual(state.lab.curlScale, .auto)
+        state.selectField(.velocity)
+        state.setScaleLock(.speed, locked: true)
+        state.selectField(.vorticity)
+        XCTAssertEqual(state.lab.speedScale, .locked(1), "Field changes keep each lock")
+        state.setInspecting(false)
+        XCTAssertEqual(state.lab.speedScale, .auto, "Leaving Inspect restores adaptive scaling")
+    }
+
+    func testLabSwitchingFieldsKeepsReadings() {
+        var state = vortexLabState()
+        state.setInspecting(true)
+        _ = state.jumpProbe(to: .rim)
+        XCTAssertTrue(state.acceptProbe(labReading(state)))
+        for field in DisplayField.allCases { state.selectField(field) }
+        state.nextField()
+        XCTAssertNotNil(state.lab.current, "The probe reads velocity and curl whatever field is shown")
+    }
+
+    func testLabLessonRevealsAndPanelModel() {
+        var state = vortexLabState()
+        var model = ProbePanelModel(state: state)
+        XCTAssertTrue(model.offersInspect); XCTAssertFalse(model.showsTools)
+        state.setInspecting(true)
+        model = ProbePanelModel(state: state)
+        XCTAssertTrue(model.showsLessonTools)
+        XCTAssertEqual(model.prompt, ProbeLessonCopy.question)
+        XCTAssertTrue(model.showsPrediction)
+        state.predictProbe(.core)
+        XCTAssertEqual(state.lab.stage, .compare)
+        _ = state.jumpProbe(to: .core)
+        XCTAssertTrue(state.pinProbe())
+        XCTAssertTrue(state.acceptProbe(labReading(state, velocity: SIMD2(0.01, 0), curl: -0.13)))
+        _ = state.jumpProbe(to: .rim)
+        XCTAssertTrue(state.acceptProbe(labReading(state, velocity: SIMD2(0, -0.98), curl: -0.04)))
+        model = ProbePanelModel(state: state)
+        XCTAssertTrue(model.comparison.contains("same step"), model.comparison)
+        XCTAssertTrue(model.canAdvance)
+        state.advanceProbeStage()
+        XCTAssertEqual(ProbePanelModel(state: state).prompt, ProbeLessonCopy.explain)
+        state.advanceProbeStage()
+        XCTAssertTrue(state.lab.showsCalculation)
+        XCTAssertTrue(ProbePanelModel(state: state).calculation.contains("ω ≈"))
+        state.advanceProbeStage()
+        XCTAssertEqual(state.lab.stage, .retry)
+        state.predictRotation(.anticlockwise)
+        XCTAssertTrue(ProbePanelModel(state: state).retryFeedback.contains("Anticlockwise"))
+    }
+
+    func testLabGeometryRejectsBothLetterboxAxesAndHonoursDisplayScale() {
+        let grid = SIMD2<Int32>(256, 256)
+        // Wide canvas: square viewport centred horizontally, 2× display scale.
+        let wide = LabViewport(x: 400, y: 0, width: 600, height: 600)
+        let bounds = CGSize(width: 700, height: 300), drawable = CGSize(width: 1400, height: 600)
+        XCTAssertNil(LabProbeGeometry.cell(pointYDown: CGPoint(x: 100, y: 150), boundsSize: bounds, drawableSize: drawable, viewport: wide, grid: grid))
+        XCTAssertNil(LabProbeGeometry.cell(pointYDown: CGPoint(x: 600, y: 150), boundsSize: bounds, drawableSize: drawable, viewport: wide, grid: grid))
+        XCTAssertEqual(LabProbeGeometry.cell(pointYDown: CGPoint(x: 200, y: 0), boundsSize: bounds, drawableSize: drawable, viewport: wide, grid: grid), SIMD2(0, 0))
+        XCTAssertEqual(LabProbeGeometry.cell(pointYDown: CGPoint(x: 350, y: 150), boundsSize: bounds, drawableSize: drawable, viewport: wide, grid: grid), SIMD2(128, 128))
+        XCTAssertEqual(LabProbeGeometry.cell(pointYDown: CGPoint(x: 499.99, y: 299.99), boundsSize: bounds, drawableSize: drawable, viewport: wide, grid: grid), SIMD2(255, 255))
+        // Tall canvas: square viewport centred vertically, 3× display scale.
+        let tall = LabViewport(x: 0, y: 450, width: 900, height: 900)
+        let tallBounds = CGSize(width: 300, height: 600), tallDrawable = CGSize(width: 900, height: 1800)
+        XCTAssertNil(LabProbeGeometry.cell(pointYDown: CGPoint(x: 150, y: 100), boundsSize: tallBounds, drawableSize: tallDrawable, viewport: tall, grid: grid))
+        XCTAssertNil(LabProbeGeometry.cell(pointYDown: CGPoint(x: 150, y: 500), boundsSize: tallBounds, drawableSize: tallDrawable, viewport: tall, grid: grid))
+        XCTAssertEqual(LabProbeGeometry.cell(pointYDown: CGPoint(x: 150, y: 300), boundsSize: tallBounds, drawableSize: tallDrawable, viewport: tall, grid: grid), SIMD2(128, 128))
+        XCTAssertNil(LabProbeGeometry.cell(pointYDown: CGPoint(x: CGFloat.nan, y: 300), boundsSize: tallBounds, drawableSize: tallDrawable, viewport: tall, grid: grid))
+        XCTAssertNil(LabProbeGeometry.cell(pointYDown: CGPoint(x: 1, y: 1), boundsSize: .zero, drawableSize: tallDrawable, viewport: tall, grid: grid))
+        let centre = LabProbeGeometry.normalizedCentre(of: SIMD2(0, 255), grid: grid)
+        XCTAssertEqual(centre.x, 0.5 / 256, accuracy: 1e-7); XCTAssertEqual(centre.y, 255.5 / 256, accuracy: 1e-7)
+    }
+
+    func testLabMathConventionsAndRawConversion() {
+        XCTAssertEqual(ProbeMath.referenceCurl(left: SIMD2(0, -1), right: SIMD2(0, 1), bottom: SIMD2(1, 0), top: SIMD2(-1, 0)), 2)
+        XCTAssertEqual(ProbeMath.mathVector(fromStorage: SIMD2(3, -4)), SIMD2(3, 4))
+        XCTAssertEqual(ProbeMath.mathCurl(fromStorage: 0.25), -0.25)
+        let id = LabSnapshotID(generation: 1, step: 3, selection: 2)
+        // Anticlockwise rotation in storage components: (−y, −x) with y up.
+        let raw = ProbeRawSample(centre: SIMD2(0, 0), left: SIMD2(0, 1), right: SIMD2(0, -1), top: SIMD2(-1, 0),
+                                 bottom: SIMD2(1, 0), curl: -2, speedMaximum: 4, curlExtent: 2, valid: 1)
+        guard case let .reading(reading, statistics) = ProbeMath.reading(from: raw, id: id, cell: SIMD2(5, 5), grid: labGrid) else {
+            return XCTFail("Valid sample must produce a reading")
+        }
+        XCTAssertEqual(reading.curl, 2); XCTAssertEqual(reading.spin, 1); XCTAssertEqual(reading.stencilCurl, 2)
+        XCTAssertEqual(statistics.curlExtent, 2)
+        guard case let .reading(edge, _) = ProbeMath.reading(from: raw, id: id, cell: SIMD2(0, 5), grid: labGrid) else {
+            return XCTFail("Edge sample keeps its velocity")
+        }
+        XCTAssertNil(edge.curl); XCTAssertNil(edge.stencil); XCTAssertNil(edge.spin)
+        var invalid = raw; invalid.valid = 0
+        if case .reading = ProbeMath.reading(from: invalid, id: id, cell: SIMD2(5, 5), grid: labGrid) { XCTFail("Invalid result") }
+        var nonFinite = raw; nonFinite.curl = .nan
+        if case .reading = ProbeMath.reading(from: nonFinite, id: id, cell: SIMD2(5, 5), grid: labGrid) { XCTFail("Non-finite result") }
+        XCTAssertEqual(MemoryLayout<ProbeRawSample>.stride, 56)
+        XCTAssertEqual(MemoryLayout<ProbeRawSample>.offset(of: \.curl), 40)
+        XCTAssertEqual(MemoryLayout<ProbeRawSample>.offset(of: \.valid), 52)
+        XCTAssertEqual(ProbeMath.rotationDescription(0.1), "Anticlockwise spin")
+        XCTAssertEqual(ProbeMath.rotationDescription(-0.1), "Clockwise spin")
+        XCTAssertEqual(ProbeMath.rotationDescription(0), "No spin")
+        XCTAssertEqual(ProbeMath.format(-0.0412345), "−0.0412")
+        XCTAssertEqual(ProbeMath.format(0.98765, signed: false), "0.988")
+        XCTAssertEqual(ProbeMath.format(12.34), "+12.3")
+    }
+
+    func testLabVerifiedGridMatchesLessonGrid() {
+        XCTAssertEqual(VerifiedProbeCells.grid, SIMD2(Int32(ExperimentRecipes.gridSize), Int32(ExperimentRecipes.gridSize)))
+        for vortex in ProbeVortex.allCases {
+            for landmark in [ProbeLandmark.core, .rim] {
+                XCTAssertTrue(ProbeMath.hasCentredStencil(cell: VerifiedProbeCells.cell(landmark, vortex: vortex), grid: VerifiedProbeCells.grid))
+            }
+        }
+    }
 }

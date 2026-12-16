@@ -39,6 +39,36 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private let startingOutlineSwitch = UISwitch()
     private let startingOutlineRow = UIStackView()
     private var overlaySwitches: [UISwitch] = []
+    // Fluid Lab speed-and-spin probe
+    private let probeStack = UIStackView()
+    private let probeTools = UIStackView()
+    private let probeLessonTools = UIStackView()
+    private let probeInspectSwitch = UISwitch()
+    private let probeCompact = UILabel()
+    private let probePrompt = UILabel()
+    private let probePredictionRow = UIStackView()
+    private let probePredictCoreButton = UIButton(type: .system)
+    private let probePredictRimButton = UIButton(type: .system)
+    private let probeVortexControl = UISegmentedControl(items: ProbeVortex.allCases.map(\.title))
+    private let probeJumpRow = UIStackView()
+    private let probeCoreButton = UIButton(type: .system)
+    private let probeRimButton = UIButton(type: .system)
+    private let probePinButton = UIButton(type: .system)
+    private let probeReadout = UILabel()
+    private let probePinned = UILabel()
+    private let probeComparison = UILabel()
+    private let probeAdvanceButton = UIButton(type: .system)
+    private let probeCalculationSwitch = UISwitch()
+    private let probeCalculation = UILabel()
+    private let probeRetryRow = UIStackView()
+    private let probePredictClockwiseButton = UIButton(type: .system)
+    private let probePredictAnticlockwiseButton = UIButton(type: .system)
+    private let probeRetryFeedback = UILabel()
+    private let probeSpeedLockSwitch = UISwitch()
+    private let probeCurlLockSwitch = UISwitch()
+    private let probeScaleSummary = UILabel()
+    private let probeWheelNote = UILabel()
+    private var displayedProbeModel: ProbePanelModel?
     private let bodyStack = UIStackView()
     private let pinnedStack = UIStackView()
     private let transport = UIStackView()
@@ -77,7 +107,8 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
 
         installControls()
         installFreePlayPreview()
-        renderer.stateDidChange = { [weak self] in self?.refreshTransport() }
+        renderer.stateDidChange = { [weak self] in self?.refreshTransport(); self?.refreshProbeControls() }
+        renderer.reduceMotion = UIAccessibility.isReduceMotionEnabled
 
         let doubleTapGesture = UITapGestureRecognizer(target: self, action: #selector(doubleTap))
         doubleTapGesture.numberOfTapsRequired = 2
@@ -130,6 +161,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
 
     @objc private func reduceMotionChanged() {
         if UIAccessibility.isReduceMotionEnabled { freePlayPreview?.playback.showStill() }
+        renderer.reduceMotion = UIAccessibility.isReduceMotionEnabled
     }
 
     private func label(_ label: UILabel, _ text: String, style: UIFont.TextStyle = .subheadline) {
@@ -182,6 +214,9 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         ])
         label(stepLabel, "Step 0", style: .caption1); stepLabel.accessibilityIdentifier = "stepCount"
         for view in [experimentSelector, transport, stepLabel] { pinnedStack.addArrangedSubview(view) }
+        label(probeCompact, "", style: .caption1); probeCompact.accessibilityIdentifier = "lab.probe.compact"
+        probeCompact.numberOfLines = 2; probeCompact.isHidden = true
+        pinnedStack.addArrangedSubview(probeCompact)
         label(question, "", style: .headline); question.accessibilityIdentifier = "lesson.question"
         label(notice, ""); label(adjustmentLabel, "")
         let noticeHeading = UILabel(); label(noticeHeading, "What to notice", style: .headline)
@@ -202,6 +237,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         label(explanation, "", style: .caption1); label(legend, "", style: .caption1); legend.accessibilityIdentifier = "fieldLegend"
         bodyStack.addArrangedSubview(explanation); bodyStack.addArrangedSubview(colourLegend); bodyStack.addArrangedSubview(legend)
         colourLegend.heightAnchor.constraint(equalToConstant: 12).isActive = true
+        installProbeControls()
         for (index, title) in ["Velocity arrows", "Particles", "Trails"].enumerated() {
             let name = UILabel(); label(name, title)
             let toggle = UISwitch(); toggle.tag = index; toggle.accessibilityLabel = title; toggle.accessibilityIdentifier = "overlay.\(index)"
@@ -264,6 +300,127 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
     private func fieldTitle(_ field: DisplayField) -> String { field.title }
 
+    // MARK: Fluid Lab probe
+
+    private func switchRow(_ title: String, _ toggle: UISwitch, id: String, action: Selector) -> UIStackView {
+        let name = UILabel(); label(name, title)
+        toggle.accessibilityLabel = title; toggle.accessibilityIdentifier = id
+        toggle.addTarget(self, action: action, for: .valueChanged)
+        let row = UIStackView(arrangedSubviews: [name, toggle]); row.alignment = .center; row.spacing = 8
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        return row
+    }
+    private func installProbeControls() {
+        for stack in [probeStack, probeTools, probeLessonTools] { stack.axis = .vertical; stack.spacing = 8 }
+        let heading = UILabel(); label(heading, "Speed and spin", style: .headline)
+        let inspectRow = switchRow("Inspect speed and spin", probeInspectSwitch, id: "lab.probe.inspect", action: #selector(toggleProbe))
+        probeInspectSwitch.accessibilityHint = ProbeLessonCopy.inspectHelp
+        for (view, id, style) in [(probePrompt, "lab.probe.prompt", UIFont.TextStyle.subheadline), (probeReadout, "lab.probe.readout", .caption1),
+                                  (probePinned, "lab.probe.pinned", .caption1), (probeComparison, "lab.probe.comparison", .caption1),
+                                  (probeCalculation, "lab.probe.calculationText", .caption1), (probeRetryFeedback, "lab.probe.retryFeedback", .caption1),
+                                  (probeScaleSummary, "lab.scale.summary", .caption1), (probeWheelNote, "lab.probe.wheelNote", .caption1)] {
+            label(view, "", style: style); view.accessibilityIdentifier = id
+        }
+        probeWheelNote.text = ProbeLessonCopy.wheel
+        configureButton(probePredictCoreButton, title: "At the centre", id: "lab.probe.predictCore", action: #selector(predictProbeCore))
+        configureButton(probePredictRimButton, title: "Where it moves fastest", id: "lab.probe.predictRim", action: #selector(predictProbeRim))
+        configureButton(probeCoreButton, title: "Core", id: "lab.probe.core", action: #selector(jumpProbeCore))
+        configureButton(probeRimButton, title: "Rim", id: "lab.probe.rim", action: #selector(jumpProbeRim))
+        configureButton(probePinButton, title: "Pin as A", id: "lab.probe.pin", action: #selector(pinProbe))
+        configureButton(probeAdvanceButton, title: "Why?", id: "lab.probe.advance", action: #selector(advanceProbe))
+        configureButton(probePredictClockwiseButton, title: "Clockwise", id: "lab.probe.predictClockwise", action: #selector(predictClockwise))
+        configureButton(probePredictAnticlockwiseButton, title: "Anticlockwise", id: "lab.probe.predictAnticlockwise", action: #selector(predictAnticlockwise))
+        probeCoreButton.accessibilityLabel = "Jump to vortex core"; probeRimButton.accessibilityLabel = "Jump to vortex rim"
+        probePinButton.accessibilityHint = "Pauses and saves the current reading as A"
+        probeVortexControl.selectedSegmentIndex = 0; probeVortexControl.accessibilityIdentifier = "lab.probe.vortex"
+        probeVortexControl.accessibilityLabel = "Vortex for Core and Rim"
+        probeVortexControl.addTarget(self, action: #selector(changeProbeVortex), for: .valueChanged)
+        for (row, views) in [(probePredictionRow, [probePredictCoreButton, probePredictRimButton]),
+                             (probeJumpRow, [probeCoreButton, probeRimButton]),
+                             (probeRetryRow, [probePredictClockwiseButton, probePredictAnticlockwiseButton])] {
+            row.axis = .horizontal; row.spacing = 8; row.distribution = .fillEqually
+            views.forEach(row.addArrangedSubview)
+        }
+        for view in [probePredictionRow, probeVortexControl, probeJumpRow] { probeLessonTools.addArrangedSubview(view) }
+        let calculationRow = switchRow("Show calculation", probeCalculationSwitch, id: "lab.probe.calculation", action: #selector(toggleProbeCalculation))
+        let speedRow = switchRow("Lock speed colour scale", probeSpeedLockSwitch, id: "lab.scale.speed", action: #selector(toggleSpeedLock))
+        let curlRow = switchRow("Lock curl colour scale", probeCurlLockSwitch, id: "lab.scale.curl", action: #selector(toggleCurlLock))
+        for view in [probePrompt, probeLessonTools, probePinButton, probeReadout, probePinned, probeComparison, probeAdvanceButton,
+                     calculationRow, probeCalculation, probeRetryRow, probeRetryFeedback, speedRow, curlRow, probeScaleSummary, probeWheelNote] {
+            probeTools.addArrangedSubview(view)
+        }
+        for view in [heading, inspectRow, probeTools] { probeStack.addArrangedSubview(view) }
+        bodyStack.addArrangedSubview(probeStack)
+    }
+
+    private func refreshProbeControls() {
+        guard renderer != nil else { return }
+        let model = ProbePanelModel(state: renderer.state)
+        guard model != displayedProbeModel else { return }
+        let layoutChanged = displayedProbeModel.map {
+            $0.offersInspect != model.offersInspect || $0.showsTools != model.showsTools || $0.showsLessonTools != model.showsLessonTools
+                || $0.showsPrediction != model.showsPrediction || $0.showsRetry != model.showsRetry || $0.showsCalculation != model.showsCalculation
+        } ?? true
+        displayedProbeModel = model
+        // Lessons show the inspector under their text; Free Play keeps existing controls in place.
+        let arranged = bodyStack.arrangedSubviews
+        let desired = renderer.state.mode.isLesson ? (arranged.firstIndex(of: lessonStack) ?? 0) + 1 : arranged.count - 1
+        if arranged.firstIndex(of: probeStack) != desired { bodyStack.insertArrangedSubview(probeStack, at: desired) }
+        probeStack.isHidden = !model.offersInspect
+        probeInspectSwitch.isOn = model.showsTools
+        probeTools.isHidden = !model.showsTools
+        probeLessonTools.isHidden = !model.showsLessonTools
+        probePredictionRow.isHidden = !model.showsPrediction
+        probeCompact.isHidden = !model.showsTools
+        probeCompact.text = model.compactReadout
+        probePrompt.text = model.prompt
+        probeVortexControl.selectedSegmentIndex = renderer.state.lab.vortex.rawValue
+        probePinButton.isEnabled = model.canPin
+        probeReadout.text = model.readout
+        probePinned.text = model.pinnedReadout
+        probeComparison.text = model.comparison
+        probeAdvanceButton.setTitle(model.advanceTitle, for: .normal)
+        probeAdvanceButton.isHidden = !model.showsLessonTools || model.showsRetry
+        probeAdvanceButton.isEnabled = model.canAdvance
+        probeCalculationSwitch.isOn = model.showsCalculation
+        probeCalculation.isHidden = !model.showsCalculation
+        probeCalculation.text = model.calculation
+        probeRetryRow.isHidden = !model.showsRetry
+        probeRetryFeedback.isHidden = !model.showsRetry
+        probeRetryFeedback.text = model.retryFeedback
+        probeSpeedLockSwitch.isOn = model.speedLocked; probeCurlLockSwitch.isOn = model.curlLocked
+        probeSpeedLockSwitch.isEnabled = model.canLockScales || model.speedLocked
+        probeCurlLockSwitch.isEnabled = model.canLockScales || model.curlLocked
+        probeScaleSummary.text = model.scaleSummary
+        canvasAccessibility.accessibilityCustomActions = model.showsTools ? [
+            ("left", SIMD2<Int32>(-1, 0)), ("right", SIMD2(1, 0)), ("up", SIMD2(0, -1)), ("down", SIMD2(0, 1))
+        ].map { name, delta in
+            UIAccessibilityCustomAction(name: "Move probe \(name)") { [weak self] _ in self?.renderer.moveProbe(by: delta) ?? false }
+        } : nil
+        canvasAccessibility.accessibilityValue = model.showsTools ? model.compactReadout : nil
+        if layoutChanged { updateControlLayout() }
+    }
+    @objc private func toggleProbe() {
+        dismissFreePlayPreview(); cancelPendingHolds(); clearTouches()
+        renderer.setInspecting(probeInspectSwitch.isOn)
+        refreshControls()
+    }
+    @objc private func predictProbeCore() { renderer.predictProbe(.core) }
+    @objc private func predictProbeRim() { renderer.predictProbe(.rim) }
+    @objc private func jumpProbeCore() { renderer.jumpProbe(to: .core) }
+    @objc private func jumpProbeRim() { renderer.jumpProbe(to: .rim) }
+    @objc private func pinProbe() { clearTouches(); renderer.pinProbe(); refreshControls() }
+    @objc private func advanceProbe() { renderer.advanceProbeStage() }
+    @objc private func toggleProbeCalculation() { renderer.setProbeCalculation(probeCalculationSwitch.isOn) }
+    @objc private func predictClockwise() { renderer.predictRotation(.clockwise) }
+    @objc private func predictAnticlockwise() { renderer.predictRotation(.anticlockwise) }
+    @objc private func toggleSpeedLock() { renderer.setScaleLock(.speed, locked: probeSpeedLockSwitch.isOn) }
+    @objc private func toggleCurlLock() { renderer.setScaleLock(.curl, locked: probeCurlLockSwitch.isOn) }
+    @objc private func changeProbeVortex() {
+        guard let vortex = ProbeVortex(rawValue: probeVortexControl.selectedSegmentIndex) else { return }
+        renderer.setProbeVortex(vortex)
+    }
+
     @objc private func updateAppearance() {
         hud.effect = UIAccessibility.isReduceTransparencyEnabled ? nil : UIBlurEffect(style: .systemMaterial)
         hud.backgroundColor = UIAccessibility.isReduceTransparencyEnabled ? .systemBackground : .clear
@@ -298,7 +455,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
             if renderer.lessonAvailableRect != available { renderer.lessonAvailableRect = available }
         } else {
             canvasAccessibility.frame = available
-            canvasAccessibility.isHidden = freePlayPreview == nil
+            canvasAccessibility.isHidden = freePlayPreview == nil && !renderer.state.lab.isInspecting
             if let preview = freePlayPreview {
                 preview.artworkAvailableFrame = metalView.convert(available, to: preview)
             }
@@ -378,6 +535,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         }
         colourLegend.field = state.field
         explanation.text = state.field.explanation; legend.text = state.field.legend + "\n" + state.field.scaleNote
+        refreshProbeControls()
         for (toggle, value) in zip(overlaySwitches, [state.displayOptions.arrows, state.displayOptions.particles, state.displayOptions.trails]) { toggle.isOn = value }
         overlaySwitches[2].isEnabled = state.displayOptions.particles
         tuningButton.isHidden = state.mode != .freePlay; tuningStack.isHidden = state.mode != .freePlay || !isTuningExpanded
@@ -541,7 +699,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc func changeSource() {
-        guard !renderer.state.inactive else { return }
+        guard !renderer.state.inactive, !renderer.state.lab.isInspecting else { return }
         cancelPendingHolds()
         dismissFreePlayPreview()
         renderer.nextSlab()
@@ -549,7 +707,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc final func doubleTap() {
-        guard !renderer.state.inactive else { return }
+        guard !renderer.state.inactive, !renderer.state.lab.isInspecting else { return }
         dismissFreePlayPreview()
         cancelPendingHolds()
         clearTouches()
@@ -558,6 +716,12 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc private func singleTap(_ recognizer: UITapGestureRecognizer) {
+        if renderer.state.lab.isInspecting {
+            guard !hud.bounds.contains(recognizer.location(in: hud)) else { return }
+            dismissFreePlayPreview()
+            renderer.selectProbe(atPointYDown: recognizer.location(in: metalView), in: metalView)
+            return
+        }
         guard renderer.state.acceptsInput else { return }
         let point = recognizer.location(in: metalView)
         guard !hud.bounds.contains(recognizer.location(in: hud)) else { return }

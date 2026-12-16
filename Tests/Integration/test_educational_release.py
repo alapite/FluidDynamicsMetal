@@ -23,7 +23,7 @@ class EducationalReleaseTests(unittest.TestCase):
         self.assertTrue(library.is_file())
         sources = [ROOT / 'Sources/Shared' / name for name in ['MetalDevice.swift', 'RenderShader.swift',
             'Slab.swift', 'SimulationState.swift', 'SimulationTypes.swift', 'ExperimentRecipes.swift',
-            'FluidSimulation.swift', 'FieldVisualization.swift', 'ParticleSystem.swift', 'Renderer.swift',
+            'FluidSimulation.swift', 'FieldVisualization.swift', 'ParticleSystem.swift', 'Renderer.swift', 'LabInspection.swift', 'ProbeSampler.swift',
             'SimulationTypes3D.swift', 'VolumeField3D.swift', 'FluidSimulation3D.swift',
             'PressureProjection3D.swift', 'TracerSystem3D.swift', 'ExperimentRecipes3D.swift', 'FieldVisualization3D.swift',
             'InspectionState3D.swift', 'Camera3D.swift']]

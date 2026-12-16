@@ -1,0 +1,17 @@
+same left scan core: cell (88, 127) u=0.032104492 v=0.1184082 speed=0.12268334 curl=-0.12237549
+same left scan rim:  cell (64, 127) u=0.019683838 v=0.9902344 speed=0.99043 curl=-0.040527344
+same left verified core: cell (89, 127) u=0.032165527 v=0.06021118 speed=0.068264246 curl=-0.12225342
+same left verified rim:  cell (63, 127) u=0.018936157 v=0.9897461 speed=0.98992723 curl=-0.036102295
+same right scan core: cell (167, 127) u=0.032104492 v=-0.1184082 speed=0.12268334 curl=-0.12237549
+same right scan rim:  cell (191, 127) u=0.019683838 v=-0.9902344 speed=0.99043 curl=-0.040527344
+same right verified core: cell (166, 127) u=0.032165527 v=-0.06021118 speed=0.068264246 curl=-0.12225342
+same right verified rim:  cell (192, 127) u=0.018936157 v=-0.9897461 speed=0.98992723 curl=-0.036102295
+opposite left scan core: cell (90, 127) u=0.01979065 v=-0.07366943 speed=0.07628142 curl=-0.08337402
+opposite left scan rim:  cell (64, 127) u=0.012390137 v=0.62109375 speed=0.6212173 curl=-0.025970459
+opposite left verified core: cell (89, 127) u=0.019821167 v=-0.029922485 speed=0.035891972 curl=-0.08319092
+opposite left verified rim:  cell (63, 127) u=0.011917114 v=0.62109375 speed=0.6212081 curl=-0.023071289
+opposite right scan core: cell (165, 127) u=-0.01979065 v=-0.07366943 speed=0.07628142 curl=0.08337402
+opposite right scan rim:  cell (191, 127) u=-0.012390137 v=0.62109375 speed=0.6212173 curl=0.025970459
+opposite right verified core: cell (166, 127) u=-0.019821167 v=-0.029922485 speed=0.035891972 curl=0.08319092
+opposite right verified rim:  cell (192, 127) u=-0.011917114 v=0.62109375 speed=0.6212081 curl=0.023071289
+PASS: seeded-pairs

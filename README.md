@@ -74,9 +74,26 @@ Advection opens with sparse particles and trails, the vortex lesson opens with s
 | Vorticity | Orange means clockwise; grey zero; blue anticlockwise. |
 | Pressure | Blue is below the spatial mean; grey average; orange above it, in simulation units. |
 
-Speed, curl, and pressure colour scales adjust to each frame. They are qualitative views, not calibrated measurements. Optional **Velocity arrows** can appear on every field. **Particles** are passive markers; **Trails** show their recent paths. Hiding particles also hides trails, but markers and history continue evolving.
+Speed, curl, and pressure colour scales adjust to each frame unless you lock them with the speed-and-spin inspector (below). They are qualitative views, not calibrated measurements. Optional **Velocity arrows** can appear on every field. **Particles** are passive markers; **Trails** show their recent paths. Hiding particles also hides trails, but markers and history continue evolving.
 
 Free Play tuning defaults are **Force 50%, Dye 40%, Swirl enhancement 20%, Dye fading 17%, Motion damping 17%**. The last two controls are independent: 0% retains 1.0 per step, 17% retains 0.998, and 100% retains 0.9905. Zero disables explicit decay, though numerical advection still smooths details.
+
+### Speed and spin inspector
+
+**Is fast motion the same as spin?** Open **Two interacting vortices** and turn on **Inspect speed and spin** (also available in Free Play). While Inspect is on, clicking or tapping the canvas chooses a cell instead of adding dye, pausing or cycling fields; turn it off to restore those gestures. On Mac, the arrow keys move the cell when the canvas has focus; with VoiceOver on iPhone and iPad, use the canvas's **Move probe** actions.
+
+Exact reproduction from launch, on any platform:
+
+1. Choose **Two interacting vortices**. It opens paused at **Step 0** with **Same rotation**.
+2. Turn on **Inspect speed and spin**. Answer the prediction (**At the centre** or **Where it moves fastest**).
+3. Press **Core**: the left vortex core, cell (89, 127), reads speed 0.0683 cells/step and curl ω = −0.122 per step (clockwise).
+4. Press **Pin as A**, then **Rim**: cell (63, 127) reads speed 0.990 and ω = −0.0361. The comparison line reports that B moves faster while A spins faster, both at step 0.
+5. Press **Why?**, then turn on **Show calculation** to see the four neighbours of the current cell, the substitution into ω ≈ [v(right) − v(left)]/2 − [u(top) − u(bottom)]/2, and the solver value. For the core: [(+0.00249) − (+0.118)]/2 − [(+0.0964) − (−0.0322)]/2 ≈ −0.122.
+6. Choose **Opposite rotation**, **Right vortex** and **Core**: cell (166, 127) now spins anticlockwise (ω = +0.0832).
+
+The arrow at the selected cell shows velocity; its length is relative to the speed colour scale. The wheel stays fixed at the cell and turns at the local spin ω/2 radians per step while the simulation runs. When paused, or with Reduce Motion on, it stops turning and shows a static arc: blue for anticlockwise, orange for clockwise. Pinned reading A is drawn with a double ring. **Pin as A** pauses and saves the reading once it represents the current step. **Step**, **Resume**, **Restart** and adjustment changes clear A, so A and B are always compared at the same step. **Lock speed/curl colour scale** fixes the current range, so a given value keeps its colour as the field changes; values outside the range are striped. Turning Inspect off or changing lesson restores Auto scaling.
+
+Units are solver units: velocity in cells per step, curl and spin per step, cell spacing 1. Positive curl is anticlockwise with y up. Edge cells have no centred stencil, so their curl is shown as unavailable. Inspecting never advances or perturbs the solver: with Inspect on and off, velocity, dye, curl, pressure and particle history are bitwise identical at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
 
 These are two-dimensional qualitative demonstrations using the existing solver and 40 pressure iterations. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
 

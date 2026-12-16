@@ -135,6 +135,17 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var sessionGeneration = 0
     private let visualization: FieldVisualization
     private let threeDFactory: Renderer3DSessionFactory
+    /// Created on first use of Inspect, so a disabled probe adds no passes or allocations.
+    private(set) var probeSampler: ProbeSampler?
+    /// A running probe samples once per accepted step; paused requests use a standalone buffer.
+    private var probeNeedsSample = false
+    /// Accumulated illustrative wheel angle: local spin ω/2 radians per accepted step.
+    private(set) var probeSpinPhase: Float = 0
+    private var probePhaseStep: Int?
+    /// Reduce Motion replaces the turning wheel with its static signed arc.
+    var reduceMotion = false { didSet { if oldValue != reduceMotion { redrawIfPaused() } } }
+    /// Grid of the current 2D simulation, in cells.
+    var probeGrid: SIMD2<Int32>? { simulation.map { SIMD2(Int32($0.width), Int32($0.height)) } }
     private let completionMailbox = Renderer3DCompletionMailbox()
 
     /// Current ownership, including every submitted slot before callback drain.
@@ -210,8 +221,9 @@ final class Renderer: NSObject, MTKViewDelegate {
         updateScheduling()
         if state.mode.is3D {
             requestInspectionRedraw()
-        } else if state.showsStartingOutline {
+        } else if state.showsStartingOutline || state.lab.isInspecting {
             redrawIfPaused()
+            if state.lab.isInspecting, !state.shouldAdvance { requestProbeSample() }
         }
         stateDidChange?()
     }
@@ -228,6 +240,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         clearInput()
         state.cancelPendingSteps()
         state.selectMode(mode)
+        resetProbeTransientState()
         replaceSimulation(reset: true)
         simulation3D = nil
         visualization3D = nil
@@ -369,6 +382,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         let width = state.mode.experiment == nil ? max(1, Int(view.bounds.width)) : ExperimentRecipes.gridSize
         let height = state.mode.experiment == nil ? max(1, Int(view.bounds.height)) : ExperimentRecipes.gridSize
         if !reset, simulation?.width == width, simulation?.height == height { return }
+        resetProbeTransientState()
+        if !reset { state.invalidateLabSnapshots(grid: SIMD2(Int32(width), Int32(height))) }
         withAllBuffersDrained {
             let old = simulation
             let next = FluidSimulation(width: width, height: height, metal: metal)
@@ -382,6 +397,7 @@ final class Renderer: NSObject, MTKViewDelegate {
             state.finishReset()
         }
         updateScheduling(); redrawIfPaused()
+        requestProbeSample()
     }
 
     private func transitionTo3D(_ mode: SimulationMode, intent: Renderer3DTransitionIntent) {
@@ -609,7 +625,165 @@ final class Renderer: NSObject, MTKViewDelegate {
         visualization.encodePresentation(command: command, simulation: simulation, destination: drawable.texture,
                                          viewport: viewport, pointSize: pointSize, mode: state.mode,
                                          field: state.field, options: state.displayOptions,
-                                         showsStartingOutline: state.showsStartingOutline)
+                                         showsStartingOutline: state.showsStartingOutline,
+                                         scaleLocks: probeScaleLocks, probeGlyphs: probeGlyphs())
+    }
+
+    // MARK: Fluid Lab probe
+
+    /// Fixed extents for the displayField shader; zero keeps adaptive (Auto) scaling.
+    var probeScaleLocks: SIMD2<Float> {
+        SIMD2(state.lab.speedScale.lockedExtent ?? 0, state.lab.curlScale.lockedExtent ?? 0)
+    }
+
+    func setInspecting(_ value: Bool) {
+        guard !state.mode.is3D else { return }
+        if value, probeSampler == nil {
+            probeSampler = try? ProbeSampler(metal: metal)
+            guard probeSampler != nil else { stateDidChange?(); return }
+        }
+        state.setInspecting(value)
+        resetProbeTransientState()
+        clearInput()
+        redrawIfPaused()
+        stateDidChange?()
+    }
+    /// Converts a y-down point in view points to a cell; letterbox regions are rejected.
+    @discardableResult func selectProbe(atPointYDown point: CGPoint, in view: MTKView) -> Bool {
+        guard state.lab.isInspecting, !state.mode.is3D, let grid = probeGrid else { return false }
+        let viewport = viewport(in: view)
+        guard let cell = LabProbeGeometry.cell(
+            pointYDown: point, boundsSize: view.bounds.size, drawableSize: view.drawableSize,
+            viewport: LabViewport(x: viewport.originX, y: viewport.originY, width: viewport.width, height: viewport.height),
+            grid: grid) else { return false }
+        return selectProbeCell(cell)
+    }
+    @discardableResult func selectProbeCell(_ cell: SIMD2<Int32>) -> Bool {
+        guard let grid = probeGrid else { return false }
+        let previous = state.lab.selectionGeneration
+        guard state.selectProbeCell(cell, grid: grid) else { return false }
+        probeSelectionChanged(previous)
+        return true
+    }
+    @discardableResult func moveProbe(by delta: SIMD2<Int32>) -> Bool {
+        guard let grid = probeGrid else { return false }
+        let previous = state.lab.selectionGeneration
+        guard state.moveProbe(by: delta, grid: grid) else { return false }
+        probeSelectionChanged(previous)
+        return true
+    }
+    @discardableResult func jumpProbe(to landmark: ProbeLandmark) -> Bool {
+        let previous = state.lab.selectionGeneration
+        guard state.jumpProbe(to: landmark) else { return false }
+        probeSelectionChanged(previous)
+        return true
+    }
+    func setProbeVortex(_ vortex: ProbeVortex) { state.setProbeVortex(vortex); stateDidChange?() }
+    func pinProbe() {
+        let wasAdvancing = state.shouldAdvance
+        guard state.pinProbe() else { return }
+        clearInput()
+        updateScheduling()
+        // A running probe may not have sampled the final step yet; sample the paused snapshot.
+        if wasAdvancing || state.lab.pinRequested { requestProbeSample() }
+        redrawIfPaused()
+        stateDidChange?()
+    }
+    func setScaleLock(_ field: LabScaleField, locked: Bool) {
+        state.setScaleLock(field, locked: locked); redrawIfPaused(); stateDidChange?()
+    }
+    func predictProbe(_ value: ProbePrediction) { state.predictProbe(value); stateDidChange?() }
+    func advanceProbeStage() { state.advanceProbeStage(); stateDidChange?() }
+    func setProbeCalculation(_ value: Bool) { state.setProbeCalculation(value); stateDidChange?() }
+    func predictRotation(_ value: RotationPrediction) { state.predictRotation(value); stateDidChange?() }
+
+    private func probeSelectionChanged(_ previousGeneration: UInt64) {
+        if state.lab.selectionGeneration != previousGeneration {
+            probeSpinPhase = 0; probePhaseStep = nil
+            requestProbeSample()
+            redrawIfPaused()
+        }
+        stateDidChange?()
+    }
+    private func resetProbeTransientState() {
+        probeNeedsSample = false
+        probeSpinPhase = 0; probePhaseStep = nil
+        probeSampler?.clearPendingRequest()
+    }
+    /// Running: sample after the next accepted step. Paused: sample now without consuming a step,
+    /// contact or tracer history, and without needing a drawable.
+    func requestProbeSample() {
+        guard state.lab.isInspecting, state.lab.selection != nil, !state.mode.is3D, !state.resetting else { return }
+        if state.shouldAdvance { probeNeedsSample = true; return }
+        guard let simulation, probeSampler != nil else { return }
+        let command = metal.newCommandBuffer()
+        command.label = "Paused probe sample"
+        visualization.encodeStatistics(command: command, simulation: simulation)
+        encodeProbeSample(command: command, statisticsEncoded: true)
+        command.commit()
+    }
+    private func encodeProbeSample(command: MTLCommandBuffer, statisticsEncoded: Bool) {
+        guard state.lab.isInspecting, let cell = state.lab.selection, let sampler = probeSampler,
+              let simulation, let grid = probeGrid else { return }
+        if !statisticsEncoded { visualization.encodeStatistics(command: command, simulation: simulation) }
+        probeNeedsSample = false
+        let request = ProbeRequest(id: state.lab.snapshotID(step: state.stepCount), cell: cell, grid: grid)
+        sampler.encode(request, command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
+                       statistics: visualization.statistics) { [weak self] outcome in
+            self?.receiveProbe(outcome)
+        }
+    }
+    /// Publishes on the main actor after GPU success; obsolete generations and older steps are rejected.
+    func receiveProbe(_ outcome: ProbeOutcome) {
+        if state.acceptProbe(outcome) {
+            if case let .reading(reading, _) = outcome {
+                if let previous = probePhaseStep, reading.id.step > previous, !reduceMotion, let spin = reading.spin {
+                    probeSpinPhase = (probeSpinPhase + spin * Float(reading.id.step - previous))
+                        .truncatingRemainder(dividingBy: 2 * .pi)
+                }
+                probePhaseStep = reading.id.step
+            }
+            if !state.shouldAdvance { redrawIfPaused() }
+            // Running readouts refresh at the step counter's 10 Hz cadence; paused, pinned and
+            // failed results publish immediately.
+            if !state.shouldAdvance || outcome.id.step % 6 == 0 || state.lab.pinRequested || state.lab.unavailable {
+                stateDidChange?()
+            }
+        }
+        // Only the newest retained request matters; re-sample the live state.
+        if probeSampler?.takePendingRequest() != nil { requestProbeSample() }
+    }
+
+    /// Overlay glyphs at fixed cell locations: B's wheel and arrow, then pinned A.
+    func probeGlyphs() -> [ProbeGlyph] {
+        let lab = state.lab
+        guard lab.isInspecting, !state.mode.is3D, let grid = probeGrid else { return [] }
+        let speedExtent = lab.speedScale.lockedExtent ?? lab.statistics?.speedMaximum ?? 1
+        func glyphs(for reading: ProbeReading?, cell: SIMD2<Int32>, pinned: Bool) -> [ProbeGlyph] {
+            let centre = LabProbeGeometry.normalizedCentre(of: cell, grid: grid)
+            guard let reading, reading.cell == cell else {
+                return [ProbeGlyph(centre: centre, direction: SIMD2(1, 0), length: 0, radius: 14, phase: 0, spin: 0,
+                                   kind: 3, alpha: 0.9)]
+            }
+            var result: [ProbeGlyph] = []
+            let speed = reading.speed
+            if speed > 1e-6, speedExtent > 0 {
+                // Screen y is down; the mathematical v component points up.
+                let direction = SIMD2<Float>(reading.velocity.x, -reading.velocity.y) / speed
+                let length = 16 + 40 * min(1, speed / speedExtent)
+                result.append(ProbeGlyph(centre: centre, direction: direction, length: length, radius: 0, phase: 0,
+                                         spin: 0, kind: 1, alpha: pinned ? 0.7 : 1))
+            }
+            let animated = !pinned && !reduceMotion && state.shouldAdvance
+            result.append(ProbeGlyph(centre: centre, direction: SIMD2(1, 0), length: 0, radius: 14,
+                                     phase: animated ? probeSpinPhase : 0, spin: reading.spin ?? 0,
+                                     kind: reading.curl == nil ? 3 : (pinned ? 2 : 0), alpha: pinned ? 0.85 : 1))
+            return result
+        }
+        var result: [ProbeGlyph] = []
+        if let pinned = lab.pinned { result += glyphs(for: pinned, cell: pinned.cell, pinned: true) }
+        if let selection = lab.selection { result += glyphs(for: lab.current, cell: selection, pinned: false) }
+        return result
     }
 
     func draw(in view: MTKView) {
@@ -718,10 +892,14 @@ final class Renderer: NSObject, MTKViewDelegate {
         } else {
             clearInput()
         }
+        let advanced = !presentationOnly && state.stepCount != step
         let currentDrawable = drawable ?? view.currentDrawable
         if let currentDrawable {
             do {
                 try render(command: command, drawable: currentDrawable, view: view)
+                if !state.mode.is3D, advanced || probeNeedsSample {
+                    encodeProbeSample(command: command, statisticsEncoded: true)
+                }
                 command.present(currentDrawable)
             } catch {
                 registerCommandCompletion(command, threeDStatus: threeDStatus, generation: sessionGeneration)
@@ -729,6 +907,9 @@ final class Renderer: NSObject, MTKViewDelegate {
                 failActiveThreeDSession(error)
                 return
             }
+        } else if !state.mode.is3D, advanced || probeNeedsSample {
+            // Step-driven measurements do not need a drawable.
+            encodeProbeSample(command: command, statisticsEncoded: false)
         }
         registerCommandCompletion(command, threeDStatus: threeDStatus, generation: sessionGeneration)
         command.commit()

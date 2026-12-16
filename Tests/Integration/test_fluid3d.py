@@ -37,6 +37,8 @@ SWIFT_SOURCES = [
     "Sources/Shared/FieldVisualization.swift",
     "Sources/Shared/ParticleSystem.swift",
     "Sources/Shared/Renderer.swift",
+    "Sources/Shared/LabInspection.swift",
+    "Sources/Shared/ProbeSampler.swift",
     "Sources/Shared/SimulationTypes3D.swift",
     "Sources/Shared/VolumeField3D.swift",
     "Sources/Shared/ExperimentRecipes3D.swift",
