@@ -19,6 +19,9 @@ final class FluidSimulation {
     private(set) var finalCurl: Slab
     private(set) var pressure: Slab
     private(set) var particles: ParticleSystem
+    /// Lesson tracers, created only where offered: the Stretching material grid and the seed marker.
+    private(set) var materialGrid: MaterialGrid?
+    private(set) var seedTracer: SeedTracer?
     private var stirring: [MTLTexture] = []
     let vertices: MTLBuffer
     let indices: MTLBuffer
@@ -60,9 +63,19 @@ final class FluidSimulation {
         halves.withUnsafeBytes { texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: width * 4) }
         return texture
     }
-    func encodeReset(command: MTLCommandBuffer, mode: SimulationMode, adjustment: ExperimentAdjustment?) {
+    /// `seed` is the shared streamline/trail seed in grid units; nil uses the lesson default.
+    func encodeReset(command: MTLCommandBuffer, mode: SimulationMode, adjustment: ExperimentAdjustment?, seed: SIMD2<Float>? = nil) {
         Slab.clearInitialFields(allTextures, commandBuffer: command)
         particles.encodeReset(command: command)
+        let size = SIMD2<Float>(Float(width), Float(height))
+        if mode == .experiment(.dyeStretching) {
+            if materialGrid == nil { materialGrid = MaterialGrid(metal: metal) }
+            materialGrid?.encodeReset(command: command, grid: size)
+        }
+        if let lesson = mode.experiment {
+            if seedTracer == nil { seedTracer = SeedTracer(metal: metal) }
+            seedTracer?.encodeReset(command: command, seed: (seed ?? PathLab.defaultSeed(for: lesson)) / size, step: 0)
+        }
         stirring.removeAll()
         if let id = mode.experiment, let adjustment {
             precondition(width == ExperimentRecipes.gridSize && height == ExperimentRecipes.gridSize)
@@ -90,6 +103,8 @@ final class FluidSimulation {
         pass("advectVelocity", command: command, data: data, sources: [velocity.ping, velocity.ping], destination: velocity.pong); velocity.swap()
         pass("advect", command: command, data: data, sources: [velocity.ping, density.ping], destination: density.pong); density.swap()
         particles.encodeAdvance(command: command, velocity: velocity.ping)
+        if mode == .experiment(.dyeStretching) { materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step) }
+        if mode.experiment != nil { seedTracer?.encodeAdvance(command: command, velocity: velocity.ping) }
         if mode == .freePlay {
             for batch in Renderer.contactBatches(contacts) {
                 Renderer.writeContacts(batch, tuning: tuning, radius: radius ?? tuning.radius, to: &data)
@@ -118,7 +133,7 @@ final class FluidSimulation {
         }
     }
     func encodeResample(from old: FluidSimulation, command: MTLCommandBuffer) {
-        particles = old.particles
+        particles = old.particles; materialGrid = old.materialGrid; seedTracer = old.seedTracer
         for (index, pair) in zip(old.slabs, slabs).enumerated() {
             var scale = index == 0 ? SIMD2<Float>(Float(width) / Float(old.width), Float(height) / Float(old.height)) : SIMD2<Float>(repeating: 1)
             for target in [pair.1.ping!, pair.1.pong!] {

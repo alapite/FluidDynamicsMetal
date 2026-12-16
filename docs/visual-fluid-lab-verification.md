@@ -24,3 +24,43 @@ This log covers the plan in `docs/plans/2026-12-15-fluid-lab-agent-plan.md`. The
   - the five-learner protocol
 
 User steps and units: `README.md`, section "Speed and spin inspector".
+
+## G2 — Shape and Paths candidate (2026-12-16)
+
+**Result: blocked on the area-drift decision. Not passed.** Full report: [verification/fluid-lab/G2.md](verification/fluid-lab/G2.md).
+
+- **Question taught:** can shape change without area change?
+  - The material grid follows the solver's markers bitwise.
+  - Exact incompressible fixtures conserve area within 1.4e-6.
+  - In the lessons, the area drifts by ×1.27 (gentle) and ×2.91 (strong) by step 120, because the teaching solver is only approximately divergence-free. The text says so; a user decision is needed.
+- **Paths:** a steady flow keeps the trail on the streamline (0.000). A changing flow separates them: 15.03 cells in Two vortices at step 100.
+- **Non-interference:** bitwise identical with tools on and off at steps 0, 1, 100 and 600 in all three lessons.
+- **Cost:**
+  - Overlays: 1.04–1.16× in 4 of 5 runs. The matrix run measured 1.321 in vortices, over the 1.25 budget.
+  - Engraved LIC: 1.31–1.63×, so it is kept as a paused-only cached layer.
+  - No bloom exists.
+- **Matrix:**
+  - builds pass
+  - integration suite: 66/67 (the one failure is the timing run above)
+  - Mac: 86/86 in the rerun after the screen was unlocked (in the matrix run, the UI tests could not start because the screen was locked)
+  - iPhone: 18/19 (the baseline landscape failure)
+  - iPad: 18/19 (a drag flake that passed 2/2 reruns)
+  - `git diff --check` clean
+
+## G3 — First educational collection (2026-12-16)
+
+**Result: blocked, for the same reasons as G2.** Full report: [verification/fluid-lab/G3.md](verification/fluid-lab/G3.md).
+
+- **Question taught:** can two strong vortices cancel?
+  - Both cores with opposite rotation: ∮u·dl = 0.00 against −125.06 for one core.
+  - Same rotation: ratio 1.271.
+- **Numerical truth:** rigid rotation matches 2πr² for r = 12/24/48, with line error ≤ 3.7e-05 and area-route error ≤ 0.05%. Translation gives ≤ 2.1e-06.
+- **Journeys:** all three lesson journeys pass from launch on Mac, iPhone and iPad, on the final tree.
+- **No adaptive colour inputs:** no reading uses adaptive colour values.
+- **NOT TESTED:**
+  - hardware
+  - the macOS 26 runtime
+  - real accessibility settings
+  - the five-learner protocol
+
+User steps: `README.md`, section "Material grid, streamlines and circulation loop".

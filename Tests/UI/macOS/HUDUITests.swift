@@ -1382,6 +1382,147 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.checkBoxes["lab.probe.inspect"].value as? Int ?? 0, 0, "Lesson change turns Inspect off")
     }
 
+    // MARK: Fluid Lab B4/C3 — grid, paths and circulation
+
+    private func captureLab(_ name: String) {
+        for window in ["FluidDynamicsMetalOSX", "Simulation Controls"] {
+            let capture = XCTAttachment(screenshot: app.windows[window].screenshot())
+            capture.name = "Mac-lab-\(name)-\(window)"; capture.lifetime = .keepAlways; add(capture)
+        }
+    }
+    private func step(_ count: Int) {
+        let before = Int((app.staticTexts["stepCount"].value as? String ?? "Step 0").dropFirst(5)) ?? 0
+        for _ in 0..<count { command(XCUIKeyboardKey.rightArrow.rawValue) }
+        XCTAssertTrue(app.staticTexts["Step \(before + count)"].waitForExistence(timeout: 10))
+    }
+    /// Clicks the canvas with the controls panel out of the way, then reopens it.
+    private func clickCanvas(_ offset: CGVector) {
+        let panel = app.windows["Simulation Controls"]
+        panel.buttons[XCUIIdentifierCloseWindow].click()
+        app.windows["FluidDynamicsMetalOSX"].coordinate(withNormalizedOffset: offset).click()
+        app.typeKey("k", modifierFlags: [.command, .option])
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+    }
+    private func readout(_ id: String) -> String { app.staticTexts[id].value as? String ?? "" }
+
+    func testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("4")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Strong"].click()
+        let show = app.checkBoxes["lab.grid.show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        waitForText("lab.grid.prompt", containing: "what happens to its area")
+        XCTAssertFalse(app.staticTexts["lab.grid.readout"].exists, "The reading waits for a prediction")
+        app.buttons["lab.grid.predict.1"].click()
+        waitForText("lab.grid.readout", containing: "Cell (4, 4) · step 0")
+        waitForText("lab.grid.readout", containing: "A/A₀ = 1.000")
+        step(20)
+        waitForText("lab.grid.readout", containing: "step 20")
+        app.buttons["lab.grid.cell.right"].click()
+        waitForText("lab.grid.readout", containing: "Cell (5, 4) · step 20")
+        // Selecting by clicking never stirs or steps.
+        app.checkBoxes["lab.grid.select"].click()
+        clickCanvas(CGVector(dx: 0.36, dy: 0.62))
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 20")
+        XCTAssertFalse(readout("lab.grid.readout").contains("Cell (5, 4)"), "A canvas click selects another cell")
+        captureLab("grid-strong-step20")
+        // Strong stirring eventually folds the selected cell: the reading discloses it instead of a ratio.
+        app.buttons["transport.pause"].click()
+        let unreliable = NSPredicate(format: "value CONTAINS 'Unreliable' OR value CONTAINS 'unreliable'")
+        let found = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: unreliable, object: app.staticTexts["lab.grid.readout"])], timeout: 30)
+        app.buttons["transport.pause"].click()
+        XCTAssertEqual(found, .completed, "Strong stirring must reach an unreliable outline; got \(readout("lab.grid.readout"))")
+        let paused = app.staticTexts["stepCount"].value as? String
+        app.checkBoxes["lab.grid.why"].click()
+        waitForText("lab.grid.whyText", containing: "only approximately")
+        app.checkBoxes["lab.grid.calculation"].click()
+        waitForText("lab.grid.calculationText", containing: "32 boundary points")
+        // Styles change only the picture.
+        for style in ["Ink", "Engraved", "Plain"] {
+            app.radioButtons[style].click()
+            XCTAssertEqual(app.staticTexts["stepCount"].value as? String, paused, "Changing style never steps or reseeds")
+            if style == "Engraved" { captureLab("grid-engraved") }
+        }
+        command("r")
+        waitForText("lab.grid.readout", containing: "step 0")
+        XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Restart keeps the grid shown")
+    }
+
+    func testStreamlineAndTrailShareASeedAndRestartTogether() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("2")
+        app.checkBoxes["lab.paths.streamline"].click()
+        app.checkBoxes["lab.paths.trail"].click()
+        waitForText("lab.paths.prompt", containing: "dashed streamline")
+        XCTAssertFalse(app.staticTexts["lab.paths.readout"].exists)
+        app.buttons["lab.paths.predict.0"].click()
+        waitForText("lab.paths.readout", containing: "Step 0")
+        step(30)
+        waitForText("lab.paths.readout", containing: "Step 30")
+        waitForText("lab.paths.readout", containing: "Trail since step 0")
+        captureLab("paths-advection-step30")
+        app.buttons["lab.paths.seed.up"].click()
+        waitForText("lab.paths.readout", containing: "Trail since step 30")
+        app.checkBoxes["lab.paths.place"].click()
+        clickCanvas(CGVector(dx: 0.45, dy: 0.4))
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 30", "Placing the seed never steps")
+        waitForText("lab.paths.readout", containing: "Trail since step 30")
+        XCTAssertFalse(readout("lab.paths.readout").contains("seed (179.2, 120.0)"), "A canvas click moves the seed")
+        captureLab("paths-seed-placed")
+        app.buttons["lab.paths.seed.reset"].click()
+        waitForText("lab.paths.readout", containing: "seed (179.2, 128.0)")
+        app.checkBoxes["lab.paths.why"].click()
+        waitForText("lab.paths.whyText", containing: "frozen at this step")
+        app.checkBoxes["lab.paths.calculation"].click()
+        waitForText("lab.paths.calculationText", containing: "midpoint steps of 0.5 cell")
+        command("3")
+        XCTAssertEqual(app.checkBoxes["lab.paths.streamline"].value as? Int, 0, "Changing lesson resets the tools")
+    }
+
+    func testCirculationLoopComparesBoundaryAndAreaForOppositeCores() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Opposite rotation"].click()
+        app.checkBoxes["lab.loop.show"].click()
+        waitForText("lab.loop.prompt", containing: "Opposite rotation")
+        XCTAssertFalse(app.staticTexts["lab.loop.readout"].exists, "No number before a prediction")
+        app.radioButtons["Both cores"].click()
+        app.buttons["lab.loop.predict.2"].click()
+        waitForText("lab.loop.readout", containing: "radius 64.0")
+        waitForText("lab.loop.readout", containing: "∮ u·dl = 0.00")
+        waitForText("lab.loop.readout", containing: "One core alone: −125.")
+        waitForText("lab.loop.feedback", containing: "as you predicted")
+        captureLab("loop-opposite-both")
+        app.checkBoxes["lab.loop.calculation"].click()
+        waitForText("lab.loop.calculationText", containing: "512 midpoint samples")
+        app.buttons["lab.loop.resolution.0"].click()
+        waitForText("lab.loop.calculationText", containing: "128 midpoint samples")
+        app.buttons["lab.loop.move.right"].click()
+        waitForText("lab.loop.readout", containing: "centre (132.0, 128.0)")
+        app.checkBoxes["lab.loop.contours"].click()
+        waitForText("lab.loop.contourLegend", containing: "locked range")
+        // Clicking near the edge recentres the loop where it cannot be measured.
+        let frame = app.windows["FluidDynamicsMetalOSX"].frame
+        let side = min(frame.width, frame.height) / max(frame.width, 1)
+        clickCanvas(CGVector(dx: frame.width >= frame.height ? 0.5 + 0.40 * side : 0.92, dy: 0.5))
+        waitForText("lab.loop.readout", containing: "No reading")
+        XCTAssertFalse(readout("lab.loop.readout").contains("∮"))
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0", "Loop interaction never steps")
+        app.radioButtons["One core"].click()
+        waitForText("lab.loop.readout", containing: "radius 30.0")
+        adjustment.click(); adjustment.menuItems["Same rotation"].click()
+        XCTAssertEqual(app.checkBoxes["lab.loop.show"].value as? Int, 1, "Changing the adjustment restarts but keeps the loop")
+        app.radioButtons["Both cores"].click()
+        app.buttons["lab.loop.predict.0"].click()
+        waitForText("lab.loop.readout", containing: "both cores ÷ one core = 1.27")
+        captureLab("loop-same-both")
+        app.checkBoxes["lab.loop.why"].click()
+        waitForText("lab.loop.whyText", containing: "not of every flow")
+    }
+
     private func command(_ key: String) {
         app.activate()
         app.typeKey(key, modifierFlags: .command)

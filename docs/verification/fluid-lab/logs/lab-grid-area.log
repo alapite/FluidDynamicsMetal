@@ -1,0 +1,17 @@
+translation (+17.3, −9.1): all 64 cells reliable; max |A/A₀ − 1| = 4.77e-07
+rotation 37°: all 64 cells reliable; max |A/A₀ − 1| = 2.33e-07
+shear x' = x + 0.6 y (det 1): all 64 cells reliable; max |A/A₀ − 1| = 2.98e-08
+stretch x ×2.5, y ÷2.5 (det 1): all 64 cells reliable; max |A/A₀ − 1| = 1.43e-06
+flags: escaped node → exited; collapse → degenerate; fold → self-intersecting; 32 vs 16 points differ 14.2% → under-resolved
+drift rigid rotation Ω = 0.02 rad/step, 314 GPU steps: 64/64 cells reliable, max |A/A₀ − 1| = 4.64e-04
+drift steady shear u = 0.005 (y − 128), 150 GPU steps: 64/64 cells reliable, max |A/A₀ − 1| = 8.94e-06
+drift translation (0.37, −0.21), 100 GPU steps: 64/64 cells reliable, max |A/A₀ − 1| = 0.00e+00
+gentle default cell (4, 4) timeline: step 30 A/A₀ 1.0003 ×1.00 reliable; step 120 A/A₀ 1.2727 ×1.21 reliable; step 240 A/A₀ 1.5000 ×2.11 underResolved; step 360 A/A₀ 1.8276 ×2.78 underResolved; step 480 A/A₀ 1.9929 ×3.69 underResolved; step 600 A/A₀ 2.1648 ×4.62 underResolved; first unreliable at step 210
+gentle stirring, 600 steps: exited 2, selfIntersecting 59, underResolved 3; reliable max |A/A₀ − 1| = 0.000, max outline ×0.00; default cell (4, 4): A/A₀ = 2.1648, ×4.62 longer, underResolved
+normal default cell (4, 4) timeline: step 30 A/A₀ 1.0012 ×1.00 reliable; step 120 A/A₀ 1.9626 ×1.74 reliable; step 240 A/A₀ 1.5896 ×5.25 underResolved; step 360 A/A₀ -2.8719 ×12.04 selfIntersecting; step 480 A/A₀ -7.7324 ×17.05 selfIntersecting; step 600 A/A₀ -12.3033 ×20.89 selfIntersecting; first unreliable at step 150
+normal stirring, 600 steps: exited 22, selfIntersecting 41, underResolved 1; reliable max |A/A₀ − 1| = 0.000, max outline ×0.00; default cell (4, 4): A/A₀ = -12.3033, ×20.89 longer, selfIntersecting
+strong default cell (4, 4) timeline: step 30 A/A₀ 1.0028 ×1.00 reliable; step 120 A/A₀ 2.9129 ×2.55 reliable; step 240 A/A₀ -1.2152 ×12.92 selfIntersecting; step 360 A/A₀ 22.9669 ×29.76 selfIntersecting; step 480 A/A₀ -59.2206 ×35.25 selfIntersecting; step 600 A/A₀ -20.3531 ×41.36 selfIntersecting; first unreliable at step 150
+strong stirring, 600 steps: exited 33, selfIntersecting 31; reliable max |A/A₀ − 1| = 0.000, max outline ×0.00; default cell (4, 4): A/A₀ = -20.3531, ×41.36 longer, selfIntersecting
+Renderer step 120 (strong): published cell (4, 4) reading equals independent assessment; reselecting while paused keeps step 120; hit tests select all 64 initial cells and the deformed cell (2, 7) at its material centre
+PASS: area
+2026-12-16 08:24:11.846 lab-grid[64463:110087854] Metal API Validation Enabled

@@ -140,6 +140,9 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private let probeScaleSummary = NSTextField(wrappingLabelWithString: "")
     private let probeWheelNote = NSTextField(wrappingLabelWithString: ProbeLessonCopy.wheel)
     private var probeDragActive = false
+    // Fluid Lab grid, paths, loop and style panels (shared model, B4/C3)
+    private let labPanel = LabPanelView()
+    private var labPointerActive = false
     private var displayedProbeModel: ProbePanelModel?
     private var overlayButtons: [NSButton] = []
     private let bodyStack = NSStackView()
@@ -203,6 +206,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             self?.refreshTransport()
             self?.refreshInspectionControls()
             self?.refreshProbeControls()
+            self?.refreshLabPanel()
         }
         renderer.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         renderer.modeOutcomeDidChange = { [weak self] outcome in
@@ -735,6 +739,14 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         legend.setAccessibilityIdentifier("fieldLegend")
         installProbeControls(button: button, vertical: vertical)
         twoDBodyStack.addArrangedSubview(probeGroup)
+        labPanel.perform = { [weak self] action in
+            guard let self, !self.modeTransitionInProgress else { return }
+            self.dismissFreePlayPreview()
+            self.renderer.perform(action)
+            self.refreshLabPanel()
+            self.updateCanvasCursor()
+        }
+        twoDBodyStack.addArrangedSubview(labPanel)
         for (index, title) in ["Velocity arrows", "Particles", "Trails"].enumerated() {
             let item = NSButton(checkboxWithTitle: title, target: self, action: #selector(changeOverlay(_:)))
             item.tag = index; item.setAccessibilityIdentifier("overlay.\(index)"); overlayButtons.append(item); twoDBodyStack.addArrangedSubview(item)
@@ -856,6 +868,17 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
     }
 
+    private func refreshLabPanel() {
+        let model = LabPanelModel(state: renderer.state)
+        if labPanel.apply(model) { updateControlLayout() }
+        labPanel.isHidden = model.sections.isEmpty || renderer.state.mode.is3D
+    }
+
+    private func labPointer(_ phase: Renderer.LabPointerPhase, _ event: NSEvent) -> Bool {
+        let point = metalView.convert(event.locationInWindow, from: nil)
+        return renderer.labPointer(phase, atPointYDown: CGPoint(x: point.x, y: metalView.bounds.height - point.y), in: metalView)
+    }
+
     private func refreshProbeControls() {
         let model = ProbePanelModel(state: renderer.state)
         guard model != displayedProbeModel else { return }
@@ -898,7 +921,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     @objc private func toggleProbe(_ sender: NSButton) {
         guard !modeTransitionInProgress else { return }
         dismissFreePlayPreview()
-        mouseHeld = false; rebaseDrag = false; probeDragActive = false
+        mouseHeld = false; rebaseDrag = false; probeDragActive = false; labPointerActive = false
         renderer.clearInput()
         renderer.setInspecting(sender.state == .on)
         refreshControls()
@@ -1492,6 +1515,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         displayedLesson = state.mode.experiment
         explanation.stringValue = state.field.explanation
         refreshProbeControls()
+        refreshLabPanel()
         colourLegend.field = state.field
         legend.stringValue = state.field.legend + "\n" + state.field.scaleNote
         let options = state.displayOptions
@@ -1547,6 +1571,12 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             mouseHeld = false
             probeDragActive = true
             selectProbe(atWindowLocation: event.locationInWindow)
+            return
+        }
+        if renderer.state.canvasToolActive {
+            dismissFreePlayPreview()
+            mouseHeld = false
+            labPointerActive = labPointer(.began, event)
             return
         }
         let dismissedPreview = dismissFreePlayPreview()
@@ -1611,6 +1641,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             if renderer.state.lab.isInspecting { selectProbe(atWindowLocation: event.locationInWindow) }
             return
         }
+        if labPointerActive {
+            _ = labPointer(.moved, event)
+            return
+        }
         guard mouseHeld, renderer.state.shouldAdvance else { return }
         let point = metalView.convert(event.locationInWindow, from: nil)
 
@@ -1631,6 +1665,11 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
 
         if probeDragActive {
             probeDragActive = false
+            return
+        }
+        if labPointerActive {
+            labPointerActive = false
+            _ = labPointer(.ended, event)
             return
         }
         mouseHeld = false
@@ -1698,7 +1737,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
         let windowPoint = window.convertPoint(fromScreen: NSEvent.mouseLocation)
         let canvasPoint = metalView.convert(windowPoint, from: nil)
-        if renderer.state.lab.isInspecting, !renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) {
+        if renderer.state.lab.isInspecting || renderer.state.canvasToolActive, !renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) {
             NSCursor.crosshair.set()
             return
         }

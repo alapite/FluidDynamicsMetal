@@ -12,6 +12,7 @@ class InspectionState3DChecks(unittest.TestCase):
         sources = [
             ROOT / "Sources/Shared/SimulationState.swift",
             ROOT / "Sources/Shared/LabInspection.swift",
+            ROOT / "Sources/Shared/LabTools.swift",
             ROOT / "Sources/Shared/InspectionState3D.swift",
             ROOT / "Sources/Shared/Camera3D.swift",
         ]

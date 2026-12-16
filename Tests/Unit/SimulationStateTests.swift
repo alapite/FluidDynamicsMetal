@@ -834,4 +834,107 @@ final class SimulationStateTests: XCTestCase {
             }
         }
     }
+
+    // MARK: Fluid Lab B4/C3 — grid, paths, loop and styles
+
+    func testLabToolsAreOfferedOnlyInTheirLessons() {
+        var state = SimulationState()
+        XCTAssertFalse(state.offersGrid); XCTAssertFalse(state.offersPaths); XCTAssertFalse(state.offersLoop)
+        XCTAssertTrue(state.offersStyles)
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.style"])
+        state.selectMode(.experiment(.dyeStretching))
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.style"])
+        state.selectMode(.experiment(.interactingVortices))
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.loop", "lab.style"])
+        state.selectMode(.experiment(.advection))
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.style"])
+    }
+
+    func testCanvasToolsBlockStirringAndExcludeEachOther() {
+        var state = SimulationState()
+        state.selectMode(.experiment(.dyeStretching)); state.finishReset()
+        state.setGridShown(true)
+        XCTAssertTrue(state.acceptsInput || !state.shouldAdvance)
+        state.setSelectingCell(true)
+        XCTAssertTrue(state.canvasToolActive); XCTAssertFalse(state.acceptsInput, "Selecting a cell never stirs")
+        state.setStreamlineShown(true); state.setPlacingSeed(true)
+        XCTAssertTrue(state.paths.placingSeed); XCTAssertFalse(state.shape.selectingCell, "Only one canvas tool at a time")
+        state.selectMode(.experiment(.interactingVortices)); state.finishReset()
+        state.setStreamlineShown(true); state.setPlacingSeed(true)
+        state.setInspecting(true)
+        XCTAssertFalse(state.paths.placingSeed, "Inspect takes over the canvas")
+        state.setLoopShown(true)
+        XCTAssertFalse(state.lab.isInspecting, "The loop replaces the probe")
+        XCTAssertTrue(state.canvasToolActive)
+    }
+
+    func testPredictionGatesReadoutsAndExplanations() {
+        var state = SimulationState()
+        state.selectMode(.experiment(.interactingVortices))
+        state.setLoopShown(true)
+        var ids = LabPanelModel(state: state).sections.flatMap(\.items).map(\.id)
+        XCTAssertTrue(ids.contains("lab.loop.prompt")); XCTAssertFalse(ids.contains("lab.loop.readout"))
+        state.setLoopWhy(true)
+        XCTAssertFalse(state.loop.showsWhy, "No explanation before a prediction")
+        state.predictLoop(.nearZero); state.setLoopWhy(true)
+        ids = LabPanelModel(state: state).sections.flatMap(\.items).map(\.id)
+        XCTAssertTrue(ids.contains("lab.loop.readout")); XCTAssertTrue(ids.contains("lab.loop.whyText"))
+        // Leaving and re-entering the lesson resets predictions and tools.
+        state.selectMode(.freePlay); state.selectMode(.experiment(.interactingVortices))
+        XCTAssertNil(state.loop.prediction); XCTAssertFalse(state.loop.shows)
+    }
+
+    func testInvalidLoopShowsNoNumberAndPresetsAreValid() {
+        for preset in LoopPreset.allCases { XCTAssertTrue(preset.circle.isValid()) }
+        var state = SimulationState()
+        state.selectMode(.experiment(.interactingVortices)); state.finishReset()
+        state.setLoopShown(true)
+        state.setLoopCircle(LoopCircle(centre: SIMD2(250, 128), radius: 20))
+        XCTAssertEqual(LabToolCopy.loopReadout(state.loop), LabToolCopy.loopInvalid)
+        let texts = LabPanelModel(state: state).sections.flatMap(\.items).compactMap { item -> String? in
+            if case .text(let id, let text, _) = item, id == "lab.loop.readout" { return text }; return nil
+        }
+        XCTAssertEqual(texts, [LabToolCopy.loopInvalid], "An invalid loop discloses why, even before a prediction")
+        XCTAssertFalse(texts.contains { $0.contains("∮") })
+    }
+
+    func testResultSlotsRejectStaleGenerationsSelectionsAndSteps() {
+        var slot = LabResultSlot<Int>()
+        let selection = slot.selection
+        XCTAssertTrue(slot.accept(1, id: LabSnapshotID(generation: 2, step: 5, selection: selection), generation: 2))
+        XCTAssertFalse(slot.accept(2, id: LabSnapshotID(generation: 1, step: 6, selection: selection), generation: 2))
+        XCTAssertFalse(slot.accept(3, id: LabSnapshotID(generation: 2, step: 4, selection: selection), generation: 2))
+        slot.bumpSelection()
+        XCTAssertNil(slot.value)
+        XCTAssertFalse(slot.accept(4, id: LabSnapshotID(generation: 2, step: 7, selection: selection), generation: 2))
+        XCTAssertTrue(slot.accept(nil, id: LabSnapshotID(generation: 2, step: 7, selection: slot.selection), generation: 2))
+        XCTAssertTrue(slot.unavailable)
+    }
+
+    func testResetClearsResultsButKeepsToolChoices() {
+        var state = SimulationState()
+        state.selectMode(.experiment(.dyeStretching)); state.finishReset()
+        state.setGridShown(true)
+        XCTAssertTrue(state.selectGridCell(SIMD2(5, 2)))
+        let assessment = MaterialGridMath.assess(nodes: (0..<MaterialLattice.nodeCount).map { id in
+            let p = MaterialLattice.initialPosition(id: id) / 256; return SIMD4(p.x, p.y, 0, 0)
+        }, cell: SIMD2(5, 2))
+        XCTAssertFalse(state.acceptGrid(assessment, id: LabSnapshotID(generation: state.lab.snapshotGeneration &+ 1, step: 0,
+                                                                     selection: state.shape.result.selection)), "Another generation is stale")
+        XCTAssertTrue(state.acceptGrid(assessment, id: LabSnapshotID(generation: state.lab.snapshotGeneration, step: 0,
+                                                                    selection: state.shape.result.selection)))
+        XCTAssertNotNil(state.shape.result.value)
+        XCTAssertEqual(assessment?.reliability, .reliable)
+        XCTAssertEqual(assessment?.ratio ?? 0, 1, accuracy: 1e-6)
+        state.beginReset()
+        XCTAssertNil(state.shape.result.value)
+        XCTAssertTrue(state.shape.showsGrid); XCTAssertEqual(state.shape.cell, SIMD2(5, 2))
+    }
+
+    func testStylesExistOnlyInTwoD() {
+        var state = SimulationState()
+        state.setStyle(.engraved)
+        XCTAssertEqual(state.style, .engraved)
+        XCTAssertEqual(DisplayStyle.allCases.map(\.title), ["Plain", "Ink", "Engraved"])
+    }
 }

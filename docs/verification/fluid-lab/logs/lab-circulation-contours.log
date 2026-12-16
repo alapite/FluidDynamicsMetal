@@ -1,0 +1,5 @@
+anticlockwise Gaussian, levels 25/50/75%: contour found on 100%, 100%, 100% of rays at the analytic radii (dashed when clockwise); wrong-sign pixels 0
+clockwise Gaussian, levels 25/50/75%: contour found on 91%, 92%, 96% of rays at the analytic radii (dashed when clockwise); wrong-sign pixels 0
+zero field: image identical with and without contours; saddle at the +50% level renders identically twice
+PASS: contours
+2026-12-16 08:21:00.673 lab-circulation[60996:110076868] Metal API Validation Enabled

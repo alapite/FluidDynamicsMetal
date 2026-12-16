@@ -79,27 +79,36 @@ final class FieldVisualization {
         return encoder
     }
     /// `scaleLocks` holds fixed speed and curl extents; zero keeps the adaptive (Auto) scale.
+    /// `style` and `lic` are presentation only. `contourExtent` > 0 draws signed curl contours at
+    /// ±25/50/75% of that locked range.
     func encodeField(command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture, viewport: MTLViewport, field: DisplayField,
-                     scaleLocks: SIMD2<Float> = .zero) {
+                     scaleLocks: SIMD2<Float> = .zero, style: DisplayStyle = .plain, lic: MTLTexture? = nil, contourExtent: Float = 0) {
         encodeStatistics(command: command, simulation: simulation)
         let encoder = Self.encoder(command: command, destination: destination, viewport: viewport, load: .clear)
         encoder.setRenderPipelineState(fieldPipeline)
         encoder.setVertexBuffer(simulation.vertices, offset: 0, index: 0)
         encoder.setFragmentTexture(simulation.field(field), index: 0)
+        encoder.setFragmentTexture(simulation.finalCurl.ping, index: 1)
+        let engraved = style == .engraved && lic != nil
+        encoder.setFragmentTexture(engraved ? lic : simulation.field(field), index: 2)
         encoder.setFragmentBuffer(statistics, offset: 0, index: 0)
         var choice = UInt32(field.rawValue)
         encoder.setFragmentBytes(&choice, length: 4, index: 1)
-        var locks = SIMD2<Float>(scaleLocks.x.isFinite ? max(0, scaleLocks.x) : 0, scaleLocks.y.isFinite ? max(0, scaleLocks.y) : 0)
-        encoder.setFragmentBytes(&locks, length: MemoryLayout<SIMD2<Float>>.stride, index: 2)
+        let shownStyle: DisplayStyle = style == .ink ? .ink : (engraved ? .engraved : .plain)
+        var uniforms = SIMD4<Float>(scaleLocks.x.isFinite ? max(0, scaleLocks.x) : 0, scaleLocks.y.isFinite ? max(0, scaleLocks.y) : 0,
+                                    Float(shownStyle.rawValue), contourExtent.isFinite ? max(0, contourExtent) : 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: 6, indexType: .uint16, indexBuffer: simulation.indices, indexBufferOffset: 0)
         encoder.endEncoding()
     }
     func encodePresentation(command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture,
                             viewport: MTLViewport, pointSize: SIMD2<Float>, mode: SimulationMode,
                             field: DisplayField, options: DisplayOptions, showsStartingOutline: Bool = false,
-                            scaleLocks: SIMD2<Float> = .zero, probeGlyphs: [ProbeGlyph] = []) {
+                            scaleLocks: SIMD2<Float> = .zero, probeGlyphs: [ProbeGlyph] = [],
+                            style: DisplayStyle = .plain, lic: MTLTexture? = nil, contourExtent: Float = 0,
+                            labOverlay: (() -> Void)? = nil) {
         encodeField(command: command, simulation: simulation, destination: destination, viewport: viewport, field: field,
-                    scaleLocks: scaleLocks)
+                    scaleLocks: scaleLocks, style: style, lic: lic, contourExtent: contourExtent)
         if showsStartingOutline, let lesson = mode.experiment, lesson.supportsStartingOutline, field == .density {
             encodeStartingOutline(command: command, destination: destination, viewport: viewport,
                                   pointSize: pointSize, lesson: lesson)
@@ -112,6 +121,7 @@ final class FieldVisualization {
             encodeArrows(command: command, simulation: simulation, destination: destination, viewport: viewport,
                          pointSize: pointSize, sparse: mode.experiment == .interactingVortices)
         }
+        labOverlay?()
         if !probeGlyphs.isEmpty {
             encodeProbeGlyphs(command: command, destination: destination, viewport: viewport, pointSize: pointSize, glyphs: probeGlyphs)
         }

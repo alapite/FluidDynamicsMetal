@@ -97,6 +97,42 @@ Units are solver units: velocity in cells per step, curl and spin per step, cell
 
 These are two-dimensional qualitative demonstrations using the existing solver and 40 pressure iterations. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
 
+### Material grid, streamlines and circulation loop
+
+These lesson tools sit below the speed-and-spin inspector. Each tool asks for a prediction before it shows a number. **Why?** explains the result, and **Show calculation** shows the arithmetic. While a canvas tool is on (**Select cell**, **Place seed**, or the circulation loop), clicking or tapping the canvas works the tool instead of adding dye, pausing or cycling fields. Every canvas action also has a button (◀ ▶ ▲ ▼, − +), so you can use keyboard, Full Keyboard Access or VoiceOver without drawing. Restart and adjustment changes keep the tools but clear old readings. Changing lesson resets the tools.
+
+**Can a patch get much longer without getting bigger?** (Stretching dye by stirring)
+
+1. Choose **Stretching dye by stirring**, then **Strong**. Turn on **Show material grid**: an 8×8-cell lattice of material lines, with its faint dashed starting outline.
+2. Choose a prediction. The readout appears: **Cell (4, 4) · step 0 · Area A/A₀ = 1.000 · outline length ×1.00 · Reliable**.
+3. Press **Step** 120 times (or run and pause). With Strong stirring the default cell reads A/A₀ ≈ 2.91 with its outline ×2.55 longer. With Gentle at step 120 it reads 1.27 and ×1.21.
+4. Use ◀ ▶ ▲ ▼, or turn on **Select cell by clicking or tapping** and click a cell. Keep running: outlines that fold, leave the domain or are too coarse to measure are labelled **Unreliable** with the reason, instead of a number you should trust.
+
+The grid moves exactly like the passive markers. In an ideal incompressible fluid a cell's area would stay fixed while its outline grew. This teaching solver removes divergence only approximately: 40 pressure iterations, with markers moved before the pressure correction. So the measured area drifts as well, and drifts more under strong stirring. Exact sheared, rotated and stretched lattices keep their area within 0.0002%, so the drift is the solver's, not the measurement's. Dye brightness cannot measure area.
+
+**Does a marker follow the line the flow points along right now?** (any lesson)
+
+1. Choose **Dye carried by a flow**. Turn on **Dashed streamline (velocity now)** and **Solid trail (one marker's history)**, then choose a prediction.
+2. Press **Step** 30 times. The readout gives the step, the seed (179.2, 128.0) and how far the trail has strayed from the dashed line.
+3. Move the seed with ◀ ▶ ▲ ▼, or turn on **Place seed by clicking or tapping**. The trail restarts at the current step and the step does not change.
+4. Repeat in **Two interacting vortices**, where the cores orbit and the flow changes. By step 100 the trail is about 15 cells from the streamline, against under 2 cells in the steady single vortex.
+
+**Field style** (any 2D mode):
+
+- **Plain** is the default.
+- **Ink** recolours the dye view only.
+- **Engraved** smears noise along the velocity frozen at the current step, as line integral convolution. It is drawn while paused and shows plain colours while running. It is never used for any reading.
+
+**Can a loop contain two strong vortices and have almost no net circulation?** (Two interacting vortices)
+
+1. Choose **Two interacting vortices**, then **Opposite rotation**. Turn on **Show circulation loop**, which turns Inspect off, and press **Both cores**.
+2. Choose a prediction. The readout shows **∮ u·dl = 0.00 · ∬ ω dA = 0.00 cells²/step** and **One core alone: −125.06**, so both cores ÷ one core is 0.000.
+3. Choose **Same rotation**. The loop stays; press **Both cores** again. The ratio is 1.27: the cores reinforce, but not to double, because each vortex's circulation falls off at large radius.
+4. Drag inside the loop to move it and drag its ring to resize it, or use the buttons. A loop that leaves the valid region (at least 2 cells inside the edge, radius at least 4) shows **No reading** instead of a number.
+5. **Show calculation** compares the two independent routes: 512 midpoint samples around the loop, and curl × cell coverage inside it. It gives their absolute difference and lets you choose the resolution. **Curl contours (locked range)** draws ±25/50/75% of the curl range fixed when you turn it on: solid blue anticlockwise, dashed orange clockwise.
+
+The two routes agree because of Green's theorem. The near-cancellation is a property of this symmetric pair and loop, not of every flow. Units are solver units: velocity in cells/step and lengths in cells. Turning on any of these tools never changes the simulation: velocity, dye, pressure, curl, particles, seed trail and grid are bitwise identical with all tools on or off at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
+
 ### Mac 3D dye-advection preview
 
 On Mac, the Experiments selector and Simulation menu group the established modes under **2D** and the current preview under **3D**. Choose **3D Dye Advection** from either; it opens seeded, paused at **Step 0**. Use **Run**, **Pause/Resume**, **Step**, and **Restart experiment** to inspect the flow. The 3D lesson is not assigned a direct ⌘1–4 shortcut; those shortcuts retain their established 2D meanings. The 3D lesson stops at 1200 steps; the 2D lessons still stop at 600. The 3D dye colours use a square-root brightness scale so faint dye stays visible; the dye data themselves are unchanged.

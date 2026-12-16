@@ -1,0 +1,4 @@
+LIC 600×600: cached across redraws (1 pass), recomputed after Step (2 passes), bitwise deterministic across engines; zero flow finite in [0, 1]
+styles: Ink recolours only the dye view (velocity, vorticity and pressure images bitwise unchanged); Engraved modulates the field; no bloom pass exists
+PASS: lic
+2026-12-16 08:24:37.906 lab-lines[64744:110089086] Metal API Validation Enabled

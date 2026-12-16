@@ -1,0 +1,855 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test -resultBundlePath /private/tmp/claude-501/s/058454406722/scratchpad/matrix/mac.xcresult
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/private/tmp/claude-501/s/058454406722/scratchpad/matrix/mac.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 33a9d4ffbe762ccb1379792d009b19df
+Build description path: /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/XCBuildData/33a9d4ffbe762ccb1379792d009b19df.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/empty-FluidDynamicsMetalStateTests.plist (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/empty-FluidDynamicsMetalStateTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -platform macosx -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Info.plist
+
+SwiftDriver FluidDynamicsMetalStateTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FluidDynamicsMetalStateTests -Onone @/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-generated-files.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-own-target-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-project-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/include -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-Swift.h -working-directory /Users/abiola/Code/Swift/FluidDynamicsMetal -experimental-emit-module-separately -disable-cmo
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/assetcatalog_generated_info.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/MacOS/FluidDynamicsMetalOSX.debug.dylib --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/empty-FluidDynamicsMetalOSXUITests.plist (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/empty-FluidDynamicsMetalOSXUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/MacOS/FluidDynamicsMetalOSXUITests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+SwiftCompile normal arm64 Compiling\ LabTools.swift /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/LabTools.swift (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+
+SwiftCompile normal arm64 /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/LabTools.swift (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-SwiftPerFileCompile LabTools.swift
+
+SwiftCompile normal arm64 Compiling\ Renderer.swift /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/Renderer.swift (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+
+SwiftCompile normal arm64 /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/Renderer.swift (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-SwiftPerFileCompile Renderer.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ FluidDynamicsMetalStateTests (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+
+SwiftCompile normal arm64 (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for FluidDynamicsMetalStateTests (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+
+SwiftDriver\ Compilation\ Requirements FluidDynamicsMetalStateTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FluidDynamicsMetalStateTests -Onone @/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-generated-files.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-own-target-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-project-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/include -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-Swift.h -working-directory /Users/abiola/Code/Swift/FluidDynamicsMetal -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.swiftsourceinfo (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.swiftsourceinfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+Copy /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.swiftmodule/arm64-apple-macos.abi.json /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.abi.json (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.abi.json /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.swiftmodule/arm64-apple-macos.abi.json
+
+SwiftDriverJobDiscovery normal arm64 Compiling LabTools.swift (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Renderer.swift (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+
+SwiftDriver\ Compilation FluidDynamicsMetalStateTests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FluidDynamicsMetalStateTests -Onone @/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-generated-files.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-own-target-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests-project-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/include -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources-normal/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests-Swift.h -working-directory /Users/abiola/Code/Swift/FluidDynamicsMetal -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/MacOS/FluidDynamicsMetalStateTests normal (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -L/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -object_path_lto -Xlinker /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/MacOS/FluidDynamicsMetalStateTests
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/MacOS/FluidDynamicsMetalStateTests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --module-name FluidDynamicsMetalStateTests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk --xcode-version 27C47 --platform-family macOS --deployment-target 26.0 --bundle-identifier com.andreisergiupitis.FluidDynamicsMetalStateTests --output /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Resources --target-triple arm64-apple-macos26.0 --binary-file /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/MacOS/FluidDynamicsMetalStateTests --dependency-file /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests_dependency_info.dat --stringsdata-file /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.SwiftFileList --metadata-file-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests.DependencyMetadataFileList --static-metadata-file-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/FluidDynamicsMetalStateTests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/Objects-normal/arm64/FluidDynamicsMetalStateTests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-16 08:26:21.041 appintentsmetadataprocessor[66108:110097609] Starting App Intents metadata extraction
+2026-12-16 08:26:21.046 appintentsmetadataprocessor[66108:110097609] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+2026-12-16 08:26:21.227 xcodebuild[65975:110097010]  DVTAssertions: Warning in IDEFrameworks/IDEFoundation/Execution/LaunchSystem/IDELaunchSession.m:398
+Details:  setRunnablePIDWithDiagnostics:logSection:andCompletionHandler: called without a completion handler - blocking until diagnostics setup completes. Callers should migrate to using a completion handler for better performance.
+Object:   <IDELaunchSession: 0x765f8dd500>
+Method:   -setRunnablePIDWithDiagnostics:logSection:andCompletionHandler:
+Thread:   <NSThread: 0x7662dd6100>{number = 11, name = (null)}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+Test Suite 'All tests' started at 2026-12-16 08:26:22.783.
+Test Suite 'FluidDynamicsMetalStateTests.xctest' started at 2026-12-16 08:26:22.783.
+Test Suite 'RendererContactTests' started at 2026-12-16 08:26:22.783.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testContactTupleContainsTenTightlyPackedVectors]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testContactTupleContainsTenTightlyPackedVectors]' passed (0.002 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testEleventhContactGetsSameTuningInSecondBatch]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testEleventhContactGetsSameTuningInSecondBatch]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseOriginIsOneContactAndMovementIsMeasuredPerFrame]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseOriginIsOneContactAndMovementIsMeasuredPerFrame]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseReleaseAndRebaseDiscardPreviousFramePosition]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseReleaseAndRebaseDiscardPreviousFramePosition]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testNextMovementUsesCurrentIndependentForceAndDye]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testNextMovementUsesCurrentIndependentForceAndDye]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testOriginContactAndEmptyFrameKeepTheirDistinctSentinels]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testOriginContactAndEmptyFrameKeepTheirDistinctSentinels]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testUniformLayoutMatchesMetalBufferData]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testUniformLayoutMatchesMetalBufferData]' passed (0.001 seconds).
+Test Suite 'RendererContactTests' passed at 2026-12-16 08:26:22.792.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
+Test Suite 'SimulationStateTests' started at 2026-12-16 08:26:22.792.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCanvasToolsBlockStirringAndExcludeEachOther]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCanvasToolsBlockStirringAndExcludeEachOther]' passed (0.003 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCompletionAndRestart]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCompletionAndRestart]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testDirectFieldSelectionPreservesPauseAndInactivity]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testDirectFieldSelectionPreservesPauseAndInactivity]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFadeMapsContinuousPositionsAcrossOriginalDetent]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFadeMapsContinuousPositionsAcrossOriginalDetent]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFieldCycleAndPause]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFieldCycleAndPause]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInactivePreservesUserChoiceAndField]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInactivePreservesUserChoiceAndField]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInvalidLoopShowsNoNumberAndPresetsAreValid]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInvalidLoopShowsNoNumberAndPresetsAreValid]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabCoreAndRimJumpsUseVerifiedCellsForChosenVortex]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabCoreAndRimJumpsUseVerifiedCellsForChosenVortex]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabFailedSampleClearsStaleOutput]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabFailedSampleClearsStaleOutput]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabGeometryRejectsBothLetterboxAxesAndHonoursDisplayScale]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabGeometryRejectsBothLetterboxAxesAndHonoursDisplayScale]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInspectIsOptInAndBlocksInjectionUntilExit]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInspectIsOptInAndBlocksInjectionUntilExit]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInvalidCellsNeverSelectOrInject]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInvalidCellsNeverSelectOrInject]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabLessonRevealsAndPanelModel]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabLessonRevealsAndPanelModel]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabMathConventionsAndRawConversion]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabMathConventionsAndRawConversion]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinPausesWaitsForRepresentedStepThenKeepsAWhileBMoves]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinPausesWaitsForRepresentedStepThenKeepsAWhileBMoves]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinWithPendingStepCapturesTheNewStep]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinWithPendingStepCapturesTheNewStep]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabResizeInvalidatesInFlightPinAndOutOfRangeSelection]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabResizeInvalidatesInFlightPinAndOutOfRangeSelection]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabRestartClearsReadingsRetainsLocksLessonChangeClearsBoth]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabRestartClearsReadingsRetainsLocksLessonChangeClearsBoth]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabScalesAreIndependentAndZeroFieldsStayFinite]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabScalesAreIndependentAndZeroFieldsStayFinite]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSelectionGenerationsRejectStaleAndOlderResults]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSelectionGenerationsRejectStaleAndOlderResults]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabStepAndResumeClearAButKeepSelection]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabStepAndResumeClearAButKeepSelection]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSwitchingFieldsKeepsReadings]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSwitchingFieldsKeepsReadings]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabToolsAreOfferedOnlyInTheirLessons]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabToolsAreOfferedOnlyInTheirLessons]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabVerifiedGridMatchesLessonGrid]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabVerifiedGridMatchesLessonGrid]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonOverlayDefaultsAndOverrides]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonOverlayDefaultsAndOverrides]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonTransitionsAndPreferences]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonTransitionsAndPreferences]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPauseChangedDuringInactivityIsStillTheUserChoiceOnReturn]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPauseChangedDuringInactivityIsStillTheUserChoiceOnReturn]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPredictionGatesReadoutsAndExplanations]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPredictionGatesReadoutsAndExplanations]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testQueuedStepsAndInactivity]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testQueuedStepsAndInactivity]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRecipeConstantsAndDeterministicSeeds]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRecipeConstantsAndDeterministicSeeds]' passed (0.448 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetClearsResultsButKeepsToolChoices]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetClearsResultsButKeepsToolChoices]' passed (0.002 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetOnlyChangesTuning]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetOnlyChangesTuning]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResultSlotsRejectStaleGenerationsSelectionsAndSteps]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResultSlotsRejectStaleGenerationsSelectionsAndSteps]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRetentionIsolation]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRetentionIsolation]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testSliderPositionsPreserveOriginalDefaultsAndBounds]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testSliderPositionsPreserveOriginalDefaultsAndBounds]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineGeometry]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineGeometry]' passed (0.188 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineVisibilityAndPersistence]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineVisibilityAndPersistence]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStylesExistOnlyInTwoD]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStylesExistOnlyInTwoD]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDEntryAndExactQueuedSteps]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDEntryAndExactQueuedSteps]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDFieldActionsAreNoOps]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDFieldActionsAreNoOps]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDInactivityPreservesManualIntent]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDInactivityPreservesManualIntent]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDLessonCompletesAtItsOwnLength]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDLessonCompletesAtItsOwnLength]' passed (0.002 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReselectAndRestartResetPausedTransport]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReselectAndRestartResetPausedTransport]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReturnPreservesTwoDPreferences]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReturnPreservesTwoDPreferences]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testTuningDefaultsBoundsAndNonFinite]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testTuningDefaultsBoundsAndNonFinite]' passed (0.000 seconds).
+Test Suite 'SimulationStateTests' passed at 2026-12-16 08:26:23.465.
+	 Executed 45 tests, with 0 failures (0 unexpected) in 0.664 (0.674) seconds
+Test Suite 'FluidDynamicsMetalStateTests.xctest' passed at 2026-12-16 08:26:23.465.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 0.670 (0.682) seconds
+Test Suite 'All tests' passed at 2026-12-16 08:26:23.466.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 0.670 (0.683) seconds
+Test Suite 'All tests' started at 2026-12-16 08:26:24.000.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:26:24.001.
+Test Suite 'HUDUITests' started at 2026-12-16 08:26:24.001.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testCanvasShortcutsKeepControlsInSync]' started.
+    t =     0.00s Start Test at 2026-12-16 08:26:24.001
+    t =     0.68s Set Up
+    t =     0.69s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.69s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:26:25.109 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:26:25.109 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testCanvasShortcutsKeepControlsInSync] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    62.13s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testCanvasShortcutsKeepControlsInSync]' failed (62.252 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:27:26.732.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:27:26.733.
+Test Suite 'HUDUITests' started at 2026-12-16 08:27:26.733.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testCirculationLoopComparesBoundaryAndAreaForOppositeCores]' started.
+    t =     0.00s Start Test at 2026-12-16 08:27:26.733
+    t =     0.16s Set Up
+    t =     0.16s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.16s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:27:26.895 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:27:26.895 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testCirculationLoopComparesBoundaryAndAreaForOppositeCores] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.93s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testCirculationLoopComparesBoundaryAndAreaForOppositeCores]' failed (61.146 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:28:28.396.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:28:28.396.
+Test Suite 'HUDUITests' started at 2026-12-16 08:28:28.396.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testDirectPausedLessonSwitchesRefreshCanvas]' started.
+    t =     0.00s Start Test at 2026-12-16 08:28:28.397
+    t =     0.14s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:28:28.549 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:28:28.549 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testDirectPausedLessonSwitchesRefreshCanvas] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.77s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testDirectPausedLessonSwitchesRefreshCanvas]' failed (60.884 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:29:29.812.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:29:29.812.
+Test Suite 'HUDUITests' started at 2026-12-16 08:29:29.813.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testEveryLessonWorkflowAndKeyboardCommands]' started.
+    t =     0.00s Start Test at 2026-12-16 08:29:29.813
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:29:29.964 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:29:29.964 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testEveryLessonWorkflowAndKeyboardCommands] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.82s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testEveryLessonWorkflowAndKeyboardCommands]' failed (60.980 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:30:31.311.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:30:31.312.
+Test Suite 'HUDUITests' started at 2026-12-16 08:30:31.312.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testFloatingPanelReopensWithoutChangingState]' started.
+    t =     0.00s Start Test at 2026-12-16 08:30:31.312
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:30:31.464 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:30:31.464 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testFloatingPanelReopensWithoutChangingState] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.81s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testFloatingPanelReopensWithoutChangingState]' failed (60.894 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:31:32.741.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:31:32.742.
+Test Suite 'HUDUITests' started at 2026-12-16 08:31:32.742.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testFocusedExperimentSpaceDoesNotPauseCanvas]' started.
+    t =     0.00s Start Test at 2026-12-16 08:31:32.742
+    t =     0.14s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:31:32.892 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:31:32.892 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testFocusedExperimentSpaceDoesNotPauseCanvas] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.85s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testFocusedExperimentSpaceDoesNotPauseCanvas]' failed (61.071 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:32:34.342.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:32:34.342.
+Test Suite 'HUDUITests' started at 2026-12-16 08:32:34.343.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testFreePlayStillAndIllustratedExperimentChooser]' started.
+    t =     0.00s Start Test at 2026-12-16 08:32:34.343
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:32:34.502 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:32:34.502 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testFreePlayStillAndIllustratedExperimentChooser] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.86s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testFreePlayStillAndIllustratedExperimentChooser]' failed (61.013 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:33:35.893.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:33:35.894.
+Test Suite 'HUDUITests' started at 2026-12-16 08:33:35.894.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testLessonCompletion]' started.
+    t =     0.00s Start Test at 2026-12-16 08:33:35.894
+    t =     0.14s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:33:36.044 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:33:36.044 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testLessonCompletion] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.86s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testLessonCompletion]' failed (61.034 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:34:37.462.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:34:37.462.
+Test Suite 'HUDUITests' started at 2026-12-16 08:34:37.462.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding]' started.
+    t =     0.00s Start Test at 2026-12-16 08:34:37.463
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:34:37.618 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:34:37.618 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.87s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding]' failed (61.066 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:35:39.086.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:35:39.086.
+Test Suite 'HUDUITests' started at 2026-12-16 08:35:39.086.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testMouseDragProducesVisibleDyeAndPausedResizePreservesIt]' started.
+    t =     0.00s Start Test at 2026-12-16 08:35:39.087
+    t =     0.27s Set Up
+    t =     0.43s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.43s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:35:39.528 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:35:39.529 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testMouseDragProducesVisibleDyeAndPausedResizePreservesIt] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    61.32s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testMouseDragProducesVisibleDyeAndPausedResizePreservesIt]' failed (61.549 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:36:41.166.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:36:41.167.
+Test Suite 'HUDUITests' started at 2026-12-16 08:36:41.167.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testNamedSelectionAndPausedFieldChanges]' started.
+    t =     0.00s Start Test at 2026-12-16 08:36:41.167
+    t =     0.14s Set Up
+    t =     0.14s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.14s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:36:41.314 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:36:41.314 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testNamedSelectionAndPausedFieldChanges] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.80s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testNamedSelectionAndPausedFieldChanges]' failed (60.950 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:37:42.627.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:37:42.627.
+Test Suite 'HUDUITests' started at 2026-12-16 08:37:42.627.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPanelKeyMinimizeMinimizesCanvas]' started.
+    t =     0.00s Start Test at 2026-12-16 08:37:42.628
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:37:42.785 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:37:42.785 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testPanelKeyMinimizeMinimizesCanvas] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.84s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPanelKeyMinimizeMinimizesCanvas]' failed (61.034 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:38:44.178.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:38:44.179.
+Test Suite 'HUDUITests' started at 2026-12-16 08:38:44.179.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPanelSpaceDoesNotResumePausedThreeD]' started.
+    t =     0.00s Start Test at 2026-12-16 08:38:44.179
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:38:44.330 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:38:44.331 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testPanelSpaceDoesNotResumePausedThreeD] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.81s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPanelSpaceDoesNotResumePausedThreeD]' failed (60.849 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:39:45.552.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:39:45.552.
+Test Suite 'HUDUITests' started at 2026-12-16 08:39:45.552.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPausedZoomPresentsSuccessiveCanvasFrames]' started.
+    t =     0.00s Start Test at 2026-12-16 08:39:45.553
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:39:45.712 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:39:45.712 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testPausedZoomPresentsSuccessiveCanvasFrames] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.86s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPausedZoomPresentsSuccessiveCanvasFrames]' failed (61.004 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:40:47.063.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:40:47.063.
+Test Suite 'HUDUITests' started at 2026-12-16 08:40:47.063.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene]' started.
+    t =     0.00s Start Test at 2026-12-16 08:40:47.064
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:40:47.217 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:40:47.217 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.82s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene]' failed (60.972 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:41:48.557.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:41:48.557.
+Test Suite 'HUDUITests' started at 2026-12-16 08:41:48.557.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testProbeOppositeRotationRetryCanvasClicksAndLetterbox]' started.
+    t =     0.00s Start Test at 2026-12-16 08:41:48.558
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:41:48.711 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:41:48.712 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testProbeOppositeRotationRetryCanvasClicksAndLetterbox] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.87s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testProbeOppositeRotationRetryCanvasClicksAndLetterbox]' failed (60.995 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:42:50.083.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:42:50.083.
+Test Suite 'HUDUITests' started at 2026-12-16 08:42:50.083.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testRepeatedStepClicksAtSamePlaceStayPaused]' started.
+    t =     0.00s Start Test at 2026-12-16 08:42:50.084
+    t =     0.16s Set Up
+    t =     0.16s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.16s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:42:50.248 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:42:50.249 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testRepeatedStepClicksAtSamePlaceStayPaused] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.85s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testRepeatedStepClicksAtSamePlaceStayPaused]' failed (61.021 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:43:51.629.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:43:51.630.
+Test Suite 'HUDUITests' started at 2026-12-16 08:43:51.630.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionControlsAndKeyboard]' started.
+    t =     0.00s Start Test at 2026-12-16 08:43:51.630
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:43:51.787 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:43:51.787 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionControlsAndKeyboard] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.84s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionControlsAndKeyboard]' failed (61.015 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:44:53.176.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:44:53.177.
+Test Suite 'HUDUITests' started at 2026-12-16 08:44:53.177.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionGestureIsolation]' started.
+    t =     0.00s Start Test at 2026-12-16 08:44:53.177
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:44:53.333 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:44:53.333 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionGestureIsolation] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.83s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionGestureIsolation]' failed (61.019 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:45:54.735.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:45:54.735.
+Test Suite 'HUDUITests' started at 2026-12-16 08:45:54.735.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionLayoutAndModeReturn]' started.
+    t =     0.00s Start Test at 2026-12-16 08:45:54.736
+    t =     0.16s Set Up
+    t =     0.16s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.16s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:45:54.900 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:45:54.900 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionLayoutAndModeReturn] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.88s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialInspectionLayoutAndModeReturn]' failed (61.010 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:46:56.304.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:46:56.305.
+Test Suite 'HUDUITests' started at 2026-12-16 08:46:56.305.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialTracerVisibilityAndRestart]' started.
+    t =     0.00s Start Test at 2026-12-16 08:46:56.305
+    t =     0.16s Set Up
+    t =     0.16s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.16s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:46:56.469 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:46:56.469 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialTracerVisibilityAndRestart] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.93s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testSpatialTracerVisibilityAndRestart]' failed (61.119 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:47:57.963.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:47:57.963.
+Test Suite 'HUDUITests' started at 2026-12-16 08:47:57.963.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testStartingOutlineStaysInPausedCanvasAfterResize]' started.
+    t =     0.00s Start Test at 2026-12-16 08:47:57.964
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:47:58.121 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:47:58.121 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testStartingOutlineStaysInPausedCanvasAfterResize] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.83s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testStartingOutlineStaysInPausedCanvasAfterResize]' failed (61.018 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:48:59.502.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:48:59.503.
+Test Suite 'HUDUITests' started at 2026-12-16 08:48:59.503.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testStreamlineAndTrailShareASeedAndRestartTogether]' started.
+    t =     0.00s Start Test at 2026-12-16 08:48:59.503
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:48:59.657 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:48:59.657 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testStreamlineAndTrailShareASeedAndRestartTogether] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.88s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testStreamlineAndTrailShareASeedAndRestartTogether]' failed (61.044 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:50:01.073.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:50:01.073.
+Test Suite 'HUDUITests' started at 2026-12-16 08:50:01.073.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' started.
+    t =     0.00s Start Test at 2026-12-16 08:50:01.074
+    t =     0.14s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:50:01.224 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:50:01.224 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.90s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' failed (61.055 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:51:02.656.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:51:02.657.
+Test Suite 'HUDUITests' started at 2026-12-16 08:51:02.657.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDAppearanceCaptures]' started.
+    t =     0.00s Start Test at 2026-12-16 08:51:02.657
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:51:02.809 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:51:02.809 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDAppearanceCaptures] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.81s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDAppearanceCaptures]' failed (60.888 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:52:04.069.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:52:04.069.
+Test Suite 'HUDUITests' started at 2026-12-16 08:52:04.069.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDConstrainedPanelWrapsTransportAndText]' started.
+    t =     0.00s Start Test at 2026-12-16 08:52:04.070
+    t =     0.14s Set Up
+    t =     0.14s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.14s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:52:04.217 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:52:04.217 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDConstrainedPanelWrapsTransportAndText] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.87s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDConstrainedPanelWrapsTransportAndText]' failed (60.915 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:53:05.518.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:53:05.518.
+Test Suite 'HUDUITests' started at 2026-12-16 08:53:05.518.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDGroupedNavigationAndTransport]' started.
+    t =     0.00s Start Test at 2026-12-16 08:53:05.518
+    t =     0.14s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:53:05.672 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:53:05.672 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDGroupedNavigationAndTransport] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.94s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDGroupedNavigationAndTransport]' failed (61.106 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:54:07.191.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:54:07.192.
+Test Suite 'HUDUITests' started at 2026-12-16 08:54:07.192.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDInitializationFailureRestoresTwoD]' started.
+    t =     0.00s Start Test at 2026-12-16 08:54:07.193
+    t =     0.19s Set Up
+    t =     0.19s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.19s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:54:07.390 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:54:07.390 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDInitializationFailureRestoresTwoD] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    61.06s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDInitializationFailureRestoresTwoD]' failed (61.116 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:55:08.847.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:55:08.848.
+Test Suite 'HUDUITests' started at 2026-12-16 08:55:08.848.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDLessonRunsPastTwoDLengthAndCompletes]' started.
+    t =     0.00s Start Test at 2026-12-16 08:55:08.848
+    t =     0.14s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:55:08.997 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:55:08.997 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDLessonRunsPastTwoDLengthAndCompletes] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.83s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDLessonRunsPastTwoDLengthAndCompletes]' failed (60.918 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:56:10.292.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:56:10.292.
+Test Suite 'HUDUITests' started at 2026-12-16 08:56:10.292.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDPanelFocusAndReturn]' started.
+    t =     0.00s Start Test at 2026-12-16 08:56:10.292
+    t =     0.16s Set Up
+    t =     0.16s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.16s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:56:10.458 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:56:10.458 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDPanelFocusAndReturn] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.86s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDPanelFocusAndReturn]' failed (60.919 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:57:11.746.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:57:11.746.
+Test Suite 'HUDUITests' started at 2026-12-16 08:57:11.746.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDPanelLayoutPreservesState]' started.
+    t =     0.00s Start Test at 2026-12-16 08:57:11.746
+    t =     0.14s Set Up
+    t =     0.14s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.14s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:57:11.889 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:57:11.889 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDPanelLayoutPreservesState] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.82s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDPanelLayoutPreservesState]' failed (61.102 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:58:13.388.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:58:13.388.
+Test Suite 'HUDUITests' started at 2026-12-16 08:58:13.388.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDTracerAndDepthPreparationFailuresRestoreTwoDAndRetry]' started.
+    t =     0.00s Start Test at 2026-12-16 08:58:13.389
+    t =     0.15s Set Up
+    t =     0.15s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:58:13.545 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:58:13.546 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDTracerAndDepthPreparationFailuresRestoreTwoDAndRetry] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.81s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDTracerAndDepthPreparationFailuresRestoreTwoDAndRetry]' failed (60.893 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 08:59:14.817.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 08:59:14.818.
+Test Suite 'HUDUITests' started at 2026-12-16 08:59:14.818.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testTuningDisclosureAndDefaultValuesSurvivePauseAndReopen]' started.
+    t =     0.00s Start Test at 2026-12-16 08:59:14.818
+    t =     0.14s Set Up
+    t =     0.14s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.14s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 08:59:14.967 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 08:59:14.967 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testTuningDisclosureAndDefaultValuesSurvivePauseAndReopen] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.95s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testTuningDisclosureAndDefaultValuesSurvivePauseAndReopen]' failed (61.106 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 09:00:16.412.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 09:00:16.413.
+Test Suite 'HUDUITests' started at 2026-12-16 09:00:16.413.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testTuningRemainsOpenAfterCanvasAndFieldChanges]' started.
+    t =     0.00s Start Test at 2026-12-16 09:00:16.413
+    t =     0.14s Set Up
+    t =     0.14s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.14s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-16 09:00:16.562 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 09:00:16.562 xcodebuild[65975:110096788] [MT] IDELaunchParametersSnapshot: no debugger version
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:12: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testTuningRemainsOpenAfterCanvasAndFieldChanges] : Failed to activate application 'com.andreisergiupitis.FluidDynamicsMetalOSX at /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app' (current state: Running Background)
+    t =    60.85s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testTuningRemainsOpenAfterCanvasAndFieldChanges]' failed (60.949 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-16 09:01:17.904.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-16 09:01:17.904.
+Test Suite 'HUDUITests' started at 2026-12-16 09:01:17.904.
+Test Suite 'HUDUITests' passed at 2026-12-16 09:01:17.904.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-16 09:01:17.905.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 09:01:17.905.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+2026-12-16 09:01:27.587 xcodebuild[65975:110096788] [MT] IDETestOperationsObserverDebug: 2106.492 elapsed -- Testing started completed.
+2026-12-16 09:01:27.587 xcodebuild[65975:110096788] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-16 09:01:27.587 xcodebuild[65975:110096788] [MT] IDETestOperationsObserverDebug: 2106.492 sec, +2106.492 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/058454406722/scratchpad/matrix/mac.xcresult
+
+Failing tests:
+	HUDUITests.testCanvasShortcutsKeepControlsInSync()
+	HUDUITests.testCirculationLoopComparesBoundaryAndAreaForOppositeCores()
+	HUDUITests.testDirectPausedLessonSwitchesRefreshCanvas()
+	HUDUITests.testEveryLessonWorkflowAndKeyboardCommands()
+	HUDUITests.testFloatingPanelReopensWithoutChangingState()
+	HUDUITests.testFocusedExperimentSpaceDoesNotPauseCanvas()
+	HUDUITests.testFreePlayStillAndIllustratedExperimentChooser()
+	HUDUITests.testLessonCompletion()
+	HUDUITests.testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding()
+	HUDUITests.testMouseDragProducesVisibleDyeAndPausedResizePreservesIt()
+	HUDUITests.testNamedSelectionAndPausedFieldChanges()
+	HUDUITests.testPanelKeyMinimizeMinimizesCanvas()
+	HUDUITests.testPanelSpaceDoesNotResumePausedThreeD()
+	HUDUITests.testPausedZoomPresentsSuccessiveCanvasFrames()
+	HUDUITests.testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene()
+	HUDUITests.testProbeOppositeRotationRetryCanvasClicksAndLetterbox()
+	HUDUITests.testRepeatedStepClicksAtSamePlaceStayPaused()
+	HUDUITests.testSpatialInspectionControlsAndKeyboard()
+	HUDUITests.testSpatialInspectionGestureIsolation()
+	HUDUITests.testSpatialInspectionLayoutAndModeReturn()
+	HUDUITests.testSpatialTracerVisibilityAndRestart()
+	HUDUITests.testStartingOutlineStaysInPausedCanvasAfterResize()
+	HUDUITests.testStreamlineAndTrailShareASeedAndRestartTogether()
+	HUDUITests.testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries()
+	HUDUITests.testThreeDAppearanceCaptures()
+	HUDUITests.testThreeDConstrainedPanelWrapsTransportAndText()
+	HUDUITests.testThreeDGroupedNavigationAndTransport()
+	HUDUITests.testThreeDInitializationFailureRestoresTwoD()
+	HUDUITests.testThreeDLessonRunsPastTwoDLengthAndCompletes()
+	HUDUITests.testThreeDPanelFocusAndReturn()
+	HUDUITests.testThreeDPanelLayoutPreservesState()
+	HUDUITests.testThreeDTracerAndDepthPreparationFailuresRestoreTwoDAndRetry()
+	HUDUITests.testTuningDisclosureAndDefaultValuesSurvivePauseAndReopen()
+	HUDUITests.testTuningRemainsOpenAfterCanvasAndFieldChanges()
+
+** TEST FAILED **
+
+Testing started

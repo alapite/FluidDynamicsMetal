@@ -213,6 +213,90 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
     }
 
+    // MARK: Fluid Lab B4/C3 — grid, paths and circulation
+
+    private func shot(_ name: String) {
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "iOS-lab-\(name)"; capture.lifetime = .keepAlways; add(capture)
+    }
+    private func steps(_ count: Int) {
+        let step = app.buttons["transport.step"]
+        let before = Int(app.staticTexts["stepCount"].label.dropFirst(5)) ?? 0
+        for _ in 0..<count { step.tap() }
+        XCTAssertTrue(app.staticTexts["Step \(before + count)"].waitForExistence(timeout: 10))
+    }
+
+    func testMaterialGridJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Stretching dye by stirring")
+        tap(app.switches["lab.grid.show"])
+        waitForLabel("lab.grid.prompt", containing: "what happens to its area")
+        XCTAssertFalse(app.staticTexts["lab.grid.readout"].exists, "The reading waits for a prediction")
+        tap(app.buttons["lab.grid.predict.1"])
+        waitForLabel("lab.grid.readout", containing: "Cell (4, 4) · step 0")
+        steps(10)
+        waitForLabel("lab.grid.readout", containing: "step 10")
+        tap(app.buttons["lab.grid.cell.down"])
+        waitForLabel("lab.grid.readout", containing: "Cell (4, 5) · step 10")
+        tap(app.switches["lab.grid.select"])
+        app.images["lessonCanvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.32)).tap()
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 10", "Selecting never steps")
+        let selected = NSPredicate(format: "NOT (label CONTAINS 'Cell (4, 5)')")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: app.staticTexts["lab.grid.readout"])], timeout: 5),
+                       .completed, "A tap selects the cell under the finger")
+        let style = app.segmentedControls["lab.style.choice"]
+        reveal(style); style.buttons["Ink"].tap()
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 10", "Style never reseeds")
+        shot("grid-ink")
+        tap(app.switches["lab.grid.why"])
+        waitForLabel("lab.grid.whyText", containing: "only approximately")
+    }
+
+    func testStreamlineAndTrailJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Dye carried by a flow")
+        tap(app.switches["lab.paths.streamline"])
+        tap(app.switches["lab.paths.trail"])
+        tap(app.buttons["lab.paths.predict.0"])
+        steps(15)
+        waitForLabel("lab.paths.readout", containing: "Step 15")
+        waitForLabel("lab.paths.readout", containing: "Trail since step 0")
+        tap(app.switches["lab.paths.place"])
+        app.images["lessonCanvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).tap()
+        waitForLabel("lab.paths.readout", containing: "Trail since step 15")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 15", "Placing the seed never steps")
+        shot("paths-seed")
+        tap(app.switches["lab.paths.why"])
+        waitForLabel("lab.paths.whyText", containing: "frozen at this step")
+    }
+
+    func testCirculationJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.buttons["experimentAdjustment"])
+        app.buttons["Opposite rotation"].tap()
+        tap(app.switches["lab.loop.show"])
+        waitForLabel("lab.loop.prompt", containing: "Opposite rotation")
+        let preset = app.segmentedControls["lab.loop.preset"]
+        reveal(preset); preset.buttons["Both cores"].tap()
+        XCTAssertFalse(app.staticTexts["lab.loop.readout"].exists, "No number before a prediction")
+        tap(app.buttons["lab.loop.predict.2"])
+        waitForLabel("lab.loop.readout", containing: "∮ u·dl = 0.00")
+        waitForLabel("lab.loop.readout", containing: "One core alone: −125.")
+        waitForLabel("lab.loop.feedback", containing: "as you predicted")
+        shot("loop-opposite-both")
+        tap(app.buttons["lab.loop.larger"])
+        waitForLabel("lab.loop.readout", containing: "radius 66.0")
+        tap(app.switches["lab.loop.calculation"])
+        waitForLabel("lab.loop.calculationText", containing: "512 midpoint samples")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0", "Measuring never steps")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            shot("loop-\(orientation.rawValue)")
+        }
+    }
+
     func testEveryLessonWorkflowAndSquareLayout() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         for (index, title) in ["Dye carried by a flow", "Two interacting vortices", "Stretching dye by stirring"].enumerated() {

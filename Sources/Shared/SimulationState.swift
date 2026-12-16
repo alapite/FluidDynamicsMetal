@@ -174,6 +174,12 @@ struct SimulationState {
     private(set) var inspection3D = InspectionState3D()
     /// Fluid Lab speed-and-spin probe. Observation only: it never advances or perturbs the solver.
     private(set) var lab = LabInspection()
+    /// Releases 2 and 3: material grid, streamline/trail and circulation loop. Observation only.
+    private(set) var shape = ShapeLab()
+    private(set) var paths = PathLab()
+    private(set) var loop = LoopLab()
+    /// Presentation style; never an input to a reading.
+    private(set) var style = DisplayStyle.plain
     private(set) var stepCount = 0
     private(set) var pendingSteps = 0
     private(set) var resetting = false
@@ -203,12 +209,87 @@ struct SimulationState {
         startingOutlineEnabled = enabled
         return true
     }
-    var acceptsInput: Bool { mode == .freePlay && shouldAdvance && !lab.isInspecting }
+    var acceptsInput: Bool { mode == .freePlay && shouldAdvance && !lab.isInspecting && !canvasToolActive }
+    var offersGrid: Bool { mode == .experiment(.dyeStretching) }
+    var offersPaths: Bool { mode.experiment != nil }
+    var offersLoop: Bool { mode == .experiment(.interactingVortices) }
+    var offersStyles: Bool { !mode.is3D }
+    var showsGrid: Bool { offersGrid && shape.showsGrid }
+    var showsPaths: Bool { offersPaths && (paths.showsStreamline || paths.showsTrail) }
+    var showsLoop: Bool { offersLoop && loop.shows }
+    /// While a canvas tool is active, canvas clicks and taps go to it instead of pausing,
+    /// switching views or adding dye. The probe takes precedence.
+    var canvasToolActive: Bool {
+        lab.isInspecting || showsLoop || (offersPaths && paths.placingSeed) || (offersGrid && shape.selectingCell)
+    }
+    mutating func setStyle(_ value: DisplayStyle) { guard offersStyles else { return }; style = value }
+    // Material grid
+    mutating func setGridShown(_ value: Bool) {
+        guard offersGrid else { return }
+        shape.showsGrid = value
+        if !value { shape.selectingCell = false }
+    }
+    mutating func setSelectingCell(_ value: Bool) {
+        guard offersGrid, shape.showsGrid || !value else { return }
+        shape.selectingCell = value
+        if value { lab.setInspecting(false); paths.placingSeed = false }
+    }
+    @discardableResult mutating func selectGridCell(_ cell: SIMD2<Int32>) -> Bool { offersGrid && !resetting && shape.select(cell) }
+    mutating func predictShape(_ value: ShapePrediction) { guard offersGrid else { return }; shape.prediction = value }
+    mutating func setShapeWhy(_ value: Bool) { shape.showsWhy = value && shape.prediction != nil }
+    mutating func setShapeCalculation(_ value: Bool) { shape.showsCalculation = value }
+    @discardableResult mutating func acceptGrid(_ value: CellAreaAssessment?, id: LabSnapshotID) -> Bool {
+        guard showsGrid, value.map({ $0.cell == shape.cell }) ?? true else { return false }
+        return shape.result.accept(value, id: id, generation: lab.snapshotGeneration)
+    }
+    // Streamline and trail
+    mutating func setStreamlineShown(_ value: Bool) { guard offersPaths else { return }; paths.showsStreamline = value; settlePaths() }
+    mutating func setTrailShown(_ value: Bool) { guard offersPaths else { return }; paths.showsTrail = value; settlePaths() }
+    private mutating func settlePaths() {
+        if !paths.showsStreamline && !paths.showsTrail { paths.placingSeed = false }
+    }
+    mutating func setPlacingSeed(_ value: Bool) {
+        guard offersPaths, showsPaths || !value else { return }
+        paths.placingSeed = value
+        if value { lab.setInspecting(false); shape.selectingCell = false }
+    }
+    @discardableResult mutating func placeSeed(_ point: SIMD2<Float>) -> Bool { offersPaths && !resetting && paths.placeSeed(point) }
+    mutating func resetSeed() { guard offersPaths else { return }; paths.resetSeed(for: mode.experiment) }
+    mutating func predictPath(_ value: PathPrediction) { guard offersPaths else { return }; paths.prediction = value }
+    mutating func setPathWhy(_ value: Bool) { paths.showsWhy = value && paths.prediction != nil }
+    mutating func setPathCalculation(_ value: Bool) { paths.showsCalculation = value }
+    @discardableResult mutating func acceptPath(_ value: PathComparison?, id: LabSnapshotID) -> Bool {
+        guard showsPaths else { return false }
+        return paths.result.accept(value, id: id, generation: lab.snapshotGeneration)
+    }
+    // Circulation loop
+    mutating func setLoopShown(_ value: Bool) {
+        guard offersLoop else { return }
+        loop.shows = value
+        if value { lab.setInspecting(false) } else { loop.showsContours = false; loop.contourExtent = nil }
+    }
+    mutating func setLoopCircle(_ circle: LoopCircle) { guard showsLoop, !resetting else { return }; loop.setCircle(circle) }
+    mutating func applyLoopPreset(_ preset: LoopPreset) { setLoopCircle(preset.circle) }
+    mutating func setLoopResolution(_ value: LoopResolution) { guard offersLoop else { return }; loop.setResolution(value) }
+    /// Contours need a locked symmetric range: the current frame's curl extent, captured once.
+    mutating func setContours(_ value: Bool, extent: Float?) {
+        guard showsLoop else { return }
+        if value, let extent, extent.isFinite, extent > 0 { loop.showsContours = true; loop.contourExtent = extent }
+        else if !value { loop.showsContours = false; loop.contourExtent = nil }
+    }
+    mutating func predictLoop(_ value: LoopPrediction) { guard offersLoop else { return }; loop.prediction = value }
+    mutating func setLoopWhy(_ value: Bool) { loop.showsWhy = value && loop.prediction != nil }
+    mutating func setLoopCalculation(_ value: Bool) { loop.showsCalculation = value }
+    @discardableResult mutating func acceptLoop(_ value: CirculationResult?, id: LabSnapshotID) -> Bool {
+        guard showsLoop, value.map({ $0.primary.circle == loop.circle && $0.primary.resolution == loop.resolution }) ?? true else { return false }
+        return loop.result.accept(value, id: id, generation: lab.snapshotGeneration)
+    }
     /// Inspect is an explicit Free Play tool and part of Two interacting vortices.
     var offersProbe: Bool { mode == .freePlay || mode == .experiment(.interactingVortices) }
     mutating func setInspecting(_ value: Bool) {
         guard offersProbe || !value else { return }
         lab.setInspecting(value)
+        if value { shape.selectingCell = false; paths.placingSeed = false; loop.shows = false; loop.showsContours = false; loop.contourExtent = nil }
     }
     @discardableResult mutating func selectProbeCell(_ cell: SIMD2<Int32>, grid: SIMD2<Int32>) -> Bool {
         guard offersProbe, !resetting else { return false }
@@ -290,6 +371,7 @@ struct SimulationState {
     mutating func beginReset() {
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
         lab.invalidateSnapshots(grid: nil)
+        shape.result.clear(); paths.result.clear(); loop.result.clear()
     }
     mutating func finishReset() { resetting = false }
     mutating func selectMode(_ mode: SimulationMode) {
@@ -297,6 +379,7 @@ struct SimulationState {
         self.mode = mode
         startingOutlineEnabled = false
         lab.resetForModeChange()
+        shape = ShapeLab(); loop = LoopLab(); paths = PathLab(); paths.resetSeed(for: mode.experiment)
         if let lesson = mode.experiment {
             adjustment = lesson.defaultAdjustment; tuning = .lesson
             field = lesson.defaultField; displayOptions = lesson.defaultDisplayOptions; userPaused = true

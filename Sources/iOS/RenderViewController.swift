@@ -69,6 +69,9 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private let probeScaleSummary = UILabel()
     private let probeWheelNote = UILabel()
     private var displayedProbeModel: ProbePanelModel?
+    // Fluid Lab grid, paths, loop and style panels (shared model, B4/C3)
+    private let labPanel = LabPanelView()
+    private weak var labTouch: UITouch?
     private let bodyStack = UIStackView()
     private let pinnedStack = UIStackView()
     private let transport = UIStackView()
@@ -107,7 +110,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
 
         installControls()
         installFreePlayPreview()
-        renderer.stateDidChange = { [weak self] in self?.refreshTransport(); self?.refreshProbeControls() }
+        renderer.stateDidChange = { [weak self] in self?.refreshTransport(); self?.refreshProbeControls(); self?.refreshLabPanel() }
         renderer.reduceMotion = UIAccessibility.isReduceMotionEnabled
 
         let doubleTapGesture = UITapGestureRecognizer(target: self, action: #selector(doubleTap))
@@ -351,6 +354,27 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         }
         for view in [heading, inspectRow, probeTools] { probeStack.addArrangedSubview(view) }
         bodyStack.addArrangedSubview(probeStack)
+        labPanel.perform = { [weak self] action in
+            guard let self else { return }
+            self.dismissFreePlayPreview(); self.cancelPendingHolds(); self.clearTouches()
+            self.renderer.perform(action)
+            self.refreshLabPanel()
+        }
+        bodyStack.addArrangedSubview(labPanel)
+    }
+
+    private func refreshLabPanel() {
+        guard renderer != nil else { return }
+        let model = LabPanelModel(state: renderer.state)
+        // Directly after the speed-and-spin inspector, which itself follows the lesson text in lessons.
+        let arranged = bodyStack.arrangedSubviews
+        if let probe = arranged.firstIndex(of: probeStack), let index = arranged.firstIndex(of: labPanel) {
+            let desired = index < probe ? probe : probe + 1
+            if index != desired { bodyStack.insertArrangedSubview(labPanel, at: desired) }
+        }
+        if labPanel.apply(model) { updateControlLayout() }
+        labPanel.isHidden = model.sections.isEmpty || renderer.state.mode.is3D
+        if !renderer.state.canvasToolActive { labTouch = nil }
     }
 
     private func refreshProbeControls() {
@@ -536,6 +560,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         colourLegend.field = state.field
         explanation.text = state.field.explanation; legend.text = state.field.legend + "\n" + state.field.scaleNote
         refreshProbeControls()
+        refreshLabPanel()
         for (toggle, value) in zip(overlaySwitches, [state.displayOptions.arrows, state.displayOptions.particles, state.displayOptions.trails]) { toggle.isOn = value }
         overlaySwitches[2].isEnabled = state.displayOptions.particles
         tuningButton.isHidden = state.mode != .freePlay; tuningStack.isHidden = state.mode != .freePlay || !isTuningExpanded
@@ -627,6 +652,13 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if renderer.state.canvasToolActive, !renderer.state.lab.isInspecting {
+            // Lab tools take one finger: it selects, places or drags instead of stirring.
+            guard labTouch == nil, let touch = touches.first(where: { !isHUDTouch($0) }) else { return }
+            dismissFreePlayPreview()
+            if renderer.labPointer(.began, atPointYDown: touch.location(in: metalView), in: metalView) { labTouch = touch }
+            return
+        }
         guard renderer.state.acceptsInput else { return }
         for touch in touches where !isHUDTouch(touch) {
             dismissFreePlayPreview()
@@ -650,6 +682,10 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let labTouch, touches.contains(labTouch) {
+            renderer.labPointer(.moved, atPointYDown: labTouch.location(in: metalView), in: metalView)
+            return
+        }
         guard renderer.state.acceptsInput else { return }
         for touch in touches where positions[touch] != nil {
             let location = touch.location(in: metalView)
@@ -675,6 +711,10 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func removeTouches(_ touches: Set<UITouch>) {
+        if let labTouch, touches.contains(labTouch) {
+            self.labTouch = nil
+            renderer.labPointer(.ended, atPointYDown: labTouch.location(in: metalView), in: metalView)
+        }
         for touch in touches {
             pendingHolds.removeValue(forKey: touch)?.cancel()
             activeTouches.remove(touch)
@@ -699,7 +739,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc func changeSource() {
-        guard !renderer.state.inactive, !renderer.state.lab.isInspecting else { return }
+        guard !renderer.state.inactive, !renderer.state.lab.isInspecting, !renderer.state.canvasToolActive else { return }
         cancelPendingHolds()
         dismissFreePlayPreview()
         renderer.nextSlab()
@@ -707,7 +747,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc final func doubleTap() {
-        guard !renderer.state.inactive, !renderer.state.lab.isInspecting else { return }
+        guard !renderer.state.inactive, !renderer.state.lab.isInspecting, !renderer.state.canvasToolActive else { return }
         dismissFreePlayPreview()
         cancelPendingHolds()
         clearTouches()
@@ -716,6 +756,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc private func singleTap(_ recognizer: UITapGestureRecognizer) {
+        if renderer.state.canvasToolActive, !renderer.state.lab.isInspecting { return }   // handled by the lab touch
         if renderer.state.lab.isInspecting {
             guard !hud.bounds.contains(recognizer.location(in: hud)) else { return }
             dismissFreePlayPreview()
