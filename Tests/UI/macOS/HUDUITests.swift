@@ -1436,7 +1436,7 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(found, .completed, "Strong stirring must reach an unreliable outline; got \(readout("lab.grid.readout"))")
         let paused = app.staticTexts["stepCount"].value as? String
         app.checkBoxes["lab.grid.why"].click()
-        waitForText("lab.grid.whyText", containing: "only approximately")
+        waitForText("lab.grid.whyText", containing: "within a few percent")
         app.checkBoxes["lab.grid.calculation"].click()
         waitForText("lab.grid.calculationText", containing: "32 boundary points")
         // Styles change only the picture.

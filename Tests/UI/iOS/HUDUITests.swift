@@ -249,7 +249,7 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 10", "Style never reseeds")
         shot("grid-ink")
         tap(app.switches["lab.grid.why"])
-        waitForLabel("lab.grid.whyText", containing: "only approximately")
+        waitForLabel("lab.grid.whyText", containing: "within a few percent")
     }
 
     func testStreamlineAndTrailJourney() {
@@ -414,16 +414,29 @@ final class HUDUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         let start = CGVector(dx: 0.23, dy: 0.17)
         let end = CGVector(dx: 0.68, dy: 0.24)
-        app.coordinate(withNormalizedOffset: start).press(
-            forDuration: 0.5, thenDragTo: app.coordinate(withNormalizedOffset: end),
-            withVelocity: .slow, thenHoldForDuration: 0.2)
+        // The first contact (which also dismisses the launch preview) is held still before any drag, so the
+        // dye it deposits is checked before a drag's flow can carry it away from the start point.
+        app.coordinate(withNormalizedOffset: start).press(forDuration: 0.5)
         XCTAssertTrue(preview.waitForNonExistence(timeout: 5))
         app.buttons["transport.pause"].tap()
+        let first = app.windows.firstMatch.screenshot()
+        attach(first, "First Free Play contact")
+        XCTAssertTrue(try dyeNear(start, in: first), "The first contact must leave dye at its starting point")
 
-        let frame = app.windows.firstMatch.screenshot()
-        XCTAssertTrue(try dyeNear(start, in: frame), "The first drag must leave dye at its starting contact")
-        let capture = XCTAttachment(screenshot: frame)
-        capture.name = "First Free Play drag"
+        // A drag from the same start then carries dye along the stroke to its end.
+        app.buttons["transport.pause"].tap()
+        app.coordinate(withNormalizedOffset: start).press(
+            forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: end),
+            withVelocity: .slow, thenHoldForDuration: 0.2)
+        app.buttons["transport.pause"].tap()
+        let dragged = app.windows.firstMatch.screenshot()
+        attach(dragged, "First Free Play drag")
+        XCTAssertTrue(try dyeNear(end, in: dragged), "The drag must carry dye to the end of the stroke")
+    }
+
+    private func attach(_ screenshot: XCUIScreenshot, _ name: String) {
+        let capture = XCTAttachment(screenshot: screenshot)
+        capture.name = name
         capture.lifetime = .keepAlways
         add(capture)
     }
@@ -440,8 +453,11 @@ final class HUDUITests: XCTestCase {
                 bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
             context.draw(crop, in: CGRect(x: 0, y: 0, width: 16, height: 16))
             return stride(from: 0, to: bytes.count, by: 4).contains { offset in
+                // The dye scale runs black → deep blue (0.02, 0.32, 0.85) → pale cyan (0.8, 1, 1), so dye always has blue
+                // well above red; black, white and grey never do. Comparing blue with green would reject the densest dye,
+                // where the two are within a few levels and colour-space conversion decides the order.
                 let blue = Int(bytes[offset + 2])
-                return blue > Int(bytes[offset]) + 20 && blue > Int(bytes[offset + 1]) + 10
+                return blue > Int(bytes[offset]) + 20
             }
         }
     }

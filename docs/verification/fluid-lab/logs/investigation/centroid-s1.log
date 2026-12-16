@@ -1,0 +1,23 @@
+Same rotation: start SIMD2<Float>(0.49999997, 0.6000005) | step 60 centroid shift (-0.1092, -0.0943) |shift| 0.1443 | step 120 centroid shift (-0.0725, -0.1274) |shift| 0.1466 | step 240 centroid shift (-0.0632, -0.1249) |shift| 0.1399 | step 600 centroid shift (-0.0611, -0.0892) |shift| 0.1081
+Opposite rotation: start SIMD2<Float>(0.49999997, 0.6000005) | step 60 centroid shift (-0.0000, -0.0735) |shift| 0.0735 | step 120 centroid shift (-0.0000, -0.1458) |shift| 0.1458 | step 240 centroid shift (0.0000, -0.0265) |shift| 0.0265 | step 600 centroid shift (-0.0000, 0.1269) |shift| 0.1269
+step  30: Opposite rotation |shift| 0.0210, Same rotation |shift| 0.0929, |difference of magnitudes| 0.0719, distance between shift vectors 0.0870
+step  60: Opposite rotation |shift| 0.0735, Same rotation |shift| 0.1443, |difference of magnitudes| 0.0708, distance between shift vectors 0.1111
+step  90: Opposite rotation |shift| 0.1233, Same rotation |shift| 0.1546, |difference of magnitudes| 0.0313, distance between shift vectors 0.0910
+step 120: Opposite rotation |shift| 0.1458, Same rotation |shift| 0.1466, |difference of magnitudes| 0.0007, distance between shift vectors 0.0748
+step 150: Opposite rotation |shift| 0.1363, Same rotation |shift| 0.1402, |difference of magnitudes| 0.0039, distance between shift vectors 0.0695
+step 180: Opposite rotation |shift| 0.1038, Same rotation |shift| 0.1404, |difference of magnitudes| 0.0365, distance between shift vectors 0.0724
+step 210: Opposite rotation |shift| 0.0631, Same rotation |shift| 0.1425, |difference of magnitudes| 0.0794, distance between shift vectors 0.0928
+step 240: Opposite rotation |shift| 0.0265, Same rotation |shift| 0.1399, |difference of magnitudes| 0.1134, distance between shift vectors 0.1169
+step 270: Opposite rotation |shift| 0.0000, Same rotation |shift| 0.1310, |difference of magnitudes| 0.1310, distance between shift vectors 0.1310
+step 300: Opposite rotation |shift| 0.0167, Same rotation |shift| 0.1190, |difference of magnitudes| 0.1023, distance between shift vectors 0.1345
+step 330: Opposite rotation |shift| 0.0274, Same rotation |shift| 0.1089, |difference of magnitudes| 0.0815, distance between shift vectors 0.1341
+step 360: Opposite rotation |shift| 0.0363, Same rotation |shift| 0.1040, |difference of magnitudes| 0.0677, distance between shift vectors 0.1367
+step 390: Opposite rotation |shift| 0.0460, Same rotation |shift| 0.1043, |difference of magnitudes| 0.0583, distance between shift vectors 0.1450
+step 420: Opposite rotation |shift| 0.0574, Same rotation |shift| 0.1072, |difference of magnitudes| 0.0498, distance between shift vectors 0.1576
+step 450: Opposite rotation |shift| 0.0699, Same rotation |shift| 0.1099, |difference of magnitudes| 0.0400, distance between shift vectors 0.1716
+step 480: Opposite rotation |shift| 0.0828, Same rotation |shift| 0.1111, |difference of magnitudes| 0.0283, distance between shift vectors 0.1850
+step 510: Opposite rotation |shift| 0.0953, Same rotation |shift| 0.1109, |difference of magnitudes| 0.0156, distance between shift vectors 0.1968
+step 540: Opposite rotation |shift| 0.1070, Same rotation |shift| 0.1099, |difference of magnitudes| 0.0030, distance between shift vectors 0.2072
+step 570: Opposite rotation |shift| 0.1176, Same rotation |shift| 0.1089, |difference of magnitudes| 0.0087, distance between shift vectors 0.2164
+step 600: Opposite rotation |shift| 0.1269, Same rotation |shift| 0.1081, |difference of magnitudes| 0.0188, distance between shift vectors 0.2246
+PASS: centroid

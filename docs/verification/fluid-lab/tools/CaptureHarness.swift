@@ -29,7 +29,7 @@ import UniformTypeIdentifiers
             let adjustment = ExperimentAdjustment.strength(strength)
             var c = metal.newCommandBuffer(); s.encodeReset(command: c, mode: mode, adjustment: adjustment); finish(c)
             var done = 0
-            for checkpoint in [60, 120, 180, 240] {
+            for checkpoint in [60, 90, 100, 110, 120, 180, 240] {
                 c = metal.newCommandBuffer()
                 for step in done..<checkpoint { s.encodeStep(command: c, tuning: .lesson, mode: mode, adjustment: adjustment, step: step) }
                 finish(c); done = checkpoint
@@ -37,7 +37,7 @@ import UniformTypeIdentifiers
                 let a = MaterialGridMath.assess(nodes: nodes, cell: MaterialLattice.defaultCell)!
                 print(String(format: "| %@ | %d | %.4f | %.4f | %.2f%% | %.2f | %@ |", "\(strength)", checkpoint, a.ratio, a.coarseArea / a.initialArea,
                              100 * a.refinementDisagreement, a.stretch, "\(a.reliability)"))
-                if checkpoint == 120 {
+                if checkpoint == 100 || checkpoint == 120 {
                     let target = renderTarget(side: 1024)
                     let viewport = MTLViewport(originX: 0, originY: 0, width: 1024, height: 1024, znear: 0, zfar: 1)
                     c = metal.newCommandBuffer()
@@ -47,7 +47,7 @@ import UniformTypeIdentifiers
                                                       selected: MaterialLattice.defaultCell, grid: Float(self.n))
                     }
                     finish(c)
-                    png(target, "\(out)/grid-\(strength)-step120.png")
+                    png(target, "\(out)/grid-\(strength)-step\(checkpoint).png")
                 }
             }
         }

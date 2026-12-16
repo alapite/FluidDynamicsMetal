@@ -1,0 +1,9 @@
+Two interacting vortices · baseline: run p95 GPU ms 3.3905, 3.2854, 3.3800; median 3.3800; ratio 1.000
+Two interacting vortices · streamline trace only: run p95 GPU ms 3.3193, 3.3325, 3.5146; median 3.3325; ratio 0.986
+Two interacting vortices · paths trace+display only: run p95 GPU ms 3.5764, 3.5466, 3.6655; median 3.5764; ratio 1.058
+Two interacting vortices · loop glyph only: run p95 GPU ms 3.8310, 3.7131, 3.4380; median 3.7131; ratio 1.099
+Two interacting vortices · contours only: run p95 GPU ms 3.8040, 3.5440, 3.6202; median 3.6202; ratio 1.071
+Two interacting vortices · baseline, arrows off: run p95 GPU ms 3.6063, 3.3840, 3.2988; median 3.3840; ratio 1.001
+Two interacting vortices · 1 empty load/store pass: run p95 GPU ms 3.1485, 3.2401, 3.4217; median 3.2401; ratio 0.959
+Two interacting vortices · 3 empty load/store passes: run p95 GPU ms 3.6148, 3.5666, 3.4685; median 3.5666; ratio 1.055
+Two interacting vortices · overlays: run p95 GPU ms 3.8494, 3.8091, 3.8385; median 3.8385; ratio 1.136

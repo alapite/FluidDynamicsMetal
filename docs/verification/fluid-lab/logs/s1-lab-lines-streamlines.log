@@ -1,0 +1,5 @@
+constant flow: 571 points, max offset from the straight line 1.0e-03 cells, step error 7.0e-06; both ends stopped by boundary
+rigid rotation, radius 40: 1025 points (512 steps each way), max radius error 0.001 cells, max |cos(step, radius)| 4.4e-04
+zero flow: single finite point at the seed; both directions stopped by slow flow
+PASS: streamlines
+2026-12-16 17:41:58.116 lab-lines[48866:111555094] Metal API Validation Enabled

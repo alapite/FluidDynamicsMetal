@@ -124,8 +124,9 @@ final class GPUCheck {
             fields[3] = try apply("vorticity", inputs: [fields[0]], uniforms: uniforms)
             fields[0] = try apply("vorticityConfinement", inputs: [fields[0], fields[3]], uniforms: uniforms)
             fields[2] = try apply("divergence", inputs: [fields[0]], uniforms: uniforms)
-            for _ in 0..<40 {
-                fields[4] = try apply("jacobi", inputs: [fields[4], fields[2]], uniforms: uniforms)
+            for _ in 0..<FluidSimulation.pressureSweeps {
+                fields[4] = try apply("pressureRed", inputs: [fields[4], fields[2]], uniforms: uniforms)
+                fields[4] = try apply("pressureBlack", inputs: [fields[4], fields[2]], uniforms: uniforms)
             }
             fields[0] = try apply("gradient", inputs: [fields[4], fields[0]], uniforms: uniforms)
             fields.forEach(assertZero)

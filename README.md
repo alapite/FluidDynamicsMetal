@@ -95,7 +95,7 @@ The arrow at the selected cell shows velocity; its length is relative to the spe
 
 Units are solver units: velocity in cells per step, curl and spin per step, cell spacing 1. Positive curl is anticlockwise with y up. Edge cells have no centred stencil, so their curl is shown as unavailable. Inspecting never advances or perturbs the solver: with Inspect on and off, velocity, dye, curl, pressure and particle history are bitwise identical at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
 
-These are two-dimensional qualitative demonstrations using the existing solver and 40 pressure iterations. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
+These are two-dimensional qualitative demonstrations. Each step solves for pressure with 20 red-black over-relaxation sweeps (40 passes), and passive markers move with the pressure-corrected velocity. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
 
 ### Material grid, streamlines and circulation loop
 
@@ -105,17 +105,17 @@ These lesson tools sit below the speed-and-spin inspector. Each tool asks for a 
 
 1. Choose **Stretching dye by stirring**, then **Strong**. Turn on **Show material grid**: an 8×8-cell lattice of material lines, with its faint dashed starting outline.
 2. Choose a prediction. The readout appears: **Cell (4, 4) · step 0 · Area A/A₀ = 1.000 · outline length ×1.00 · Reliable**.
-3. Press **Step** 120 times (or run and pause). With Strong stirring the default cell reads A/A₀ ≈ 2.91 with its outline ×2.55 longer. With Gentle at step 120 it reads 1.27 and ×1.21.
+3. Press **Step** 100 times (or run and pause). With Strong stirring the default cell has become a long crescent: its outline is ×1.39 longer while A/A₀ ≈ 1.04. With Gentle at step 100 it reads 1.006 and ×1.04; by step 180 Gentle reaches ×1.30 at 1.002.
 4. Use ◀ ▶ ▲ ▼, or turn on **Select cell by clicking or tapping** and click a cell. Keep running: outlines that fold, leave the domain or are too coarse to measure are labelled **Unreliable** with the reason, instead of a number you should trust.
 
-The grid moves exactly like the passive markers. In an ideal incompressible fluid a cell's area would stay fixed while its outline grew. This teaching solver removes divergence only approximately: 40 pressure iterations, with markers moved before the pressure correction. So the measured area drifts as well, and drifts more under strong stirring. Exact sheared, rotated and stretched lattices keep their area within 0.0002%, so the drift is the solver's, not the measurement's. Dye brightness cannot measure area.
+The grid moves exactly like the passive markers. In an ideal incompressible fluid a cell's area would stay fixed while its outline grew. The solver removes divergence closely but not exactly, so a reliable reading stays within a few percent of 1 (at most 4% for the default cell under Strong stirring). Exact sheared, rotated and stretched lattices keep their area within 0.0002%, so that small drift is the solver's, not the measurement's. Dye brightness cannot measure area.
 
 **Does a marker follow the line the flow points along right now?** (any lesson)
 
 1. Choose **Dye carried by a flow**. Turn on **Dashed streamline (velocity now)** and **Solid trail (one marker's history)**, then choose a prediction.
 2. Press **Step** 30 times. The readout gives the step, the seed (179.2, 128.0) and how far the trail has strayed from the dashed line.
 3. Move the seed with ◀ ▶ ▲ ▼, or turn on **Place seed by clicking or tapping**. The trail restarts at the current step and the step does not change.
-4. Repeat in **Two interacting vortices**, where the cores orbit and the flow changes. By step 100 the trail is about 15 cells from the streamline, against under 2 cells in the steady single vortex.
+4. Repeat in **Two interacting vortices**, where the cores orbit and the flow changes. By step 100 the trail has strayed up to about 10 cells from the streamline, against about half a cell in the steady single vortex.
 
 **Field style** (any 2D mode):
 

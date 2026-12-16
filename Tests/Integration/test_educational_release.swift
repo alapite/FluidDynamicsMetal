@@ -386,6 +386,7 @@ import simd
         } }
         report.append("PASS Free Play resize preserves normalized particles and recomputes display curl")
         var lessonMeasurements: [String: [Float]] = [:]
+        var lessonShifts: [String: SIMD2<Float>] = [:]
         func centroid(_ data: [Float]) -> SIMD2<Float> {
             var sum: Float = 0; var center = SIMD2<Float>.zero
             for y in 0..<256 { for x in 0..<256 { let c = data[(y * 256 + x) * 2]; sum += c; center += SIMD2<Float>(Float(x) + 0.5, Float(y) + 0.5) * c } }
@@ -442,6 +443,7 @@ import simd
                 } }
                 let key = "\(lesson.rawValue)-\(lesson.choices.firstIndex(of: adjustment)!)"
                 lessonMeasurements[key] = [simd_length(centroid(at120Dye) - start)]
+                lessonShifts[key] = centroid(at120Dye) - start
                 if lesson == .dyeStretching {
                     // Length of each vertical material line on the particle lattice.
                     let points = buffer(sim.particles.positions)
@@ -465,8 +467,11 @@ import simd
             }
         }
         require(lessonMeasurements["0-2"]![0] > lessonMeasurements["0-0"]![0], "Faster advection must move farther at step 120")
-        require(abs(lessonMeasurements["1-0"]![0] - lessonMeasurements["1-1"]![0]) > 0.005, "Reversing vortex must change dye-region movement")
+        // Compare the displacement vectors, not only their lengths: with the red-black pressure solve the two
+        // rotations move the dye about equally far by step 120 but in clearly different directions.
+        require(simd_length(lessonShifts["1-0"]! - lessonShifts["1-1"]!) > 0.005, "Reversing vortex must change dye-region movement")
         require(lessonMeasurements["2-2"]![1] > lessonMeasurements["2-0"]![1] * 1.02, "Strong stirring must stretch material lines more than gentle")
+        report.append("Two vortices dye-centroid shift at step 120: same \(lessonShifts["1-0"]!), opposite \(lessonShifts["1-1"]!)")
         report.append("PASS reproducibility, manual/running equivalence, display/viewport isolation, final curl, lesson observations")
         report.append("PASS: educational production engine")
         let text = report.joined(separator: "\n") + "\n"

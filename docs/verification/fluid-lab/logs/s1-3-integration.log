@@ -1,0 +1,57 @@
+...................................................................
+----------------------------------------------------------------------
+Ran 67 tests in 1369.882s
+
+OK
+Hardware: Apple M3 Pro
+OS: Version 27.2.1 (Build 26B131)
+GPU comparisons: absolute 1e-4 + relative 1e-3; RG16F fields, float32 particles.
+PASS real renderer: no-drawable stepping, rapid queue, paused redraw, inactivity, resize resource identity, pending-input reset
+PASS real renderer: paused 2D presentation via MTKView.draw()
+PASS complete reset, zero fields, stationary tracers, suppressed zero arrows
+PASS square-root dye brightness and sparse advection markers
+PASS uniform particle displacement, ring wrap ordering, reset history, overlay compositing
+PASS retention isolation, rotating-field signs/colours, pressure offset invariance
+PASS Free Play resize preserves normalized particles and recomputes display curl
+Lesson 0-0 GPU ms mean: overlays off 2.0690088057213796, all on 2.751395849767944; measurements [0.19328032]
+  Offscreen encode/submit/completion ms mean: overlays off 5.36142501361333, all on 6.140416093042185
+Lesson 0-1 GPU ms mean: overlays off 1.9162155488009684, all on 2.026359065724858; measurements [0.3345293]
+  Offscreen encode/submit/completion ms mean: overlays off 4.694509218450133, all on 4.897438660906307
+Lesson 0-2 GPU ms mean: overlays off 2.3117945755100373, all on 2.320812355148895; measurements [0.3864668]
+  Offscreen encode/submit/completion ms mean: overlays off 5.285214979175775, all on 5.282733756406554
+Lesson 1-0 GPU ms mean: overlays off 2.090181095145359, all on 2.5418805986129005; measurements [0.14659072]
+  Offscreen encode/submit/completion ms mean: overlays off 5.153723452626937, all on 5.769553456198553
+Lesson 1-1 GPU ms mean: overlays off 2.6833839427718447, all on 2.253591081384441; measurements [0.14584923]
+  Offscreen encode/submit/completion ms mean: overlays off 5.880548012890824, all on 5.401414082032339
+Lesson 2-0 GPU ms mean: overlays off 1.8335635980082012, all on 2.2919610512025397; measurements [0.12507649, 57.591187]
+  Offscreen encode/submit/completion ms mean: overlays off 4.781531833859876, all on 5.422828871564104
+Lesson 2-1 GPU ms mean: overlays off 1.6812804077710042, all on 2.1465823150657375; measurements [0.14699996, 80.97992]
+  Offscreen encode/submit/completion ms mean: overlays off 4.261071231396656, all on 5.019656909180099
+Lesson 2-2 GPU ms mean: overlays off 1.9696565879876227, all on 2.2594961209286906; measurements [0.091813646, 94.8866]
+  Offscreen encode/submit/completion ms mean: overlays off 4.998380178102263, all on 5.416628440585116
+Two vortices dye-centroid shift at step 120: same SIMD2<Float>(-0.07248971, -0.12741303), opposite SIMD2<Float>(-9.23872e-07, -0.14584923)
+PASS reproducibility, manual/running equivalence, display/viewport isolation, final curl, lesson observations
+PASS: educational production engine
+
+
+PASS: advection-boundaries; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/advection-boundaries.json
+RECIPE EVIDENCE: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/recipe.json
+PASS: evolution-visibility; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/evolution-visibility.json
+PASS: inspection-independence; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/inspection-independence.json
+PASS: inspection-routing; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/inspection-routing.json
+PASS: operators; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/operators.json
+PASS: projection; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/projection.json
+PASS: renderer-steps-and-inactivity; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/renderer-steps-and-inactivity.json
+PASS: reset-finite; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/reset-finite.json
+PASS: slice-palette; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/slice-palette.json
+PASS: spatial-slices; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/spatial-slices.json
+PASS: storage-abi; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/storage-abi.json
+PASS: tracer-evolution; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/tracer-evolution.json
+PASS: tracer-occlusion; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/tracer-occlusion.json
+PASS: transitions-and-failures; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/transitions-and-failures.json
+PASS: quick 3D CPU contract (0.023s)
+PASS: full 64^3 CPU feasibility (1.998s)
+PASS independent inspection oracle: compile=1.424s run/checks=0.135s
+PASS production inspection: 2880 independent projections; bounds, reset/centre, fit, depth, guide, invalid values
+PASS SimulationState operation scopes: paused, running, inactive, resetting, completion cap, 2D guard, restart retention, and 3D re-entry defaults
+compile=3.683s run=0.012s

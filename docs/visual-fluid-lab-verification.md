@@ -64,3 +64,18 @@ User steps and units: `README.md`, section "Speed and spin inspector".
   - the five-learner protocol
 
 User steps: `README.md`, section "Material grid, streamlines and circulation loop".
+
+## S1 — Red-black pressure solve and post-projection markers (2026-12-16)
+
+The solver change was authorized by the user. Full report: [verification/fluid-lab/S1.md](verification/fluid-lab/S1.md).
+
+- **Change:** the pressure solve is now 20 red-black over-relaxation sweeps (ω = 1.9) instead of 40 Jacobi iterations. It uses the same 40 passes and the same cost. Markers, the material grid and the seed trail now move with the pressure-corrected velocity. This covers all 2D lessons and Free Play; 3D is unchanged.
+- **Area:** the default Stretching cell stays at A/A₀ 1.005 (gentle) and 1.041 (strong, step 100, outline ×1.39), down from 1.27 and 2.91 under the old solver.
+- **Matrix:**
+  - builds pass
+  - Mac 86/86
+  - integration suite 67/67 (overlays 1.10 Stretching, 1.19 Vortices)
+  - iPhone 18/19 (the baseline landscape failure)
+  - iPad 19/19 (after the first-drag test redesign)
+  - `git diff --check` clean
+- **First-drag test redesigned:** `testFirstFreePlayDragDepositsDyeAtItsStart` now checks a still first press before dragging, and its dye detector no longer rejects dense pale-cyan dye. It passes iPad 4/4 and iPhone 4/4 focused, and iPad 19/19 in the full suite.

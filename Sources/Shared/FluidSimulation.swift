@@ -37,7 +37,7 @@ final class FluidSimulation {
         confinementCurl = slab("Confinement curl"); finalCurl = slab("Final curl"); pressure = slab("Pressure")
         vertices = metal.buffer(array: Self.vertexData, storageMode: .storageModeShared)
         indices = metal.buffer(array: Self.indexData, storageMode: .storageModeShared)
-        for name in ["advect", "advectVelocity", "applyForceVector", "applyForceScalar", "vorticity", "vorticityConfinement", "divergence", "jacobi", "gradient", "resampleField", "scriptedForce"] {
+        for name in ["advect", "advectVelocity", "applyForceVector", "applyForceScalar", "vorticity", "vorticityConfinement", "divergence", "pressureRed", "pressureBlack", "gradient", "resampleField", "scriptedForce"] {
             shaders[name] = RenderShader(fragmentShader: name, vertexShader: "vertexShader", pixelFormat: .rg16Float, metalDevice: metal)
         }
     }
@@ -97,14 +97,13 @@ final class FluidSimulation {
     func encodeFinalCurl(command: MTLCommandBuffer, data: StaticData) {
         pass("vorticity", command: command, data: data, sources: [velocity.ping], destination: finalCurl.pong); finalCurl.swap()
     }
+    /// Red-black over-relaxation sweeps per step (two passes each: the same 40 passes as the former 40 Jacobi iterations).
+    static let pressureSweeps = 20
     func encodeStep(command: MTLCommandBuffer, tuning: SimulationTuning, contacts: [FluidContact] = [], radius: Float? = nil,
                     mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int) {
         var data = uniform(tuning: tuning)
         pass("advectVelocity", command: command, data: data, sources: [velocity.ping, velocity.ping], destination: velocity.pong); velocity.swap()
         pass("advect", command: command, data: data, sources: [velocity.ping, density.ping], destination: density.pong); density.swap()
-        particles.encodeAdvance(command: command, velocity: velocity.ping)
-        if mode == .experiment(.dyeStretching) { materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step) }
-        if mode.experiment != nil { seedTracer?.encodeAdvance(command: command, velocity: velocity.ping) }
         if mode == .freePlay {
             for batch in Renderer.contactBatches(contacts) {
                 Renderer.writeContacts(batch, tuning: tuning, radius: radius ?? tuning.radius, to: &data)
@@ -118,10 +117,16 @@ final class FluidSimulation {
         pass("vorticity", command: command, data: data, sources: [velocity.ping], destination: confinementCurl.pong); confinementCurl.swap()
         pass("vorticityConfinement", command: command, data: data, sources: [velocity.ping, confinementCurl.ping], destination: velocity.pong); velocity.swap()
         pass("divergence", command: command, data: data, sources: [velocity.ping], destination: divergence.pong); divergence.swap()
-        for _ in 0..<40 {
-            pass("jacobi", command: command, data: data, sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
+        for _ in 0..<Self.pressureSweeps {
+            pass("pressureRed", command: command, data: data, sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
+            pass("pressureBlack", command: command, data: data, sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
         }
         pass("gradient", command: command, data: data, sources: [pressure.ping, velocity.ping], destination: velocity.pong); velocity.swap()
+        // Passive markers, the material grid and the seed trail move with the pressure-corrected
+        // velocity, the most nearly divergence-free field of the step.
+        particles.encodeAdvance(command: command, velocity: velocity.ping)
+        if mode == .experiment(.dyeStretching) { materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step) }
+        if mode.experiment != nil { seedTracer?.encodeAdvance(command: command, velocity: velocity.ping) }
         encodeFinalCurl(command: command, data: data)
     }
     func field(_ field: DisplayField) -> MTLTexture {

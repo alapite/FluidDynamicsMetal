@@ -1,0 +1,7 @@
+20 rapid loop moves while paused: only the final circle published; 0 slots in flight afterwards
+restart with a measurement in flight: old generation 3 rejected; loop kept; new reading at step 0
+loop leaving the valid region: no measurement encoded, readout “No reading: the loop must stay at least two cells inside the edge, with a radius of at least 4 cells.”
+running 40 steps with Both cores: peak 2 slots in use across tools, final step 40 published
+contours: range locked at ±0.0829 when switched on; unchanged after 30 more steps
+PASS: lifecycle
+2026-12-16 17:38:22.983 lab-circulation[46601:111545483] Metal API Validation Enabled

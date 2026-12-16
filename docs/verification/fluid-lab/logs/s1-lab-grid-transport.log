@@ -1,0 +1,9 @@
+reset: 4225 nodes (65×65, 8×8 cells, 8 subdivisions) at analytic positions 64…192
+zero flow: 50 steps, every node bitwise unchanged
+constant flow v = (0.5, 0.25) cells/step (storage, y down): 40 steps move every node (20, 10) cells, max error 0.0 cells
+strong Stretching, 120 production steps: 256 nodes started at marker positions equal the markers bitwise (0 escaped, never clamped)
+restart: two runs of 100 strong steps give bitwise identical nodes
+strong uniform flow (3 cells/step): 910 escaped by step 30, 3835 by step 60; escaped nodes frozen with their step, never recycled
+Renderer: grid shown vs hidden agree bitwise after 60 steps; 5 paused redraws leave step and nodes unchanged; hidden run created no tool engine
+PASS: transport
+2026-12-16 17:41:29.436 lab-grid[48532:111553643] Metal API Validation Enabled
