@@ -1572,6 +1572,53 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 1")
     }
 
+    func testPhysicalExperimentJourney() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        let show = app.checkBoxes["lab.physical.show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        // Opening pauses Free Play: its step counter stays put until the experiment closes.
+        let freePlayStep = app.staticTexts["stepCount"].value as? String
+        waitForText("lab.physical.units", containing: "ν = 0.1 L²/T")
+        waitForText("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        app.buttons["lab.physical.predict.0"].click()
+        app.buttons["lab.physical.step"].click()
+        waitForText("lab.physical.readout", containing: "1 step ·")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "Finished at the verified end time", timeout: 60)
+        waitForText("lab.physical.feedback", containing: "Consistent with the run")
+        waitForText("lab.physical.readout", containing: "t = 1.000 T")
+        XCTAssertTrue(app.descendants(matching: .any)["lab.physical.plot"].exists, "Measured and exact energy plot")
+        captureLab("physical-swirl-finished")
+        app.radioButtons["Channel flow"].click()
+        waitForText("lab.physical.units", containing: "g = 0.8 L/T²")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "Finished at the verified end time", timeout: 90)
+        waitForText("lab.physical.readout", containing: "centre u = 0.99")
+        captureLab("physical-channel-finished")
+        app.radioButtons["Flow past a cylinder"].click()
+        waitForText("lab.physical.units", containing: "Re = UD/ν = 100")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "t = 6.", timeout: 90)
+        app.buttons["lab.physical.pause"].click()
+        XCTAssertTrue(app.buttons["lab.physical.run"].waitForExistence(timeout: 5), "Pause is immediate")
+        captureLab("physical-cylinder-re100")
+        app.checkBoxes["lab.physical.calculation"].click()
+        waitForText("lab.physical.calculationText", containing: "St = fD/U")
+        app.checkBoxes["lab.physical.legacy"].click()
+        waitForText("lab.physical.legacyText", containing: "not viscosity")
+        app.radioButtons["Re 20"].click()
+        waitForText("lab.physical.units", containing: "Re = UD/ν = 20")
+        waitForText("lab.physical.readout", containing: "0 steps")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "t = 0.", timeout: 10)
+        app.buttons["lab.physical.restart"].click()
+        waitForText("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        show.click()
+        XCTAssertFalse(app.buttons["lab.physical.run"].exists, "Closing hides the experiment")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, freePlayStep, "Free Play did not advance")
+    }
+
     func testComparisonAdvancesAAndBTogether() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("3")

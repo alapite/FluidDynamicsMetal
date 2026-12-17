@@ -182,6 +182,9 @@ struct SimulationState {
     private(set) var projection = ProjectionLab()
     /// Release 5: matched A/B runs. Run B is a separate simulation owned by the Renderer.
     private(set) var comparison = ComparisonLab()
+    /// Release 6: physical experiments, a separate solver owned by the Renderer. Free Play only; while open, the
+    /// Free Play solver is paused and untouched.
+    private(set) var physical = PhysicalLab()
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
     private(set) var stepCount = 0
@@ -452,6 +455,7 @@ struct SimulationState {
         lab.resetForModeChange()
         shape = ShapeLab(); loop = LoopLab(); paths = PathLab(); paths.resetSeed(for: mode.experiment); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
+        physical = PhysicalLab()
         if let lesson = mode.experiment {
             adjustment = lesson.defaultAdjustment; tuning = .lesson
             field = lesson.defaultField; displayOptions = lesson.defaultDisplayOptions; userPaused = true
@@ -462,6 +466,40 @@ struct SimulationState {
         }
         beginReset()
     }
+    // Physical experiments
+    var offersPhysical: Bool { mode == .freePlay }
+    var showsPhysical: Bool { offersPhysical && physical.shows }
+    /// Opening pauses Free Play (pending steps are dropped) and turns off the tools that act on it; closing leaves
+    /// Free Play paused at the same step.
+    mutating func setPhysicalShown(_ value: Bool) {
+        guard offersPhysical || !value else { return }
+        if value {
+            userPaused = true; pendingSteps = 0
+            lab.setInspecting(false); shape.selectingCell = false; paths.placingSeed = false
+            physical.shows = true; physical.restart()
+        } else {
+            let experiment = physical.experiment
+            physical = PhysicalLab(); physical.choose(experiment)
+        }
+    }
+    mutating func failPhysical(_ reason: String) { physical = PhysicalLab(); physical.failure = reason }
+    mutating func choosePhysicalExperiment(_ value: PhysicalExperiment) { guard showsPhysical else { return }; physical.choose(value) }
+    mutating func choosePhysicalViscosity(_ index: Int) { guard showsPhysical else { return }; physical.chooseViscosity(index) }
+    mutating func choosePhysicalResolution(_ index: Int) { guard showsPhysical else { return }; physical.chooseResolution(index) }
+    mutating func setPhysicalRunning(_ value: Bool) { guard showsPhysical, !physical.finished || !value else { return }; physical.running = value }
+    mutating func restartPhysical() { guard showsPhysical else { return }; physical.restart() }
+    mutating func predictPhysical(_ index: Int) {
+        guard showsPhysical, physical.experiment.predictions.indices.contains(index) else { return }
+        physical.prediction = index
+    }
+    mutating func setPhysicalWhy(_ value: Bool) { physical.showsWhy = value }
+    mutating func setPhysicalCalculation(_ value: Bool) { physical.showsCalculation = value }
+    mutating func setPhysicalLegacy(_ value: Bool) { physical.showsLegacy = value }
+    @discardableResult mutating func acceptPhysical(_ sample: PhysicalSample, generation: UInt64) -> Bool {
+        guard showsPhysical else { return false }
+        return physical.accept(sample, generation: generation)
+    }
+
     @discardableResult mutating func setExperimentAdjustment(_ value: ExperimentAdjustment) -> Bool {
         guard let lesson = mode.experiment, lesson.choices.contains(value) else { return false }
         adjustment = value; beginReset(); return true

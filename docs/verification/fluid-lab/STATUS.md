@@ -57,3 +57,15 @@ Row below: input `043f0d2` (branch `fluid-lab-g1`) plus uncommitted pressure wor
 |---|---|---|---|---|---|
 | PRESSURE-INV | investigation done; 32-bit pressure and corrected comparison wording applied; matrix passed except recorded flakes and BASE-FAIL | coordinator | `043f0d2` + `a0fabe5dd968` | [INVESTIGATION-PRESSURE.md](INVESTIGATION-PRESSURE.md), [logs/p32-matrix-status.txt](logs/p32-matrix-status.txt), [logs/p32-attempt1/](logs/p32-attempt1/) | Commit needs user authorization. |
 | FLAKE-MAC-RESIZE | recurring: matrix plus isolated reruns | unassigned | `043f0d2` + `a0fabe5dd968`, and `043f0d2` itself | [logs/p32-mac-test.log](logs/p32-mac-test.log), `logs/p32-mac-resize-rerun-*.log`, `logs/p32-mac-resize-baseline-043f0d2-*.log` | `testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries` fails about half the time in isolation: 3 of 6 on this code, 2 of 4 on committed `043f0d2`, always with the frame unchanged at 993×770. `testMouseDragProducesVisibleDyeAndPausedResizePreservesIt` failed in the matrix and passed 2 of 2 reruns. Not caused by the pressure change. Separate test-robustness task. |
+
+Rows below: input `16d28c2` plus the F1–G6 work, committed together with these rows on `fluid-lab-g1`.
+
+| ID | state | owner | input revision + dirty-file digest | evidence | next action |
+|---|---|---|---|---|---|
+| F1 | done | coordinator | `16d28c2` + this commit | [F1.md](F1.md), [logs/lab-physical-reference.log](logs/lab-physical-reference.log), [contract](../../physical-2d-contract.md) | none |
+| F2 | done | coordinator | `16d28c2` + this commit | [F2.md](F2.md), [logs/lab-physical-periodic.log](logs/lab-physical-periodic.log) | none |
+| F3 | done | coordinator | `16d28c2` + this commit | [F3.md](F3.md), [logs/lab-physical-walls.log](logs/lab-physical-walls.log) | none |
+| F4 | done | coordinator | `16d28c2` + this commit | [F4.md](F4.md), [logs/lab-physical-cylinder20.log](logs/lab-physical-cylinder20.log), [logs/lab-physical-cylinder100.log](logs/lab-physical-cylinder100.log) | none |
+| F5 | done on Mac, iPhone and iPad simulators | coordinator | `16d28c2` + this commit | [F5.md](F5.md), [logs/lab-physical-presets.log](logs/lab-physical-presets.log), `captures/F5-*` | none |
+| G6 | **passed** (automated + simulator); hardware, accessibility settings and learner checks NOT TESTED | coordinator | `16d28c2` + this commit | [G6.md](G6.md), [logs/g6-matrix-status.txt](logs/g6-matrix-status.txt) | Next gate per plan: G7 (needs G6, H3). |
+| FLAKE-MAC-RESIZE | recurring in the G6 matrix (2 tests) and 1 of 2 isolated reruns | unassigned | `16d28c2` + this commit | [logs/g6-mac-test.log](logs/g6-mac-test.log), `logs/g6-mac-resize-rerun-*.log` | Separate test-robustness task. |

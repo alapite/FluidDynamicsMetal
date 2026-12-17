@@ -15,16 +15,17 @@ SOURCES = [ROOT / "Sources/Shared" / name for name in [
     "MetalDevice.swift", "RenderShader.swift", "Slab.swift", "SimulationState.swift", "SimulationTypes.swift",
     "ExperimentRecipes.swift", "FluidSimulation.swift", "FieldVisualization.swift", "ParticleSystem.swift",
     "Renderer.swift", "LabInspection.swift", "ProbeSampler.swift", "LabTools.swift", "LabReadback.swift",
-    "MaterialGrid.swift", "FlowLines.swift", "CirculationMeasurement.swift", "LabToolsEngine.swift", "ProjectionTrace.swift", "ProjectionLab.swift", "ComparisonSession.swift", "FlowDiagnostics.swift", "ComparisonLab.swift", "LabPanel.swift",
+    "MaterialGrid.swift", "FlowLines.swift", "CirculationMeasurement.swift", "LabToolsEngine.swift", "ProjectionTrace.swift", "ProjectionLab.swift", "ComparisonSession.swift", "PhysicalLabSession.swift", "FlowDiagnostics.swift", "ComparisonLab.swift", "LabPanel.swift",
     "SimulationTypes3D.swift", "VolumeField3D.swift", "FluidSimulation3D.swift", "PressureProjection3D.swift",
     "TracerSystem3D.swift", "ExperimentRecipes3D.swift", "FieldVisualization3D.swift",
-    "InspectionState3D.swift", "Camera3D.swift"]]
+    "InspectionState3D.swift", "Camera3D.swift", "PhysicalFluid2D.swift", "PhysicalBoundaries.swift", "CylinderExperiment.swift", "PhysicalLab.swift"]]
 EVIDENCE = ROOT / ".build/fluid-lab-evidence"
 
 
 class LabHarnessTestCase(unittest.TestCase):
     HARNESS = None   # file name in Tests/Integration
     TOPIC = None
+    EXTRA = ()       # further Tests/Integration files compiled with the harness
 
     @classmethod
     def setUpClass(cls):
@@ -43,7 +44,8 @@ class LabHarnessTestCase(unittest.TestCase):
         here = Path(__file__).parent
         result = subprocess.run(
             ["xcrun", "swiftc", "-swift-version", "6", "-parse-as-library", "-O", *map(str, SOURCES),
-             str(here / "LabHarnessSupport.swift"), str(here / cls.HARNESS), "-o", str(cls.executable)],
+             str(here / "LabHarnessSupport.swift"), *[str(here / name) for name in cls.EXTRA], str(here / cls.HARNESS),
+             "-o", str(cls.executable)],
             capture_output=True, text=True, timeout=400)
         if result.returncode != 0:
             raise AssertionError(result.stdout + result.stderr)

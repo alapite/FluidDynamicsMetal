@@ -16,6 +16,8 @@ struct LabPlotSeries: Equatable, Sendable {
     let name: String
     let values: [Double?]
     var dashed = false
+    /// A plot whose series include a linear one uses a linear vertical axis (signed values, profiles).
+    var linear = false
 }
 
 enum LabPanelItem: Equatable, Sendable {
@@ -71,11 +73,17 @@ struct LabPanelModel: Equatable, Sendable {
     init(state: SimulationState) {
         var sections: [LabPanelSection] = []
         let lessonActive = !state.resetting && !state.inactive
+        if state.showsPhysical {
+            // The physical experiment replaces the canvas; Free Play's tools wait until it closes.
+            self.sections = [Self.physical(state)]
+            return
+        }
         if state.offersGrid { sections.append(Self.grid(state, enabled: lessonActive)) }
         if state.offersPaths { sections.append(Self.paths(state, enabled: lessonActive)) }
         if state.offersLoop { sections.append(Self.loop(state, enabled: lessonActive)) }
         if state.offersProjection { sections.append(Self.projection(state, enabled: lessonActive)) }
         if state.offersComparison { sections.append(Self.comparison(state, enabled: lessonActive)) }
+        if state.offersPhysical { sections.append(Self.physical(state)) }
         if state.offersStyles {
             sections.append(LabPanelSection(id: "lab.style", items: [
                 .heading(id: "lab.style.heading", text: "Field style"),
@@ -252,6 +260,79 @@ extension LabPanelModel {
 }
 
 extension LabPanelModel {
+    fileprivate static func physical(_ state: SimulationState) -> LabPanelSection {
+        let lab = state.physical
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.physical.heading", text: PhysicalCopy.heading),
+            .text(id: "lab.physical.intro", text: PhysicalCopy.intro, prominent: false),
+            .toggle(id: "lab.physical.show", title: PhysicalCopy.open, on: lab.shows, enabled: !state.inactive)
+        ]
+        if let failure = lab.failure { items.append(.text(id: "lab.physical.failure", text: failure, prominent: false)) }
+        guard lab.shows else {
+            items.append(.toggle(id: "lab.physical.legacy", title: PhysicalCopy.legacyHeading, on: lab.showsLegacy, enabled: true))
+            if lab.showsLegacy { items.append(.text(id: "lab.physical.legacyText", text: PhysicalCopy.legacy, prominent: false)) }
+            return LabPanelSection(id: "lab.physical", items: items)
+        }
+        let experiment = lab.experiment
+        items += [
+            .choice(id: "lab.physical.experiment", label: "Experiment", titles: PhysicalExperiment.allCases.map(\.title),
+                    selected: experiment.rawValue, compact: true),
+            .text(id: "lab.physical.question", text: experiment.question, prominent: true),
+            .choice(id: "lab.physical.viscosity", label: experiment == .cylinder ? "Reynolds number" : "Viscosity",
+                    titles: experiment.viscosities.map(experiment.viscosityTitle), selected: lab.viscosityIndex, compact: true),
+            .choice(id: "lab.physical.resolution", label: "Resolution", titles: experiment.resolutions.map(experiment.resolutionTitle),
+                    selected: lab.resolutionIndex, compact: true),
+            .text(id: "lab.physical.units", text: PhysicalCopy.units(lab), prominent: false),
+            .text(id: "lab.physical.scale", text: PhysicalLabSession.scaleDescription(experiment), prominent: false),
+            .text(id: "lab.physical.prompt", text: "Predict first, then run:", prominent: true),
+            .choice(id: "lab.physical.predict", label: "Prediction", titles: experiment.predictions, selected: lab.prediction, compact: false)
+        ]
+        let canAdvance = !lab.finished
+        items.append(.buttons(id: "lab.physical.controls", [
+            lab.running ? LabPanelButton(id: "lab.physical.pause", title: "Pause", accessibilityLabel: "Pause the experiment")
+                        : LabPanelButton(id: "lab.physical.run", title: "Run", accessibilityLabel: "Run the experiment", enabled: canAdvance),
+            LabPanelButton(id: "lab.physical.step", title: "Step", accessibilityLabel: "Advance one time step", enabled: !lab.running && canAdvance),
+            LabPanelButton(id: "lab.physical.restart", title: "Restart", accessibilityLabel: "Restart the experiment from t = 0")
+        ]))
+        items.append(.text(id: "lab.physical.readout", text: PhysicalCopy.readout(lab), prominent: false))
+        let feedback = PhysicalCopy.feedback(lab)
+        if !feedback.isEmpty { items.append(.text(id: "lab.physical.feedback", text: feedback, prominent: false)) }
+        let plot = Self.physicalPlot(lab)
+        items.append(.plot(id: "lab.physical.plot", title: PhysicalCopy.plotTitle(experiment), xLabels: plot.xLabels, series: plot.series, summary: plot.summary))
+        items.append(.toggle(id: "lab.physical.why", title: "Why?", on: lab.showsWhy, enabled: true))
+        if lab.showsWhy { items.append(.text(id: "lab.physical.whyText", text: PhysicalCopy.why(experiment), prominent: false)) }
+        items.append(.toggle(id: "lab.physical.calculation", title: "Show calculation", on: lab.showsCalculation, enabled: true))
+        if lab.showsCalculation { items.append(.text(id: "lab.physical.calculationText", text: PhysicalCopy.calculation(lab), prominent: false)) }
+        items.append(.toggle(id: "lab.physical.legacy", title: PhysicalCopy.legacyHeading, on: lab.showsLegacy, enabled: true))
+        if lab.showsLegacy { items.append(.text(id: "lab.physical.legacyText", text: PhysicalCopy.legacy, prominent: false)) }
+        return LabPanelSection(id: "lab.physical", items: items)
+    }
+
+    /// Measured against exact: the swirl's energy ratio (log axis), the channel's profile and the cylinder's wake signal.
+    /// Time histories are sampled at evenly spaced times, so the horizontal axis is uniform in t.
+    static func physicalPlot(_ lab: PhysicalLab) -> (xLabels: [String], series: [LabPlotSeries], summary: String) {
+        let trace = lab.trace
+        let span = "t = \(String(format: "%.2f", trace.last?.time ?? 0)) T"
+        switch lab.experiment {
+        case .taylorGreen:
+            let measured = trace.map { $0.energyRatio as Double? }
+            let exact = trace.map { exp(-4 * lab.nu * $0.time) as Double? }
+            let summary = trace.last.map { "At t = \(String(format: "%.3f", $0.time)) T, measured E/E₀ = \(String(format: "%.4f", $0.energyRatio)), exact \(String(format: "%.4f", exp(-4 * lab.nu * $0.time)))." } ?? "No samples yet."
+            return (["t = 0", span], [LabPlotSeries(name: "measured E/E₀", values: measured), LabPlotSeries(name: "exact e^(−4νt)", values: exact, dashed: true)], summary)
+        case .channel:
+            let profile = lab.latest?.profile ?? []
+            let n = profile.count, t = lab.latest?.time ?? 0
+            let exact: [Double?] = (0..<n).map { j in PhysicalPresets.channelFromRest(y: (Double(j) + 0.5) / Double(n), t: t, nu: lab.nu) }
+            let summary = n == 0 ? "No samples yet." : "At t = \(String(format: "%.3f", t)) T the centre speed is \(String(format: "%.4f", profile[n / 2])) L/T; the exact solution gives \(String(format: "%.4f", exact[n / 2] ?? 0)) L/T."
+            return (["bottom wall", "top wall"], [LabPlotSeries(name: "measured u(y)", values: profile.map { $0 }, linear: true),
+                                                  LabPlotSeries(name: "exact u(y, t)", values: exact, dashed: true, linear: true)], summary)
+        case .cylinder:
+            let values = trace.map { $0.probeV as Double? }
+            let summary = trace.last.map { "Wake v at (0.5, 0.2) L at \(trace.count) evenly spaced times to t = \(String(format: "%.2f", $0.time)) T; latest \(String(format: "%+.4f", $0.probeV)) L/T, range \(String(format: "%+.3f", trace.map(\.probeV).min() ?? 0)) to \(String(format: "%+.3f", trace.map(\.probeV).max() ?? 0)) L/T." } ?? "No samples yet."
+            return (["t = 0", span], [LabPlotSeries(name: "wake v", values: values, linear: true)], summary)
+        }
+    }
+
     fileprivate static func comparison(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
         let comparison = state.comparison
         var items: [LabPanelItem] = [
@@ -342,6 +423,10 @@ extension Renderer {
             case "lab.compare.show": setComparisonShown(on)
             case "lab.compare.why": setComparisonWhy(on)
             case "lab.compare.calculation": setComparisonCalculation(on)
+            case "lab.physical.show": setPhysicalShown(on)
+            case "lab.physical.why": setPhysicalWhy(on)
+            case "lab.physical.calculation": setPhysicalCalculation(on)
+            case "lab.physical.legacy": setPhysicalLegacy(on)
             default: break
             }
         case .choose(let id, let index):
@@ -363,6 +448,10 @@ extension Renderer {
                 let views: [ComparisonView] = state.comparison.wide ? ComparisonView.allCases : [.a, .b, .difference]
                 if views.indices.contains(index) { setComparisonView(views[index]) }
             case "lab.compare.predict": if let value = ComparisonPrediction(rawValue: index) { predictComparison(value) }
+            case "lab.physical.experiment": if let value = PhysicalExperiment(rawValue: index) { choosePhysicalExperiment(value) }
+            case "lab.physical.viscosity": choosePhysicalViscosity(index)
+            case "lab.physical.resolution": choosePhysicalResolution(index)
+            case "lab.physical.predict": predictPhysical(index)
             default: break
             }
         case .press(let id):
@@ -391,22 +480,47 @@ extension Renderer {
             case "lab.compare.cursor.forward": moveComparisonCursor(by: 1)
             case "lab.compare.cursor.forward50": moveComparisonCursor(by: 50)
             case "lab.compare.cursor.latest": showLatestComparisonSample()
+            case "lab.physical.run": setPhysicalRunning(true)
+            case "lab.physical.pause": setPhysicalRunning(false)
+            case "lab.physical.step": stepPhysical()
+            case "lab.physical.restart": restartPhysical()
             default: break
             }
         }
     }
 }
 
-/// Geometry and drawing for `.plot` items, shared by both platforms. Points are evenly spaced by index; the vertical
-/// axis is log10 over whole decades that cover every finite positive value (zero or negative values sit on the floor).
+/// Geometry and drawing for `.plot` items, shared by both platforms. Points are evenly spaced by index. The vertical
+/// axis is log10 over whole decades that cover every finite positive value (zero or negative values sit on the floor),
+/// or, when any series is `linear`, linear over the finite values and zero, with gridlines at quarters.
 struct LabPlotLayout: Equatable {
     let lowerDecade: Int
     let upperDecade: Int
+    /// Linear range (nil for a logarithmic plot).
+    let linearRange: ClosedRange<Double>?
     /// Per series, points in [0, 1]² with y up; nil for a missing value.
     let lines: [[SIMD2<Double>?]]
 
     init(series: [LabPlotSeries]) {
-        let positive = series.flatMap { $0.values.compactMap { $0 } }.filter { $0.isFinite && $0 > 0 }
+        let finite = series.flatMap { $0.values.compactMap { $0 } }.filter(\.isFinite)
+        if series.contains(where: \.linear) {
+            var low = min(0, finite.min() ?? 0), high = max(0, finite.max() ?? 1)
+            if high - low < 1e-12 { high = low + 1 }
+            let margin = 0.05 * (high - low)
+            if low < 0 { low -= margin }
+            high += margin
+            linearRange = low...high; lowerDecade = 0; upperDecade = 4
+            lines = series.map { line in
+                let count = max(1, line.values.count - 1)
+                return line.values.enumerated().map { index, value in
+                    guard let value, value.isFinite else { return nil }
+                    return SIMD2(Double(index) / Double(count), (value - low) / (high - low))
+                }
+            }
+            return
+        }
+        linearRange = nil
+        let positive = finite.filter { $0 > 0 }
         let low = Int((log10(positive.min() ?? 1e-6)).rounded(.down)), high = max(low + 1, Int((log10(positive.max() ?? 1)).rounded(.up)))
         lowerDecade = low; upperDecade = high
         lines = series.map { line in
@@ -418,7 +532,10 @@ struct LabPlotLayout: Equatable {
             }
         }
     }
-    var range: String { "10^\(lowerDecade) to 10^\(upperDecade)" }
+    var range: String {
+        if let linearRange { return "\(PhysicalFormat.number(linearRange.lowerBound)) to \(PhysicalFormat.number(linearRange.upperBound)), linear" }
+        return "10^\(lowerDecade) to 10^\(upperDecade)"
+    }
 
     /// Draws axes, one gridline per decade, and each series (solid or dashed) with point markers.
     func draw(in context: CGContext, rect: CGRect, series: [LabPlotSeries], colors: [CGColor], axis: CGColor, flipped: Bool) {
@@ -434,6 +551,13 @@ struct LabPlotLayout: Equatable {
             context.move(to: point(SIMD2(0, y))); context.addLine(to: point(SIMD2(1, y)))
         }
         context.strokePath()
+        if let linearRange, linearRange.lowerBound < 0 {
+            // The zero line of a signed plot, drawn heavier.
+            let zero = -linearRange.lowerBound / (linearRange.upperBound - linearRange.lowerBound)
+            context.setLineWidth(1.2)
+            context.move(to: point(SIMD2(0, zero))); context.addLine(to: point(SIMD2(1, zero)))
+            context.strokePath()
+        }
         for (index, line) in lines.enumerated() {
             let color = colors[index % max(1, colors.count)]
             context.setStrokeColor(color); context.setFillColor(color); context.setLineWidth(2)
@@ -445,7 +569,8 @@ struct LabPlotLayout: Equatable {
             }
             context.strokePath()
             context.setLineDash(phase: 0, lengths: [])
-            for value in line.compactMap({ $0 }) {
+            // Long series (time histories) are drawn as lines only.
+            for value in line.compactMap({ $0 }) where line.count <= 40 {
                 let c = point(value)
                 context.fillEllipse(in: CGRect(x: c.x - 3, y: c.y - 3, width: 6, height: 6))
             }

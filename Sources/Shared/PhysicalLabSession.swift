@@ -1,0 +1,122 @@
+import Metal
+import QuartzCore
+
+// Fluid Lab F5: one running physical experiment on the GPU, its canvas and its read-back samples. The Renderer keeps at
+// most one of its command buffers in flight, so CPU writes (reset) and reads (samples) only happen while it is idle.
+
+@MainActor
+final class PhysicalLabSession {
+    let experiment: PhysicalExperiment
+    let setup: PhysicalSetup
+    let endTime: Double
+    let solver: PhysicalFluid2D
+    private let texture: MTLTexture
+    private let display: MTLComputePipelineState
+    private let canvas: MTLRenderPipelineState
+    private let metal: MetalDevice
+    /// GPU seconds spent on this run, measured from completed command buffers.
+    private(set) var gpuSeconds = 0.0
+    /// Next trace time index and the first step record not yet scanned.
+    private var nextTraceIndex = 0, nextRecord = 0
+
+    init?(metal: MetalDevice = .sharedInstance, lab: PhysicalLab) {
+        self.metal = metal
+        experiment = lab.experiment; setup = lab.setup; endTime = lab.endTime
+        // Long runs keep every step's record (the cylinder's 12 T on 20 cells per D needs about 18 000).
+        guard let solver = PhysicalFluid2D(metal: metal, setup: setup, historyCapacity: 32768) else { return nil }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: setup.nx, height: setup.ny, mipmapped: false)
+        descriptor.usage = [.shaderRead, .shaderWrite]; descriptor.storageMode = .private
+        guard let texture = metal.device.makeTexture(descriptor: descriptor),
+              let display = try? metal.createComputePipeline(computeFunctionName: "physicalDisplay"),
+              let canvas = try? metal.createRenderPipeline(vertexFunctionName: "physicalCanvasVertex",
+                                                          fragmentFunctionName: "physicalCanvasFragment", pixelFormat: .bgra8Unorm)
+        else { return nil }
+        self.solver = solver; self.texture = texture; self.display = display; self.canvas = canvas
+    }
+
+    /// Width ÷ height of the canvas: the domain's, times the copies drawn along a periodic channel.
+    var aspect: Double { setup.lx / setup.ly * Double(Self.style(for: experiment).w) }
+
+    func encodeReset(command: MTLCommandBuffer) {
+        gpuSeconds = 0; nextTraceIndex = 0; nextRecord = 0
+        solver.encodeReset(command: command, endTime: endTime)
+    }
+    func encodeSteps(command: MTLCommandBuffer, count: Int) { solver.encodeStep(command: command, count: count) }
+    func addGPUTime(_ seconds: Double) { gpuSeconds += max(0, seconds) }
+
+    /// Draws the field into `viewport` of `destination`: vorticity for the swirl and the cylinder, speed for the channel.
+    func encodeCanvas(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport) {
+        if let encoder = command.makeComputeCommandEncoder() {
+            encoder.setComputePipelineState(display)
+            encoder.setBuffer(solver.params, offset: 0, index: 0); encoder.setBuffer(solver.u, offset: 0, index: 1)
+            encoder.setBuffer(solver.v, offset: 0, index: 2); encoder.setBuffer(solver.solid, offset: 0, index: 3)
+            encoder.setTexture(texture, index: 0)
+            encoder.dispatchThreadgroups(MTLSize(width: (setup.nx + 15) / 16, height: (setup.ny + 15) / 16, depth: 1),
+                                         threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+            encoder.endEncoding()
+        }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = destination
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0.05, green: 0.05, blue: 0.06, alpha: 1)
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.setViewport(viewport)
+        encoder.setRenderPipelineState(canvas)
+        var style = Self.style(for: experiment)
+        encoder.setFragmentTexture(texture, index: 0)
+        encoder.setFragmentBytes(&style, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
+        encoder.endEncoding()
+    }
+    /// Fixed display scales: the swirl's initial peak vorticity 2 T⁻¹, the channel's steady centre speed 1 L/T, and
+    /// 40 T⁻¹ (4 U/D) for the cylinder wake.
+    nonisolated static func style(for experiment: PhysicalExperiment) -> SIMD4<Float> {
+        switch experiment {
+        case .taylorGreen: return SIMD4(0, 2, 1, 1)
+        // The channel is periodic along the flow, so 12 copies of its 0.25 × 1 cell show an exact 3 × 1 stretch.
+        case .channel: return SIMD4(1, 1, 1, 12)
+        case .cylinder: return SIMD4(0, 40, 1.5, 1)
+        }
+    }
+    nonisolated static func scaleDescription(_ experiment: PhysicalExperiment) -> String {
+        switch experiment {
+        case .taylorGreen: return "Colour: vorticity ω, blue clockwise to orange anticlockwise, full colour at ±2 T⁻¹."
+        case .channel: return "Colour: speed |u|, dark to yellow, full yellow at 1 L/T (the steady centre speed). The flow runs left to right; the periodic channel is drawn 3 L long."
+        case .cylinder: return "Colour: vorticity ω, blue clockwise to orange anticlockwise, full colour at ±40 T⁻¹; the cylinder is grey. Inflow on the left."
+        }
+    }
+
+    /// Reads the latest record and the fields. Call only when no command buffer of this session is in flight.
+    func sample() -> PhysicalSample {
+        let state = solver.state, record = solver.latest, cg = solver.solver
+        var s = PhysicalSample()
+        s.time = Double(state.time); s.dt = Double(record.dt); s.steps = Int(state.step)
+        s.energy = Double(record.energy); s.initialEnergy = Double(solver.record(step: 0).energy)
+        s.divergenceRMS = Double(record.divergenceRMS)
+        s.iterationsPerSolve = Double(cg.totalIterations) / Double(max(1, cg.solves)); s.unconverged = Int(cg.unconverged)
+        s.inletFlux = Double(record.inletFlux); s.outletFlux = Double(record.outletFlux); s.probeV = Double(record.probeV)
+        if experiment == .channel {
+            let u = solver.u.contents().assumingMemoryBound(to: Float.self)
+            s.profile = (0..<setup.ny).map { Double(u[$0 * (setup.nx + 1)]) }
+        }
+        s.finished = state.finished != 0 || Double(state.time) >= endTime * (1 - 1e-6)
+        s.halt = solver.haltDescription
+        s.wallSeconds = gpuSeconds
+        // Scan every new step record (the history holds 32 768, more than any verified run) for trace times crossed.
+        let initial = max(1e-30, Double(solver.record(step: 0).energy))
+        let interval = endTime / Double(PhysicalLab.historyLimit)
+        let last = Int(state.step)
+        if nextRecord <= last {
+            for k in max(nextRecord, last - solver.historyCapacity + 1)...last {
+                let r = solver.record(step: k)
+                while nextTraceIndex <= PhysicalLab.historyLimit, Double(r.time) >= Double(nextTraceIndex) * interval * (1 - 1e-6) {
+                    s.trace.append(PhysicalTracePoint(time: Double(r.time), energyRatio: Double(r.energy) / initial, probeV: Double(r.probeV), dt: Double(r.dt)))
+                    nextTraceIndex += 1
+                }
+            }
+            nextRecord = last + 1
+        }
+        return s
+    }
+}

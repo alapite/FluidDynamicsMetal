@@ -456,7 +456,8 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         guard renderer != nil else { return }
         let safe = metalView.safeAreaLayoutGuide.layoutFrame
         guard safe.width > 32, safe.height > 32 else { return }
-        let lesson = renderer.state.mode.experiment != nil
+        // A physical experiment has its own canvas, laid out like a lesson's beside or above the controls.
+        let lesson = renderer.state.mode.experiment != nil || renderer.state.showsPhysical
         let landscape = safe.width > safe.height
         let width: CGFloat
         if lesson {

@@ -841,7 +841,8 @@ final class SimulationStateTests: XCTestCase {
         var state = SimulationState()
         XCTAssertFalse(state.offersGrid); XCTAssertFalse(state.offersPaths); XCTAssertFalse(state.offersLoop)
         XCTAssertTrue(state.offersStyles)
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.style"], "Free Play offers no Equation Explorer or comparison")
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.physical", "lab.style"],
+                       "Free Play offers no Equation Explorer or comparison; it offers the physical experiments (F5)")
         state.selectMode(.experiment(.dyeStretching))
         XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.projection", "lab.compare", "lab.style"])
         state.selectMode(.experiment(.interactingVortices))
@@ -971,6 +972,92 @@ final class SimulationStateTests: XCTestCase {
             if case .plot(_, _, _, let series, _) = item { return LabPlotLayout(series: series) }; return nil
         }.first
         XCTAssertEqual(plot?.lowerDecade, -4); XCTAssertEqual(plot?.upperDecade, -2)
+    }
+
+    func testPhysicalExperimentsOfferOnlyVerifiedRegimes() {
+        XCTAssertEqual(PhysicalExperiment.taylorGreen.viscosities, [0.01, 0.1])
+        XCTAssertEqual(PhysicalExperiment.channel.viscosities, [0.1])
+        XCTAssertEqual(PhysicalExperiment.cylinder.viscosities.map { CylinderExperiment.reynolds(viscosity: $0) }.map { $0.rounded() }, [20, 100])
+        XCTAssertEqual(PhysicalExperiment.taylorGreen.resolutions, [32, 64, 128])
+        XCTAssertEqual(PhysicalExperiment.channel.resolutions, [16, 32, 64])
+        XCTAssertEqual(PhysicalExperiment.cylinder.resolutions, [10, 20])
+        // Cylinder presets differ only in ν: geometry, inflow, grid and numerics are identical.
+        let low = PhysicalExperiment.cylinder.setup(nu: PhysicalExperiment.cylinder.viscosities[0], resolution: 10)
+        var high = PhysicalExperiment.cylinder.setup(nu: PhysicalExperiment.cylinder.viscosities[1], resolution: 10)
+        XCTAssertNotEqual(low.nu, high.nu)
+        high.nu = low.nu
+        XCTAssertEqual(low, high)
+        XCTAssertEqual(low.nx, 220); XCTAssertEqual(low.ny, 41)
+        XCTAssertEqual(PhysicalExperiment.cylinder.setup(nu: 0.001, resolution: 20).nx, 440)
+        XCTAssertEqual(PhysicalExperiment.cylinder.endTime(nu: 0.005), 6)
+        XCTAssertEqual(PhysicalExperiment.cylinder.endTime(nu: 0.001), 12)
+    }
+
+    func testPhysicalExperimentOpensOnlyInFreePlayAndPausesIt() {
+        var state = SimulationState()
+        XCTAssertTrue(state.offersPhysical)
+        XCTAssertTrue(state.shouldAdvance, "Free Play runs at launch")
+        state.setPhysicalShown(true)
+        XCTAssertTrue(state.showsPhysical)
+        XCTAssertFalse(state.shouldAdvance, "Opening pauses Free Play")
+        XCTAssertEqual(state.pendingSteps, 0)
+        let model = LabPanelModel(state: state)
+        XCTAssertEqual(model.sections.map(\.id), ["lab.physical"], "Free Play tools wait while the experiment is open")
+        XCTAssertTrue(model.sections[0].items.contains { $0.id == "lab.physical.readout" })
+        state.setPhysicalShown(false)
+        XCTAssertFalse(state.showsPhysical)
+        XCTAssertEqual(state.stepCount, 0)
+        state.selectMode(.experiment(.advection))
+        XCTAssertFalse(state.offersPhysical)
+        state.setPhysicalShown(true)
+        XCTAssertFalse(state.showsPhysical, "Lessons do not offer the physical experiments")
+        XCTAssertFalse(LabPanelModel(state: state).sections.contains { $0.id == "lab.physical" })
+    }
+
+    func testPhysicalChangesRestartAndStaleSamplesAreIgnored() {
+        var state = SimulationState()
+        state.setPhysicalShown(true)
+        let first = state.physical.generation
+        var sample = PhysicalSample(); sample.time = 0.5; sample.steps = 10
+        XCTAssertTrue(state.acceptPhysical(sample, generation: first))
+        XCTAssertEqual(state.physical.latest?.steps, 10)
+        state.setPhysicalRunning(true)
+        state.choosePhysicalViscosity(0)
+        XCTAssertNotEqual(state.physical.generation, first, "A new ν restarts")
+        XCTAssertNil(state.physical.latest); XCTAssertFalse(state.physical.running)
+        XCTAssertFalse(state.acceptPhysical(sample, generation: first), "A sample of the old run is ignored")
+        let second = state.physical.generation
+        state.choosePhysicalResolution(2)
+        XCTAssertNotEqual(state.physical.generation, second, "A new resolution restarts")
+        state.choosePhysicalExperiment(.cylinder)
+        XCTAssertEqual(state.physical.experiment, .cylinder)
+        XCTAssertEqual(state.physical.cells, 10, "Cylinder starts on its coarse verified grid")
+        XCTAssertEqual(CylinderExperiment.reynolds(viscosity: state.physical.nu).rounded(), 100)
+        sample.finished = true
+        state.setPhysicalRunning(true)
+        XCTAssertTrue(state.acceptPhysical(sample, generation: state.physical.generation))
+        XCTAssertFalse(state.physical.running, "Reaching the verified end time stops the run")
+        state.setPhysicalRunning(true)
+        XCTAssertFalse(state.physical.running, "A finished run cannot run on")
+        state.restartPhysical()
+        XCTAssertNil(state.physical.latest)
+    }
+
+    func testPhysicalCopyStatesUnitsReynoldsAndWhyLegacyIsNotViscosity() {
+        var state = SimulationState()
+        state.setPhysicalShown(true)
+        state.choosePhysicalExperiment(.cylinder)
+        let units = PhysicalCopy.units(state.physical)
+        XCTAssertTrue(units.contains("ν = 0.001 L²/T"), units)
+        XCTAssertTrue(units.contains("Re = UD/ν = 100"), units)
+        XCTAssertTrue(units.contains("220 × 41 cells"), units)
+        XCTAssertTrue(PhysicalCopy.legacy.contains("not viscosity"))
+        XCTAssertTrue(PhysicalCopy.legacy.contains("cannot be converted"))
+        state.setPhysicalCalculation(true)
+        let items = LabPanelModel(state: state).sections[0].items
+        XCTAssertTrue(items.contains { if case .text(let id, let text, _) = $0 { return id == "lab.physical.calculationText" && text.contains("Re = UD/ν = 1 × 0.1 ÷ 0.001 = 100") }; return false })
+        XCTAssertEqual(PhysicalExperiment.cylinder.supportedPrediction, 1)
+        XCTAssertTrue(PhysicalExperiment.cylinder.predictions[1].contains("Re 100"))
     }
 
     @MainActor func testComparisonSetupChangesExactlyOneParameter() throws {

@@ -51,6 +51,21 @@
 		F1A100000000000000000091 /* LabPanel.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000009 /* LabPanel.swift */; };
 		F1A100000000000000000092 /* LabPanel.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000009 /* LabPanel.swift */; };
 		F1A100000000000000000093 /* LabPanel.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A000000000000000000009 /* LabPanel.swift */; };
+		F1A300000000000000000181 /* PhysicalLabSession.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000018 /* PhysicalLabSession.swift */; };
+		F1A300000000000000000182 /* PhysicalLabSession.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000018 /* PhysicalLabSession.swift */; };
+		F1A300000000000000000183 /* PhysicalLabSession.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000018 /* PhysicalLabSession.swift */; };
+		F1A300000000000000000171 /* PhysicalLab.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000017 /* PhysicalLab.swift */; };
+		F1A300000000000000000172 /* PhysicalLab.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000017 /* PhysicalLab.swift */; };
+		F1A300000000000000000173 /* PhysicalLab.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000017 /* PhysicalLab.swift */; };
+		F1A300000000000000000161 /* CylinderExperiment.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000016 /* CylinderExperiment.swift */; };
+		F1A300000000000000000162 /* CylinderExperiment.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000016 /* CylinderExperiment.swift */; };
+		F1A300000000000000000163 /* CylinderExperiment.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000016 /* CylinderExperiment.swift */; };
+		F1A300000000000000000151 /* PhysicalBoundaries.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000015 /* PhysicalBoundaries.swift */; };
+		F1A300000000000000000152 /* PhysicalBoundaries.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000015 /* PhysicalBoundaries.swift */; };
+		F1A300000000000000000153 /* PhysicalBoundaries.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000015 /* PhysicalBoundaries.swift */; };
+		F1A300000000000000000141 /* PhysicalFluid2D.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000014 /* PhysicalFluid2D.swift */; };
+		F1A300000000000000000142 /* PhysicalFluid2D.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000014 /* PhysicalFluid2D.swift */; };
+		F1A300000000000000000143 /* PhysicalFluid2D.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000014 /* PhysicalFluid2D.swift */; };
 		F1A300000000000000000051 /* ComparisonLab.swift in Mac Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000005 /* ComparisonLab.swift */; };
 		F1A300000000000000000052 /* ComparisonLab.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000005 /* ComparisonLab.swift */; };
 		F1A300000000000000000053 /* ComparisonLab.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000005 /* ComparisonLab.swift */; };
@@ -88,6 +103,8 @@
 		D71200000000000000000003 /* VolumeField3D.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000002 /* VolumeField3D.swift */; };
 		D71300000000000000000001 /* Shaders3D.metal in macOS Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000003 /* Shaders3D.metal */; };
 		D71300000000000000000002 /* Shaders3D.metal in iOS Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000003 /* Shaders3D.metal */; };
+		D71300000000000000000F01 /* Physical2D.metal in macOS Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000F01 /* Physical2D.metal */; };
+		D71300000000000000000F02 /* Physical2D.metal in iOS Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000F01 /* Physical2D.metal */; };
 		D71400000000000000000001 /* FluidSimulation3D.swift in macOS Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000004 /* FluidSimulation3D.swift */; };
 		D71400000000000000000002 /* FluidSimulation3D.swift in iOS Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000004 /* FluidSimulation3D.swift */; };
 		D71400000000000000000003 /* FluidSimulation3D.swift in state test Sources */ = {isa = PBXBuildFile; fileRef = D71000000000000000000004 /* FluidSimulation3D.swift */; };
@@ -155,6 +172,11 @@
 		F1A000000000000000000007 /* CirculationMeasurement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CirculationMeasurement.swift; sourceTree = "<group>"; };
 		F1A000000000000000000008 /* LabToolsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabToolsEngine.swift; sourceTree = "<group>"; };
 		F1A000000000000000000009 /* LabPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabPanel.swift; sourceTree = "<group>"; };
+		F1A200000000000000000018 /* PhysicalLabSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicalLabSession.swift; sourceTree = "<group>"; };
+		F1A200000000000000000017 /* PhysicalLab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicalLab.swift; sourceTree = "<group>"; };
+		F1A200000000000000000016 /* CylinderExperiment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CylinderExperiment.swift; sourceTree = "<group>"; };
+		F1A200000000000000000015 /* PhysicalBoundaries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicalBoundaries.swift; sourceTree = "<group>"; };
+		F1A200000000000000000014 /* PhysicalFluid2D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicalFluid2D.swift; sourceTree = "<group>"; };
 		F1A200000000000000000005 /* ComparisonLab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComparisonLab.swift; sourceTree = "<group>"; };
 		F1A200000000000000000004 /* FlowDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowDiagnostics.swift; sourceTree = "<group>"; };
 		F1A200000000000000000003 /* ComparisonSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComparisonSession.swift; sourceTree = "<group>"; };
@@ -169,6 +191,7 @@
 		D71000000000000000000001 /* SimulationTypes3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulationTypes3D.swift; sourceTree = "<group>"; };
 		D71000000000000000000002 /* VolumeField3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeField3D.swift; sourceTree = "<group>"; };
 		D71000000000000000000003 /* Shaders3D.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders3D.metal; sourceTree = "<group>"; };
+		D71000000000000000000F01 /* Physical2D.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Physical2D.metal; sourceTree = "<group>"; };
 		D71000000000000000000004 /* FluidSimulation3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluidSimulation3D.swift; sourceTree = "<group>"; };
 		D71000000000000000000005 /* PressureProjection3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureProjection3D.swift; sourceTree = "<group>"; };
 		D71600000000000000000001 /* FieldVisualization3D.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldVisualization3D.swift; sourceTree = "<group>"; };
@@ -302,6 +325,11 @@
 				F1A000000000000000000007 /* CirculationMeasurement.swift */,
 				F1A000000000000000000008 /* LabToolsEngine.swift */,
 				F1A000000000000000000009 /* LabPanel.swift */,
+				F1A200000000000000000018 /* PhysicalLabSession.swift */,
+				F1A200000000000000000017 /* PhysicalLab.swift */,
+				F1A200000000000000000016 /* CylinderExperiment.swift */,
+				F1A200000000000000000015 /* PhysicalBoundaries.swift */,
+				F1A200000000000000000014 /* PhysicalFluid2D.swift */,
 				F1A200000000000000000005 /* ComparisonLab.swift */,
 				F1A200000000000000000004 /* FlowDiagnostics.swift */,
 				F1A200000000000000000003 /* ComparisonSession.swift */,
@@ -317,6 +345,7 @@
 				D71900000000000000000004 /* TracerSystem3D.swift */,
 				75F3F0811F31AE8D00A3EC4A /* Shaders.metal */,
 				D71000000000000000000003 /* Shaders3D.metal */,
+				D71000000000000000000F01 /* Physical2D.metal */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -509,7 +538,7 @@
 /* Begin PBXSourcesBuildPhase section */
 		B4000000000000000000000D /* Mac UI Test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B40000000000000000000001 /* Mac HUDUITests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
 		B4000000000000000000000E /* iOS UI Test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B40000000000000000000002 /* iOS HUDUITests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
-		A3000000000000000000000B /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D80100000000000000000003 /* InspectionState3D.swift in state test Sources */, D80200000000000000000003 /* Camera3D.swift in state test Sources */, E100000000000000000000004 /* SimulationTypes.swift in Sources */, E100000000000000000001004 /* ExperimentRecipes.swift in Sources */, E100000000000000000002004 /* FluidSimulation.swift in Sources */, E100000000000000000003004 /* FieldVisualization.swift in Sources */, E100000000000000000004004 /* ParticleSystem.swift in Sources */, F1A100000000000000000013 /* LabInspection.swift in state test Sources */, F1A100000000000000000023 /* ProbeSampler.swift in state test Sources */, F1A100000000000000000033 /* LabTools.swift in state test Sources */, F1A100000000000000000043 /* LabReadback.swift in state test Sources */, F1A100000000000000000053 /* MaterialGrid.swift in state test Sources */, F1A100000000000000000063 /* FlowLines.swift in state test Sources */, F1A100000000000000000073 /* CirculationMeasurement.swift in state test Sources */, F1A100000000000000000083 /* LabToolsEngine.swift in state test Sources */, F1A100000000000000000093 /* LabPanel.swift in state test Sources */, F1A300000000000000000053 /* ComparisonLab.swift in state test Sources */, F1A300000000000000000043 /* FlowDiagnostics.swift in state test Sources */, F1A300000000000000000033 /* ComparisonSession.swift in state test Sources */, F1A300000000000000000023 /* ProjectionLab.swift in state test Sources */, F1A300000000000000000013 /* ProjectionTrace.swift in state test Sources */, D71100000000000000000003 /* SimulationTypes3D.swift in state test Sources */, D71200000000000000000003 /* VolumeField3D.swift in state test Sources */, D71400000000000000000003 /* FluidSimulation3D.swift in state test Sources */, D71500000000000000000003 /* PressureProjection3D.swift in state test Sources */, D71700000000000000000003 /* FieldVisualization3D.swift in state test Sources */, D71800000000000000000003 /* ExperimentRecipes3D.swift in state test Sources */, D71900000000000000000003 /* TracerSystem3D.swift in state test Sources */, A30000000000000000000003 /* SimulationState.swift in Test Sources */, A30000000000000000000012 /* Renderer.swift in Test Sources */, A30000000000000000000013 /* MetalDevice.swift in Test Sources */, A30000000000000000000014 /* RenderShader.swift in Test Sources */, A30000000000000000000015 /* Slab.swift in Test Sources */, A30000000000000000000005 /* SimulationStateTests.swift in Sources */, A30000000000000000000010 /* RendererContactTests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		A3000000000000000000000B /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (D80100000000000000000003 /* InspectionState3D.swift in state test Sources */, D80200000000000000000003 /* Camera3D.swift in state test Sources */, E100000000000000000000004 /* SimulationTypes.swift in Sources */, E100000000000000000001004 /* ExperimentRecipes.swift in Sources */, E100000000000000000002004 /* FluidSimulation.swift in Sources */, E100000000000000000003004 /* FieldVisualization.swift in Sources */, E100000000000000000004004 /* ParticleSystem.swift in Sources */, F1A100000000000000000013 /* LabInspection.swift in state test Sources */, F1A100000000000000000023 /* ProbeSampler.swift in state test Sources */, F1A100000000000000000033 /* LabTools.swift in state test Sources */, F1A100000000000000000043 /* LabReadback.swift in state test Sources */, F1A100000000000000000053 /* MaterialGrid.swift in state test Sources */, F1A100000000000000000063 /* FlowLines.swift in state test Sources */, F1A100000000000000000073 /* CirculationMeasurement.swift in state test Sources */, F1A100000000000000000083 /* LabToolsEngine.swift in state test Sources */, F1A100000000000000000093 /* LabPanel.swift in state test Sources */, F1A300000000000000000183 /* PhysicalLabSession.swift in state test Sources */, F1A300000000000000000173 /* PhysicalLab.swift in state test Sources */, F1A300000000000000000163 /* CylinderExperiment.swift in state test Sources */, F1A300000000000000000153 /* PhysicalBoundaries.swift in state test Sources */, F1A300000000000000000143 /* PhysicalFluid2D.swift in state test Sources */, F1A300000000000000000053 /* ComparisonLab.swift in state test Sources */, F1A300000000000000000043 /* FlowDiagnostics.swift in state test Sources */, F1A300000000000000000033 /* ComparisonSession.swift in state test Sources */, F1A300000000000000000023 /* ProjectionLab.swift in state test Sources */, F1A300000000000000000013 /* ProjectionTrace.swift in state test Sources */, D71100000000000000000003 /* SimulationTypes3D.swift in state test Sources */, D71200000000000000000003 /* VolumeField3D.swift in state test Sources */, D71400000000000000000003 /* FluidSimulation3D.swift in state test Sources */, D71500000000000000000003 /* PressureProjection3D.swift in state test Sources */, D71700000000000000000003 /* FieldVisualization3D.swift in state test Sources */, D71800000000000000000003 /* ExperimentRecipes3D.swift in state test Sources */, D71900000000000000000003 /* TracerSystem3D.swift in state test Sources */, A30000000000000000000003 /* SimulationState.swift in Test Sources */, A30000000000000000000012 /* Renderer.swift in Test Sources */, A30000000000000000000013 /* MetalDevice.swift in Test Sources */, A30000000000000000000014 /* RenderShader.swift in Test Sources */, A30000000000000000000015 /* Slab.swift in Test Sources */, A30000000000000000000005 /* SimulationStateTests.swift in Sources */, A30000000000000000000010 /* RendererContactTests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
 		75D5208E1FE5539E003525F9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -523,6 +552,11 @@
 				E100000000000000000002003 /* FluidSimulation.swift in Sources */,
 				E100000000000000000003003 /* FieldVisualization.swift in Sources */, E100000000000000000004003 /* ParticleSystem.swift in Sources */, F1A100000000000000000011 /* LabInspection.swift in Mac Sources */, F1A100000000000000000021 /* ProbeSampler.swift in Mac Sources */, F1A100000000000000000031 /* LabTools.swift in Mac Sources */, F1A100000000000000000041 /* LabReadback.swift in Mac Sources */, F1A100000000000000000051 /* MaterialGrid.swift in Mac Sources */, F1A100000000000000000061 /* FlowLines.swift in Mac Sources */, F1A100000000000000000071 /* CirculationMeasurement.swift in Mac Sources */, F1A100000000000000000081 /* LabToolsEngine.swift in Mac Sources */, A30000000000000000000002 /* SimulationState.swift in Mac Sources */,
 				F1A100000000000000000091 /* LabPanel.swift in Mac Sources */,
+				F1A300000000000000000181 /* PhysicalLabSession.swift in Mac Sources */,
+				F1A300000000000000000171 /* PhysicalLab.swift in Mac Sources */,
+				F1A300000000000000000161 /* CylinderExperiment.swift in Mac Sources */,
+				F1A300000000000000000151 /* PhysicalBoundaries.swift in Mac Sources */,
+				F1A300000000000000000141 /* PhysicalFluid2D.swift in Mac Sources */,
 				F1A300000000000000000051 /* ComparisonLab.swift in Mac Sources */,
 				F1A300000000000000000041 /* FlowDiagnostics.swift in Mac Sources */,
 				F1A300000000000000000031 /* ComparisonSession.swift in Mac Sources */,
@@ -538,6 +572,7 @@
 				75D520AA1FE553EA003525F9 /* MetalDevice.swift in Sources */,
 				75D520AD1FE553EA003525F9 /* Shaders.metal in Sources */,
 				D71300000000000000000001 /* Shaders3D.metal in macOS Sources */,
+				D71300000000000000000F01 /* Physical2D.metal in macOS Sources */,
 				75D520A91FE553EA003525F9 /* RenderShader.swift in Sources */,
 				75D520A81FE553EA003525F9 /* ComputeShader.swift in Sources */,
 				75D520AF1FE55733003525F9 /* RenderViewController.swift in Sources */,
@@ -562,6 +597,11 @@
 				E100000000000000000002002 /* FluidSimulation.swift in Sources */,
 				E100000000000000000003002 /* FieldVisualization.swift in Sources */, E100000000000000000004002 /* ParticleSystem.swift in Sources */, F1A100000000000000000012 /* LabInspection.swift in iOS Sources */, F1A100000000000000000022 /* ProbeSampler.swift in iOS Sources */, F1A100000000000000000032 /* LabTools.swift in iOS Sources */, F1A100000000000000000042 /* LabReadback.swift in iOS Sources */, F1A100000000000000000052 /* MaterialGrid.swift in iOS Sources */, F1A100000000000000000062 /* FlowLines.swift in iOS Sources */, F1A100000000000000000072 /* CirculationMeasurement.swift in iOS Sources */, F1A100000000000000000082 /* LabToolsEngine.swift in iOS Sources */, A30000000000000000000001 /* SimulationState.swift in iOS Sources */,
 				F1A100000000000000000092 /* LabPanel.swift in iOS Sources */,
+				F1A300000000000000000182 /* PhysicalLabSession.swift in iOS Sources */,
+				F1A300000000000000000172 /* PhysicalLab.swift in iOS Sources */,
+				F1A300000000000000000162 /* CylinderExperiment.swift in iOS Sources */,
+				F1A300000000000000000152 /* PhysicalBoundaries.swift in iOS Sources */,
+				F1A300000000000000000142 /* PhysicalFluid2D.swift in iOS Sources */,
 				F1A300000000000000000052 /* ComparisonLab.swift in iOS Sources */,
 				F1A300000000000000000042 /* FlowDiagnostics.swift in iOS Sources */,
 				F1A300000000000000000032 /* ComparisonSession.swift in iOS Sources */,
@@ -571,6 +611,7 @@
 				753C095B1F43995300D67F17 /* MetalDevice.swift in Sources */,
 				75F3F0821F31AE8D00A3EC4A /* Shaders.metal in Sources */,
 				D71300000000000000000002 /* Shaders3D.metal in iOS Sources */,
+				D71300000000000000000F02 /* Physical2D.metal in iOS Sources */,
 				7594D4381F434ECE00E4AE27 /* RenderShader.swift in Sources */,
 				D71100000000000000000002 /* SimulationTypes3D.swift in iOS Sources */,
 				D71200000000000000000002 /* VolumeField3D.swift in iOS Sources */,

@@ -1,0 +1,111 @@
+# Physical 2D solver contract (Fluid Lab F1–F5)
+
+This contract defines a **separate** dimensionless solver, `PhysicalFluid2D`. It does not change the legacy 256² lesson solver (`FluidSimulation`), whose step counts, swirl enhancement and motion damping are numerical choices with no physical units. Every quantity below has explicit units: lengths in L, times in T, velocities in L/T, kinematic viscosity ν in L²/T and density 1.
+
+## Equations
+
+Incompressible Navier–Stokes with constant density 1:
+
+∂**u**/∂t + ∇·(**u**⊗**u**) = −∇p + ν∇²**u** + **g**, with ∇·**u** = 0.
+
+Here **g** = (g, 0) is an optional uniform driving acceleration, used only by the channel.
+
+## Grid (staggered, MAC)
+
+- **Grid and spacing.** The domain [0, Lx] × [0, Ly] has Nx × Ny cells, with Δx = Lx/Nx and Δy = Ly/Ny. x points right and y points up. These are mathematical axes; the display flips y once, at presentation.
+- **Where values live:**
+  - u(i, j) at (iΔx, (j+½)Δy), on x-faces;
+  - v(i, j) at ((i+½)Δx, jΔy), on y-faces;
+  - p(i, j) at cell centres.
+- **Storage.** Float32 buffers indexed row by row:
+  - u has stride Nx+1 and Ny rows;
+  - v has stride Nx and Ny+1 rows;
+  - cells have stride Nx.
+- **Periodic axes.** On a periodic axis the last face column or row is unused and indices wrap.
+- **Divergence**, per cell:
+  (Du)(i, j) = (u(i+1, j) − u(i, j))/Δx + (v(i, j+1) − v(i, j))/Δy.
+- **Gradient**, per face:
+  (Gp)ᵤ(i, j) = (p(i, j) − p(i−1, j))/Δx, and the same for v.
+- **Matched operators.** D·G is the compact 5-point Laplacian, so after an exact projection D**u** = 0 to rounding. This is the property the legacy collocated solver lacks (INVESTIGATION-PRESSURE.md).
+
+## Spatial discretization
+
+- **Advection.** Conservative second-order centred fluxes (Harlow–Welch). For u at face (i, j):
+  ∂(uu)/∂x ≈ (ū_E² − ū_W²)/Δx and ∂(vu)/∂y ≈ (v̄_N ū_N − v̄_S ū_S)/Δy.
+  - ū_E and ū_W are averages of the neighbouring u faces at the adjacent cell centres.
+  - ū_N, ū_S, v̄_N and v̄_S are two-point averages at the cell corners (iΔx, (j+1)Δy) and (iΔx, jΔy).
+  - v is symmetric.
+- **Diffusion.** The centred 5-point Laplacian of each velocity component.
+
+## Time integration
+
+- **Projected explicit Runge–Kutta.** P is the projection. N is the tendency −∇·(**u**⊗**u**) + ν∇²**u** + **g**, with boundary values imposed.
+  - **RK2** (Heun, the default):
+    **u**¹ = P(**u**ⁿ + ΔtN(**u**ⁿ)), then **u**ⁿ⁺¹ = P(½**u**ⁿ + ½(**u**¹ + ΔtN(**u**¹))).
+  - **RK3** (SSP, Shu–Osher): the same projected stages with weights (1), (¾, ¼) and (⅓, ⅔). It is used where RK2's weak instability for centred advection matters; each experiment records which integrator it uses.
+- **Step size.** Every step chooses
+  Δt = min(C/max(|u|/Δx + |v|/Δy), D/(ν(1/Δx² + 1/Δy²)), t_end − t),
+  with C = D = 0.4. The rate is the maximum over all faces of the current state. The last step is shortened to land exactly on t_end.
+- **Stability limits recorded in F1** (`logs/lab-physical-reference.log`):
+  - **Diffusion.** The grid-scale eigenvalue of ν∇²ₕ is −4ν(1/Δx² + 1/Δy²). Heun is stable for νΔt(1/Δx² + 1/Δy²) ≤ 0.5, and SSP-RK3 for ≤ 0.628. A seeded grid-scale mode grows exactly beyond these limits and decays below them. The contract uses 0.4.
+  - **Advection.** Centred differencing has imaginary eigenvalues up to i·(|u|/Δx + |v|/Δy). Heun amplifies a purely imaginary eigenvalue z = iy by √(1 + y⁴/4) per step: at most 1.0032 at C = 0.4. Viscosity must damp that growth. SSP-RK3 is stable for y ≤ √3.
+  - **Run-time check.** If the rate is non-finite, or Δt falls below 10⁻⁷ of its initial value, the solver halts and reports why; it does not continue with a corrupt state.
+  - **End of run.** When t reaches t_end the GPU sets a `finished` flag; every later kernel returns without writing, and a step with Δt = 0 is not recorded. Run and Step are refused after that; Restart resets.
+
+## Pressure projection
+
+- **Equation.** Each projection solves (D G φ) = D**ũ** on fluid cells for φ = Δt·p, then sets **u** = **ũ** − Gφ on every face that the projection may change.
+- **Reference solve (F1).** Exact, by a separable discrete Fourier transform. The gauge is mean φ = 0.
+- **GPU solve (F2–F5).** Jacobi-preconditioned conjugate gradients on K = −D G, in Float32, as **one dispatch per solve**: a single 1024-thread threadgroup iterates with device-memory barriers until it stops, so there are no CPU round trips and no encoded iteration budget.
+  - **Operator table.** At reset `physicalBuildOperator` stores, per cell, four neighbour coefficients and indices, the outlet Dirichlet term and the inverse diagonal (48 bytes). The operator is applied in difference form Σ c(x_c − x_nb) + e·x_c, which keeps Float32 rounding proportional to the residual, not to |x|.
+  - **Warm start.** φ = Δt·p is kept in four slots: one for the reset projection and one per Runge–Kutta stage (stages need different scales). Each slot is rescaled by Δt/Δt_previous before reuse, so a shortened final step does not start from a mis-scaled guess.
+  - **Stop:** when the recursive residual, which equals the post-projection divergence, has RMS over fluid cells ≤ τ, or after a maximum iteration count. τ = 10⁻⁶ T⁻¹ for the swirl and channel, cap 200. For the cylinder τ = 10⁻⁴ T⁻¹ (10⁻⁵ in D/U units), cap 4000 (5000 for the cold reset projection): the Float32 divergence floor there is about ε·U/Δx ≈ 1.8·10⁻⁵ T⁻¹, so a tighter τ only spends iterations on rounding noise.
+  - **Bookkeeping:** iterations, peak iterations and solves that hit the cap ("unconverged") are counted and reported. Every verified run has 0 unconverged solves.
+  - **Singular systems.** Periodic and closed systems are singular. The right-hand side has its fluid mean removed, and the iterate's mean is removed, which is the compatible gauge.
+
+## Boundary conditions
+
+| Boundary | u | v | p (φ) |
+|---|---|---|---|
+| Periodic | wrap | wrap | wrap |
+| No-slip wall at y = 0 or Ly | ghost u = −u (zero at the wall) | v = 0 on the wall face | Neumann (no wall-face term) |
+| Inlet x = 0 (channel) | u = 6U y(H−y)/H² at face centres, fixed | ghost v = −v (zero at the inlet) | Neumann |
+| Pressure outlet x = Lx | face updated by momentum with ghost u = u (zero gradient), then corrected | ghost v = v | Dirichlet: φ = 0 on the outlet face (ghost φ = −φ) |
+| Solid mask (cylinder) | blocked faces u = 0 | blocked faces v = 0 | Neumann across blocked faces; solid cells excluded |
+
+- **Solid mask.** A cell is solid when its centre lies inside the body. A face is blocked when either adjacent cell is solid, so there is no flux through the body (no penetration). Tangential no-slip is enforced by the zero blocked faces, which makes the body a first-order staircase.
+- **Pressure operator.** The Laplacian couples a fluid cell only through open faces; the outlet face uses its Dirichlet ghost.
+
+## Diagnostics (per step, on the GPU)
+
+- t and Δt.
+- Kinetic energy ½Σ(u² + v²)ΔxΔy over all faces.
+- The rate max(|u|/Δx + |v|/Δy) and the advective and diffusion numbers.
+- RMS and maximum divergence over fluid cells after projection.
+- CG iterations used and the number of unconverged solves.
+- Inlet and outlet volume flux Σu Δy, and a point probe of v.
+
+## Benchmarks and pass criteria
+
+| Order | Case | Pass |
+|---|---|---|
+| F1 | Periodic Taylor–Green on [0, 2π]²: u = sin x cos y, v = −cos x sin y, both times e^(−2νt). ν = 0.01 and 0.1, t = 1, grids 32², 64² and 128², Double precision. | Zero mean; divergence at rounding level; energy ratio E(1)/E(0) against e^(−4νt); convergence norms. Result: second-order convergence, energy ratio within 0.13% on 32². |
+| F2 | The same Taylor–Green on the GPU in Float32. | Finite; L2 error falls under refinement for both ν; finest relative error < 2%; post-projection RMS divergence < 10⁻⁴ T⁻¹. |
+| F3 | Channel periodic in x, no-slip walls, H = 1, ν = 0.1, g = 0.8. Start from rest, and separately from the analytic profile u = g y(H−y)/(2ν). | At t = 8 on 64 cells across, relative profile L2 error < 2%; normal wall flux < 10⁻⁵ of the peak 1.0; error falls under refinement; mass balance reported. |
+| F4 | Channel 2.2 × 0.41, cylinder centre (0.2, 0.2), D = 0.1, parabolic inlet with mean U = 1, ν = UD/Re, Re = 20 and 100, 10 and 20 cells per diameter, a fixed small asymmetric initial perturbation. | No penetration; time-averaged inlet/outlet flux mismatch < 1% after the transient; steady wake at Re = 20; alternating wake for ≥ 5 cycles at Re = 100; dominant frequency within 15% across resolutions. |
+
+The F4 geometry follows the Schäfer–Turek 2D benchmark (1996). With mean speed 1 and ν = 0.1/Re it is dynamically similar to their 2D-1 (Re = 20) and 2D-2 (Re = 100) cases, whose reference Strouhal number for 2D-2 is about 0.30. Any comparison with that number is reported for context only: the staircase body here is first order.
+
+## Results (verified, December 2026)
+
+Logs are in `docs/verification/fluid-lab/logs/lab-physical-*.log`.
+
+- **F1** Double reference: second order; Heun diffusion limit 0.5, SSP-RK3 0.628.
+- **F2** GPU Taylor–Green, relative L2 error: ν = 0.01: 6.42e-5, 1.61e-5, 4.02e-6; ν = 0.1: 6.50e-4, 1.61e-4, 4.06e-5 on 32², 64², 128² (order 2.00). RMS divergence ≈ 10⁻⁶ T⁻¹.
+- **F3** Channel at t = 8, relative profile L2 error from rest: 5.0e-3, 1.0e-3, 1.7e-4 on 16, 32, 64 cells; wall normal flux exactly 0.
+- **F4** Cylinder: Re 20 steady (probe spread < 2·10⁻⁶), recirculation length 0.80 D on both grids; Re 100 St = 0.308 (10 per D) and 0.308 (20 per D), 11 cycles, a 0.2% change between grids; flux mismatch < 1.5·10⁻⁴; 0 unconverged solves.
+- **F5** Every offered preset reaches its end time through the UI session in ≤ 32-step frames, and its plotted trace reproduces the benchmark (swirl energy within 0.5% of e^(−4νt), channel centre within 1%, Re 20 steady, Re 100 St 0.310).
+
+## Claims allowed
+
+Only quantities verified by these benchmarks are presented as physical. The lab may say that a viscosity ν produces a measured decay, profile or shedding frequency **in this solver and regime**. It may not claim accuracy outside the tested resolutions, Reynolds numbers or geometries, turbulence, or equivalence to the legacy lesson solver's step counts and damping.

@@ -148,6 +148,16 @@ final class Renderer: NSObject, MTKViewDelegate {
     private(set) var projectionTrace: ProjectionTrace?
     /// Fluid Lab E1: run B and the comparison resources, only while comparing.
     private(set) var comparison: ComparisonSession?
+    /// Fluid Lab F5: the open physical experiment. At most one of its command buffers is in flight, so resets (CPU
+    /// writes) and samples (CPU reads) only touch idle buffers.
+    private(set) var physicalSession: PhysicalLabSession?
+    private var physicalInFlight = false
+    private var physicalNeedsReset = true
+    private var physicalStepRequested = false
+    private var physicalGeneration: UInt64 = 0
+    /// Physical steps per frame, adapted to keep about 4–12 ms of GPU time per frame; never more than 32.
+    private(set) var physicalSubsteps = 1
+    private var physicalLastNotice = 0.0
     private var labNeedsSample = false
     private enum LoopDrag { case move(SIMD2<Float>), resize }
     private var loopDrag: LoopDrag?
@@ -320,7 +330,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     func becomeActive() { state.becomeActive(); updateScheduling(); redrawIfPaused(); stateDidChange?() }
-    private func updateScheduling() { metalView?.isPaused = !state.shouldAdvance }
+    private func updateScheduling() { metalView?.isPaused = !(state.shouldAdvance || state.showsPhysical) }
 
     private func requestInspectionRedraw() {
         guard !state.shouldAdvance, !state.inactive, !state.resetting else { return }
@@ -669,6 +679,114 @@ final class Renderer: NSObject, MTKViewDelegate {
                                          contourExtent: contourExtent) { [self] in
             encodeLabOverlays(command: command, destination: destination, viewport: viewport, pointSize: pointSize)
         }
+    }
+
+    // MARK: Fluid Lab physical experiments (F5)
+
+    /// Opening pauses Free Play; the session is created on the next frame. Closing releases it once idle.
+    func setPhysicalShown(_ value: Bool) {
+        if value {
+            guard state.offersPhysical, !state.showsPhysical else { return }
+            cancelStepDrain(); clearInput()
+            state.setPhysicalShown(true)
+            physicalNeedsReset = true; physicalStepRequested = false
+        } else {
+            guard state.showsPhysical else { return }
+            state.setPhysicalShown(false)
+            if !physicalInFlight { physicalSession = nil }
+            redrawIfPaused()
+        }
+        updateScheduling(); stateDidChange?()
+    }
+    func choosePhysicalExperiment(_ value: PhysicalExperiment) { state.choosePhysicalExperiment(value); stateDidChange?() }
+    func choosePhysicalViscosity(_ index: Int) { state.choosePhysicalViscosity(index); stateDidChange?() }
+    func choosePhysicalResolution(_ index: Int) { state.choosePhysicalResolution(index); stateDidChange?() }
+    func setPhysicalRunning(_ value: Bool) { state.setPhysicalRunning(value); stateDidChange?() }
+    func stepPhysical() {
+        guard state.showsPhysical, !state.physical.running, !state.physical.finished else { return }
+        physicalStepRequested = true
+    }
+    func restartPhysical() { state.restartPhysical(); stateDidChange?() }
+    func predictPhysical(_ index: Int) { state.predictPhysical(index); stateDidChange?() }
+    func setPhysicalWhy(_ value: Bool) { state.setPhysicalWhy(value); stateDidChange?() }
+    func setPhysicalCalculation(_ value: Bool) { state.setPhysicalCalculation(value); stateDidChange?() }
+    func setPhysicalLegacy(_ value: Bool) { state.setPhysicalLegacy(value); stateDidChange?() }
+
+    /// One frame of the physical experiment: rebuild or reset when its settings changed, else advance up to
+    /// `physicalSubsteps` steps while running (one for Step), then draw the canvas. Free Play is not touched.
+    private func drawPhysical(in view: MTKView) {
+        clearInput()
+        guard !physicalInFlight else { return }
+        let lab = state.physical
+        if let session = physicalSession, session.experiment != lab.experiment || session.setup != lab.setup || session.endTime != lab.endTime {
+            physicalSession = nil
+        }
+        if physicalSession == nil {
+            guard let session = PhysicalLabSession(metal: metal, lab: lab) else {
+                state.failPhysical(PhysicalCopy.allocationFailure); updateScheduling(); stateDidChange?(); return
+            }
+            physicalSession = session; physicalNeedsReset = true; physicalSubsteps = 1
+        }
+        if physicalGeneration != lab.generation { physicalNeedsReset = true }
+        guard let session = physicalSession, let drawable = view.currentDrawable else { return }
+        let command = metal.newCommandBuffer()
+        command.label = "Physical experiment"
+        let generation = lab.generation
+        var advanced = true
+        if physicalNeedsReset {
+            session.encodeReset(command: command)
+            physicalNeedsReset = false; physicalGeneration = generation
+        } else if lab.running, !lab.finished {
+            session.encodeSteps(command: command, count: physicalSubsteps)
+        } else if physicalStepRequested, !lab.finished {
+            session.encodeSteps(command: command, count: 1)
+        } else {
+            advanced = false
+        }
+        physicalStepRequested = false
+        session.encodeCanvas(command: command, destination: drawable.texture, viewport: physicalViewport(in: view, aspect: session.aspect))
+        command.present(drawable)
+        physicalInFlight = true
+        let substeps = physicalSubsteps, running = lab.running
+        command.addCompletedHandler { [weak self] buffer in
+            let gpu = buffer.gpuEndTime - buffer.gpuStartTime
+            RunLoop.main.perform(inModes: [.common]) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.physicalInFlight = false
+                    guard self.state.showsPhysical, self.physicalSession === session else {
+                        if !self.state.showsPhysical { self.physicalSession = nil }
+                        return
+                    }
+                    guard advanced else { return }
+                    session.addGPUTime(gpu)
+                    if running, substeps == self.physicalSubsteps {
+                        if gpu < 0.004 { self.physicalSubsteps = min(32, substeps * 2) } else if gpu > 0.012 { self.physicalSubsteps = max(1, substeps / 2) }
+                    }
+                    let sample = session.sample()
+                    guard self.state.acceptPhysical(sample, generation: generation) else { return }
+                    // Readouts refresh at about 10 Hz while running; immediately for a step, a reset or the end.
+                    let now = CACurrentMediaTime()
+                    if !running || sample.finished || sample.halt != nil || now - self.physicalLastNotice > 0.1 {
+                        self.physicalLastNotice = now
+                        self.stateDidChange?()
+                    }
+                }
+            }
+        }
+        command.commit()
+    }
+
+    /// The largest rectangle of the domain's aspect ratio inside the canvas area.
+    private func physicalViewport(in view: MTKView, aspect: Double) -> MTLViewport {
+        let scaleX = view.drawableSize.width / max(1, view.bounds.width)
+        let scaleY = view.drawableSize.height / max(1, view.bounds.height)
+        let available = (lessonAvailableRect ?? view.bounds).insetBy(dx: 8, dy: 8)
+        var width = available.width, height = width / aspect
+        if height > available.height { height = available.height; width = height * aspect }
+        let rect = CGRect(x: available.midX - width / 2, y: available.midY - height / 2, width: max(1, width), height: max(1, height))
+        return MTLViewport(originX: rect.minX * scaleX, originY: rect.minY * scaleY,
+                           width: rect.width * scaleX, height: rect.height * scaleY, znear: 0, zfar: 1)
     }
 
     // MARK: Fluid Lab matched comparison
@@ -1189,6 +1307,10 @@ final class Renderer: NSObject, MTKViewDelegate {
               state.mode.is3D
                 ? simulation3D != nil && visualization3D != nil && tracers3D != nil
                 : simulation != nil else { return }
+        if state.showsPhysical {
+            drawPhysical(in: view)
+            return
+        }
         if interactive3D {
             let limit = presentationOnly ? 1 : Self.maximumRunning3DFramesInFlight
             guard interactive3DFramesInFlight < limit else {

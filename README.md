@@ -133,6 +133,27 @@ The grid moves exactly like the passive markers. In an ideal incompressible flui
 
 The two routes agree because of Green's theorem. The near-cancellation is a property of this symmetric pair and loop, not of every flow. Units are solver units: velocity in cells/step and lengths in cells. Turning on any of these tools never changes the simulation: velocity, dye, pressure, curl, particles, seed trail and grid are bitwise identical with all tools on or off at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
 
+### Physical experiments: how does viscosity change a flow?
+
+The lessons above use solver units (cells, steps), and their swirl enhancement and motion damping are numerical choices: they **cannot be converted** to a viscosity. To experiment with a real viscosity, turn on **Open physical experiments** in Free Play. Free Play pauses and stays untouched. A separate solver then runs in units: lengths in L, times in T, ν in L²/T. Each experiment offers only settings that the benchmarks verified (`docs/physical-2d-contract.md`, `docs/verification/fluid-lab/F1.md`–`F5.md`). Changing an experiment, ν or the grid restarts at t = 0. Run and Step stop at the verified end time, and **Restart** starts again.
+
+**Decaying swirl** (Taylor–Green; defaults ν = 0.1, 64²):
+1. Predict, then **Run**.
+2. At t = 1 T the readout shows E/E₀ = 0.6705 against exp(−4νt) = 0.6703.
+3. Choose ν = 0.01 and run again: 0.9608. Ten times the viscosity removes energy much faster.
+
+**Channel flow** (ν = 0.1, g = 0.8, 32 across):
+1. Run to t = 8 T.
+2. The centre speed levels off at 0.9996 L/T against the steady gH²/(8ν) = 1. The plot overlays the measured and exact profiles.
+
+**Flow past a cylinder** (Re = UD/ν; defaults Re 100, 10 per D):
+1. Run. The wake starts to swing from side to side. The wake-v plot oscillates at about 3.1 cycles per T: St ≈ 0.31, close to the published 0.30 for this channel.
+2. Choose **Re 20** (only ν changes) and run to t = 6 T. The wake stays steady.
+
+20 per D is the finer benchmark grid. It is about ten times slower: roughly 4 minutes of GPU time to t = 12 T on an M3 Pro.
+
+**Why?**, **Show calculation** and **Why the other modes have no viscosity** explain each result. Claims are limited to these regimes and grids: the cylinder is a staircase of cells, and nothing here is turbulence.
+
 ### Mac 3D dye-advection preview
 
 On Mac, the Experiments selector and Simulation menu group the established modes under **2D** and the current preview under **3D**. Choose **3D Dye Advection** from either; it opens seeded, paused at **Step 0**. Use **Run**, **Pause/Resume**, **Step**, and **Restart experiment** to inspect the flow. The 3D lesson is not assigned a direct ⌘1–4 shortcut; those shortcuts retain their established 2D meanings. The 3D lesson stops at 1200 steps; the 2D lessons still stop at 600. The 3D dye colours use a square-root brightness scale so faint dye stays visible; the dye data themselves are unchanged.

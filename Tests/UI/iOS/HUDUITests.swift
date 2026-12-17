@@ -333,6 +333,38 @@ final class HUDUITests: XCTestCase {
         XCTAssertFalse(app.buttons["lab.projection.capture.arm"].exists, "Closing hides the explorer")
     }
 
+    func testPhysicalExperimentJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        tap(app.switches["lab.physical.show"])
+        let freePlayStep = app.staticTexts["stepCount"].label
+        waitForLabel("lab.physical.units", containing: "ν = 0.1 L²/T")
+        waitForLabel("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        tap(app.buttons["lab.physical.predict.0"])
+        tap(app.buttons["lab.physical.run"])
+        waitForLabel("lab.physical.readout", containing: "Finished at the verified end time", timeout: 90)
+        waitForLabel("lab.physical.feedback", containing: "Consistent with the run")
+        shot("physical-swirl")
+        let experiment = app.segmentedControls["lab.physical.experiment"]
+        reveal(experiment); experiment.buttons["Flow past a cylinder"].tap()
+        waitForLabel("lab.physical.units", containing: "Re = UD/ν = 100")
+        tap(app.buttons["lab.physical.run"])
+        waitForLabel("lab.physical.readout", containing: "t = 2.", timeout: 90)
+        tap(app.buttons["lab.physical.pause"])
+        XCTAssertTrue(app.buttons["lab.physical.run"].waitForExistence(timeout: 5), "Pause is immediate")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            let canvas = app.images["lessonCanvas"], controls = app.otherElements["simulationControls"]
+            XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+            XCTAssertFalse(canvas.frame.intersects(controls.frame), "The experiment canvas must not intersect controls")
+            shot("physical-cylinder-\(orientation.rawValue)")
+        }
+        tap(app.buttons["lab.physical.restart"])
+        waitForLabel("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        tap(app.switches["lab.physical.show"])
+        XCTAssertFalse(app.buttons["lab.physical.run"].exists, "Closing hides the experiment")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, freePlayStep, "Free Play did not advance")
+    }
+
     func testComparisonJourney() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         chooseLesson("Two interacting vortices")
