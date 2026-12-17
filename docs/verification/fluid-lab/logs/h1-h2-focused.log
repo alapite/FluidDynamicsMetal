@@ -1,0 +1,10 @@
+test_h1_h2_gpu_timing (Tests.Integration.test_lab_volume.LabVolumeTests.test_h1_h2_gpu_timing) ... ok
+test_h1_h2_production_presentation (Tests.Integration.test_lab_volume.LabVolumeTests.test_h1_h2_production_presentation) ... ok
+test_h1_volume_reference (Tests.Integration.test_lab_volume.LabVolumeTests.test_h1_volume_reference) ... ok
+test_h2_streamtubes (Tests.Integration.test_lab_volume.LabVolumeTests.test_h2_streamtubes) ... ok
+test_review_captures (Tests.Integration.test_lab_volume.LabVolumeTests.test_review_captures) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 38.530s
+
+OK

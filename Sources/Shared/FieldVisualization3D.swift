@@ -121,6 +121,10 @@ final class FieldVisualization3D {
     private let device: MTLDevice
     private let resources: SpatialResourceAllocator
     private var depthAttachment: MTLTexture?
+    /// Volume and streamtube layers (docs/3d-volume-contract.md). They are created
+    /// with the sheet pipelines but outside `SpatialResourceAllocator`.
+    let volume: VolumeRenderer3D
+    let streamtubes: Streamtubes3D
 
     convenience init(metal: MetalDevice) throws {
         try self.init(metal: metal, resources: .production)
@@ -172,6 +176,8 @@ final class FieldVisualization3D {
             throw FieldVisualization3DError.spatialDepthStateUnavailable
         }
         spatialGuideDepthState = guideDepthState
+        volume = try VolumeRenderer3D(metal: metal)
+        streamtubes = try Streamtubes3D(metal: metal)
         Self.assertSpatialUniformLayout()
     }
 
@@ -275,7 +281,8 @@ final class FieldVisualization3D {
         viewport: MTLViewport,
         inspection: InspectionState3D,
         pointScale: Float,
-        increaseContrast: Bool
+        increaseContrast: Bool,
+        volumeSettings: VolumeSettings3D = .production
     ) throws {
         guard destination.pixelFormat == Self.destinationPixelFormat else {
             throw FieldVisualization3DError.invalidDestinationFormat(destination.pixelFormat)
@@ -320,6 +327,11 @@ final class FieldVisualization3D {
             throw FieldVisualization3DError.invalidViewport
         }
         let depth = try depthAttachment(width: destination.width, height: destination.height)
+        let showsVolume = inspection.display != .slice
+        if inspection.showStreamtubes {
+            try streamtubes.encodeTrace(command: command, u: simulation.u.ping, v: simulation.v.ping, w: simulation.w.ping,
+                                        plane: inspection.plane, depth: Float(inspection.depth))
+        }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = destination
         pass.colorAttachments[0].loadAction = .clear
@@ -368,7 +380,9 @@ final class FieldVisualization3D {
             )
         )
         encoder.setFragmentBytes(&palette, length: MemoryLayout<PaletteUniforms>.stride, index: 0)
-        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        if inspection.display != .volume {
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
 
         if inspection.showTracers, let tracers {
             encoder.setRenderPipelineState(spatialTracerPipeline)
@@ -396,21 +410,52 @@ final class FieldVisualization3D {
             )
         }
 
-        // Orientation guides intentionally overlay the sheet and markers;
-        // their depth state never writes to the sheet/tracer attachment.
-        encoder.setRenderPipelineState(spatialGuidePipeline)
-        encoder.setDepthStencilState(spatialGuideDepthState)
-        var guideUniforms = uniforms
-        encoder.setVertexBytes(
-            &guideUniforms,
-            length: MemoryLayout<SpatialInspectionUniforms>.stride,
-            index: 0
-        )
+        if inspection.showStreamtubes {
+            encoder.setDepthStencilState(spatialDepthState)
+            streamtubes.encodeDraw(encoder: encoder, worldToClip: frame.worldToClip, eye: frame.eye)
+        }
+
+        // Orientation guides intentionally overlay the sheet, markers, tubes and
+        // volume; their depth state never writes to the sheet/tracer attachment.
         let guideChannel = increaseContrast ? Float(166) / 255 : Float(102) / 255
         var guideColor = SIMD4<Float>(guideChannel, guideChannel, guideChannel, 1)
-        encoder.setFragmentBytes(&guideColor, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
-        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 12 * 6)
+        var guideUniforms = uniforms
+        if !showsVolume {
+            encoder.setRenderPipelineState(spatialGuidePipeline)
+            encoder.setDepthStencilState(spatialGuideDepthState)
+            encoder.setVertexBytes(&guideUniforms, length: MemoryLayout<SpatialInspectionUniforms>.stride, index: 0)
+            encoder.setFragmentBytes(&guideColor, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 12 * 6)
+        }
         encoder.endEncoding()
+
+        if showsVolume {
+            // Second pass: the opaque pass's depth limits every ray, so the sheet
+            // (Combined), tracers and tubes occlude the dye behind them.
+            let volumePass = MTLRenderPassDescriptor()
+            volumePass.colorAttachments[0].texture = destination
+            volumePass.colorAttachments[0].loadAction = .load
+            volumePass.colorAttachments[0].storeAction = .store
+            guard let volumeEncoder = command.makeRenderCommandEncoder(descriptor: volumePass) else {
+                throw FieldVisualization3DError.renderEncoderUnavailable
+            }
+            volumeEncoder.label = "3D volume and guides"
+            volumeEncoder.setViewport(viewport)
+            volumeEncoder.setScissorRect(MTLScissorRect(
+                x: Int(floor(viewport.originX)),
+                y: Int(floor(viewport.originY)),
+                width: max(1, Int(ceil(right)) - Int(floor(viewport.originX))),
+                height: max(1, Int(ceil(bottom)) - Int(floor(viewport.originY)))
+            ))
+            try volume.encode(encoder: volumeEncoder, dye: simulation.dye.ping, sceneDepth: depth,
+                              worldToClip: frame.worldToClip, viewport: viewport, plane: inspection.plane,
+                              depth: Float(inspection.depth), clip: inspection.clip, settings: volumeSettings)
+            volumeEncoder.setRenderPipelineState(volume.overlayGuidePipeline)
+            volumeEncoder.setVertexBytes(&guideUniforms, length: MemoryLayout<SpatialInspectionUniforms>.stride, index: 0)
+            volumeEncoder.setFragmentBytes(&guideColor, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+            volumeEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 12 * 6)
+            volumeEncoder.endEncoding()
+        }
 
         // Keep the selected generation alive when a resize replaces the cached
         // attachment while this command remains in flight.
@@ -435,7 +480,7 @@ final class FieldVisualization3D {
             mipmapped: false
         )
         descriptor.storageMode = .private
-        descriptor.usage = [.renderTarget]
+        descriptor.usage = [.renderTarget, .shaderRead]
         guard let replacement = resources.makeDepthAttachment(device, descriptor) else {
             throw FieldVisualization3DError.depthAttachmentAllocationFailed(width: width, height: height)
         }

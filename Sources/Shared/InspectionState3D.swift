@@ -11,6 +11,33 @@ enum InspectionPlane3D: Int, CaseIterable {
         case .yz: [depth, t, s]
         }
     }
+
+    /// World axis normal to the sheet: XY → z (2), XZ → y (1), YZ → x (0).
+    var normalAxis: Int {
+        switch self {
+        case .xy: 2
+        case .xz: 1
+        case .yz: 0
+        }
+    }
+}
+
+/// What the 3D view draws (docs/3d-volume-contract.md). Slice is the default;
+/// Volume accumulates dye opacity along each ray; Combined draws the opaque
+/// sheet and accumulates only the dye in front of it.
+enum InspectionDisplay3D: Int, CaseIterable {
+    case slice = 0, volume = 1, combined = 2
+}
+
+/// Clip plane linked to the selected sheet. It removes volume dye on one side
+/// of the sheet's plane; it never changes the slice, tracers or simulation.
+enum VolumeClip3D: Int, CaseIterable {
+    /// No clipping.
+    case off = 0
+    /// Keep dye whose coordinate along the sheet normal is at least the depth.
+    case keepAbove = 1
+    /// Keep dye whose coordinate along the sheet normal is at most the depth.
+    case keepBelow = 2
 }
 
 struct CameraState3D: Equatable {
@@ -52,6 +79,9 @@ struct InspectionState3D: Equatable {
     private(set) var depth: Double = 0.5
     var showTracers = true
     var camera = CameraState3D()
+    var display: InspectionDisplay3D = .slice
+    var clip: VolumeClip3D = .off
+    var showStreamtubes = false
 
     init() {}
 

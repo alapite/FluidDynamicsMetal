@@ -60,6 +60,8 @@ SWIFT_SOURCES = [
     "Sources/Shared/ExperimentRecipes3D.swift",
     "Sources/Shared/FluidSimulation3D.swift",
     "Sources/Shared/FieldVisualization3D.swift",
+    "Sources/Shared/VolumeRenderer3D.swift",
+    "Sources/Shared/Streamtubes3D.swift",
     "Sources/Shared/InspectionState3D.swift",
     "Sources/Shared/Camera3D.swift",
     "Sources/Shared/PressureProjection3D.swift",

@@ -1,0 +1,9 @@
+| display | streamtubes | median GPU ms | max GPU ms |
+|---|---|---|---|
+| slice | false | 0.11 | 0.40 |
+| slice | true | 2.00 | 4.45 |
+| volume | false | 1.93 | 2.15 |
+| volume | true | 3.76 | 7.09 |
+| combined | false | 1.29 | 1.91 |
+| combined | true | 2.94 | 6.22 |
+PASS: timing

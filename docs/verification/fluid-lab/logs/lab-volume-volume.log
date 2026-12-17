@@ -1,0 +1,68 @@
+device supports32BitFloatFiltering = true
+empty cube: 76800/76800 pixels unchanged (hardware and manual sampling)
+| case | sampling | concentration | κ | Δs | hit pixels | compared | max opacity error | max colour error | missed pixels exact |
+|---|---|---|---|---|---|---|---|---|---|
+| default outside 320×240 | hardware | 1.0 | 0.8 | 1/64 | 22670 | 22340 | 0.0005 | 0.0005 | 53792 |
+| default outside 320×240 | hardware | 1.0 | 0.8 | 1/256 | 22670 | 22340 | 0.0005 | 0.0005 | 53792 |
+| default outside 320×240 | manual | 1.0 | 0.8 | 1/64 | 22670 | 22340 | 0.0005 | 0.0005 | 53792 |
+| default outside 320×240 | hardware | 0.25 | 3.2 | 1/64 | 22670 | 22340 | 0.0005 | 0.0005 | 53792 |
+| default outside 320×240 | hardware | 0.25 | 3.2 | 1/256 | 22670 | 22340 | 0.0005 | 0.0005 | 53792 |
+| default outside 320×240 | manual | 0.25 | 3.2 | 1/64 | 22670 | 22340 | 0.0005 | 0.0005 | 53792 |
+| wide 400×160, zoom 150%, below | hardware | 1.0 | 0.8 | 1/64 | 22067 | 21394 | 0.0005 | 0.0005 | 41610 |
+| wide 400×160, zoom 150%, below | hardware | 1.0 | 0.8 | 1/256 | 22067 | 21394 | 0.0005 | 0.0005 | 41610 |
+| wide 400×160, zoom 150%, below | manual | 1.0 | 0.8 | 1/64 | 22067 | 21394 | 0.0005 | 0.0005 | 41610 |
+| wide 400×160, zoom 150%, below | hardware | 0.25 | 3.2 | 1/64 | 22067 | 21394 | 0.0005 | 0.0005 | 41610 |
+| wide 400×160, zoom 150%, below | hardware | 0.25 | 3.2 | 1/256 | 22067 | 21394 | 0.0005 | 0.0005 | 41610 |
+| wide 400×160, zoom 150%, below | manual | 0.25 | 3.2 | 1/64 | 22067 | 21394 | 0.0005 | 0.0005 | 41610 |
+| tall 160×400, zoom 50%, above | hardware | 1.0 | 0.8 | 1/64 | 2196 | 2008 | 0.0006 | 0.0004 | 61720 |
+| tall 160×400, zoom 50%, above | hardware | 1.0 | 0.8 | 1/256 | 2196 | 2008 | 0.0006 | 0.0005 | 61720 |
+| tall 160×400, zoom 50%, above | manual | 1.0 | 0.8 | 1/64 | 2196 | 2008 | 0.0006 | 0.0004 | 61720 |
+| tall 160×400, zoom 50%, above | hardware | 0.25 | 3.2 | 1/64 | 2196 | 2008 | 0.0006 | 0.0004 | 61720 |
+| tall 160×400, zoom 50%, above | hardware | 0.25 | 3.2 | 1/256 | 2196 | 2008 | 0.0006 | 0.0004 | 61720 |
+| tall 160×400, zoom 50%, above | manual | 0.25 | 3.2 | 1/64 | 2196 | 2008 | 0.0006 | 0.0004 | 61720 |
+| camera inside the cube | hardware | 1.0 | 0.8 | 1/64 | 32000 | 32000 | 0.0002 | 0.0002 | 0 |
+| camera inside the cube | hardware | 1.0 | 0.8 | 1/256 | 32000 | 32000 | 0.0002 | 0.0002 | 0 |
+| camera inside the cube | manual | 1.0 | 0.8 | 1/64 | 32000 | 32000 | 0.0002 | 0.0002 | 0 |
+| camera inside the cube | hardware | 0.25 | 3.2 | 1/64 | 32000 | 32000 | 0.0002 | 0.0002 | 0 |
+| camera inside the cube | hardware | 0.25 | 3.2 | 1/256 | 32000 | 32000 | 0.0002 | 0.0002 | 0 |
+| camera inside the cube | manual | 0.25 | 3.2 | 1/64 | 32000 | 32000 | 0.0002 | 0.0002 | 0 |
+| grazing the top face (odd height) | hardware | 1.0 | 0.8 | 1/64 | 11907 | 11760 | 0.0005 | 0.0005 | 13852 |
+| grazing the top face (odd height) | hardware | 1.0 | 0.8 | 1/256 | 11907 | 11760 | 0.0005 | 0.0005 | 13852 |
+| grazing the top face (odd height) | manual | 1.0 | 0.8 | 1/64 | 11907 | 11760 | 0.0005 | 0.0005 | 13852 |
+| grazing the top face (odd height) | hardware | 0.25 | 3.2 | 1/64 | 11907 | 11760 | 0.0005 | 0.0005 | 13852 |
+| grazing the top face (odd height) | hardware | 0.25 | 3.2 | 1/256 | 11907 | 11760 | 0.0005 | 0.0005 | 13852 |
+| grazing the top face (odd height) | manual | 0.25 | 3.2 | 1/64 | 11907 | 11760 | 0.0005 | 0.0005 | 13852 |
+| opaque plane z = 0.5 (combined occlusion) | hardware | 1.0 | 0.8 | 1/64 | 20240 | 19929 | 0.0003 | 0.0002 | 56245 |
+| opaque plane z = 0.5 (combined occlusion) | hardware | 1.0 | 0.8 | 1/256 | 20240 | 19929 | 0.0003 | 0.0002 | 56245 |
+| opaque plane z = 0.5 (combined occlusion) | manual | 1.0 | 0.8 | 1/64 | 20240 | 19929 | 0.0003 | 0.0002 | 56245 |
+| opaque plane z = 0.5 (combined occlusion) | hardware | 0.25 | 3.2 | 1/64 | 20240 | 19929 | 0.0003 | 0.0002 | 56245 |
+| opaque plane z = 0.5 (combined occlusion) | hardware | 0.25 | 3.2 | 1/256 | 20240 | 19929 | 0.0003 | 0.0002 | 56245 |
+| opaque plane z = 0.5 (combined occlusion) | manual | 0.25 | 3.2 | 1/64 | 20240 | 19929 | 0.0003 | 0.0002 | 56245 |
+| clip XY keep z ≥ 0.3 | hardware | 1.0 | 0.8 | 1/64 | 17454 | 17167 | 0.0003 | 0.0002 | 59057 |
+| clip XY keep z ≥ 0.3 | hardware | 1.0 | 0.8 | 1/256 | 17454 | 17167 | 0.0003 | 0.0002 | 59057 |
+| clip XY keep z ≥ 0.3 | manual | 1.0 | 0.8 | 1/64 | 17454 | 17167 | 0.0003 | 0.0002 | 59057 |
+| clip XY keep z ≥ 0.3 | hardware | 0.25 | 3.2 | 1/64 | 17454 | 17167 | 0.0003 | 0.0002 | 59057 |
+| clip XY keep z ≥ 0.3 | hardware | 0.25 | 3.2 | 1/256 | 17454 | 17167 | 0.0003 | 0.0002 | 59057 |
+| clip XY keep z ≥ 0.3 | manual | 0.25 | 3.2 | 1/64 | 17454 | 17167 | 0.0003 | 0.0002 | 59057 |
+| clip YZ keep x ≤ 0.6 | hardware | 1.0 | 0.8 | 1/64 | 15619 | 15346 | 0.0005 | 0.0005 | 60902 |
+| clip YZ keep x ≤ 0.6 | hardware | 1.0 | 0.8 | 1/256 | 15619 | 15346 | 0.0005 | 0.0005 | 60902 |
+| clip YZ keep x ≤ 0.6 | manual | 1.0 | 0.8 | 1/64 | 15619 | 15346 | 0.0005 | 0.0005 | 60902 |
+| clip YZ keep x ≤ 0.6 | hardware | 0.25 | 3.2 | 1/64 | 15619 | 15346 | 0.0005 | 0.0005 | 60902 |
+| clip YZ keep x ≤ 0.6 | hardware | 0.25 | 3.2 | 1/256 | 15619 | 15346 | 0.0005 | 0.0005 | 60902 |
+| clip YZ keep x ≤ 0.6 | manual | 0.25 | 3.2 | 1/64 | 15619 | 15346 | 0.0005 | 0.0005 | 60902 |
+| clip XZ keep y ≥ 0.45, inside | hardware | 1.0 | 0.8 | 1/64 | 25600 | 25600 | 0.0002 | 0.0002 | 0 |
+| clip XZ keep y ≥ 0.45, inside | hardware | 1.0 | 0.8 | 1/256 | 25600 | 25600 | 0.0002 | 0.0002 | 0 |
+| clip XZ keep y ≥ 0.45, inside | manual | 1.0 | 0.8 | 1/64 | 25600 | 25600 | 0.0002 | 0.0002 | 0 |
+| clip XZ keep y ≥ 0.45, inside | hardware | 0.25 | 3.2 | 1/64 | 25600 | 25600 | 0.0002 | 0.0002 | 0 |
+| clip XZ keep y ≥ 0.45, inside | hardware | 0.25 | 3.2 | 1/256 | 25600 | 25600 | 0.0002 | 0.0002 | 0 |
+| clip XZ keep y ≥ 0.45, inside | manual | 0.25 | 3.2 | 1/64 | 25600 | 25600 | 0.0002 | 0.0002 | 0 |
+camera facing away: 16384/16384 pixels unchanged
+ramp along axis x (hardware): 2406 pixels, max opacity error 0.0005
+ramp along axis x (manual): 2406 pixels, max opacity error 0.0005
+ramp along axis y (hardware): 2406 pixels, max opacity error 0.0005
+ramp along axis y (manual): 2406 pixels, max opacity error 0.0005
+ramp along axis z (hardware): 2406 pixels, max opacity error 0.0005
+ramp along axis z (manual): 2406 pixels, max opacity error 0.0005
+early termination (κ = 200, rays ≥ 0.1 long): 20622 pixels, opacity 0.99658203…0.9980469
+PASS: volume
+2026-12-17 20:51:45.285 lab-volume[62764:115930628] Metal API Validation Enabled

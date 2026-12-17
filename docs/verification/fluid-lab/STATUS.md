@@ -69,3 +69,10 @@ Rows below: input `16d28c2` plus the F1–G6 work, committed together with these
 | F5 | done on Mac, iPhone and iPad simulators | coordinator | `16d28c2` + this commit | [F5.md](F5.md), [logs/lab-physical-presets.log](logs/lab-physical-presets.log), `captures/F5-*` | none |
 | G6 | **passed** (automated + simulator); hardware, accessibility settings and learner checks NOT TESTED | coordinator | `16d28c2` + this commit | [G6.md](G6.md), [logs/g6-matrix-status.txt](logs/g6-matrix-status.txt) | Next gate per plan: G7 (needs G6, H3). |
 | FLAKE-MAC-RESIZE | recurring in the G6 matrix (2 tests) and 1 of 2 isolated reruns | unassigned | `16d28c2` + this commit | [logs/g6-mac-test.log](logs/g6-mac-test.log), `logs/g6-mac-resize-rerun-*.log` | Separate test-robustness task. |
+
+Rows below: input `04a597d` plus uncommitted H1–H2 work, digest `28617b2ab025` (first 12 hex digits of SHA-256 of `git diff HEAD -- Sources Tests`). Not committed.
+
+| ID | state | owner | input revision + dirty-file digest | evidence | next action |
+|---|---|---|---|---|---|
+| H1 | done (automated, Mac) | coordinator | `04a597d` + `28617b2ab025` | [H1.md](H1.md), [logs/lab-volume-volume.log](logs/lab-volume-volume.log), [contract](../../3d-volume-contract.md) | none |
+| H2 | done (automated, Mac) | coordinator | `04a597d` + `28617b2ab025` | [H2.md](H2.md), [logs/lab-volume-tubes.log](logs/lab-volume-tubes.log), [logs/lab-volume-presentation.log](logs/lab-volume-presentation.log), [logs/h2-3d-regression.log](logs/h2-3d-regression.log) | Next ready: H3 (Mac controls and UI tests). Commit needs user authorization. |

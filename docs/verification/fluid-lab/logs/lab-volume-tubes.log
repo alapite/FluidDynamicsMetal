@@ -1,0 +1,10 @@
+zero flow and |u| = 5e−5: 0 segments for all 32 seeds; |u| = 2e−4 traces
+| constant velocity | plane | seeds | segments (min–max) | max distance from line | max spacing error | max boundary error |
+|---|---|---|---|---|---|---|
+| SIMD3<Double>(0.3, 0.1, 0.2) | xy | 32 | 14–120 | 3.22e-06 | 2.42e-08 | 0.00e+00 |
+| SIMD3<Double>(-0.05, 0.4, -0.1) | xz | 32 | 45–67 | 2.13e-06 | 1.76e-08 | 0.00e+00 |
+| SIMD3<Double>(0.0, 0.0, -0.25) | xy | 32 | 64–64 | 0.00e+00 | 0.00e+00 | 0.00e+00 |
+| SIMD3<Double>(0.2, -0.2, 0.2) | yz | 32 | 19–111 | 2.23e-06 | 4.69e-08 | 1.16e-10 |
+affine field: 2218 points match the independent Double midpoint trace, max error 5.72e-07
+PASS: tubes
+2026-12-17 20:51:47.475 lab-volume[62766:115930670] Metal API Validation Enabled
