@@ -1,0 +1,16 @@
+Stretching dye by stirring depth=3 baseline: median 1.549 p95 3.998 ms/buffer | span 1.833, GPU busy 1.832, CPU encode 0.582, CPU blocked 1.248 ms/frame
+Stretching dye by stirring depth=3 overlays: median 1.635 p95 4.205 ms/buffer | span 2.032, GPU busy 2.031, CPU encode 0.540, CPU blocked 1.482 ms/frame
+Stretching dye by stirring depth=3 baseline: median 1.510 p95 4.099 ms/buffer | span 1.843, GPU busy 1.842, CPU encode 0.471, CPU blocked 1.363 ms/frame
+Stretching dye by stirring depth=3 overlays: median 1.619 p95 4.164 ms/buffer | span 2.037, GPU busy 2.036, CPU encode 0.565, CPU blocked 1.467 ms/frame
+Stretching dye by stirring depth=1 baseline: median 1.470 p95 3.800 ms/buffer | span 3.297, GPU busy 1.868, CPU encode 0.864, CPU blocked 2.435 ms/frame
+Stretching dye by stirring depth=1 overlays: median 1.603 p95 4.433 ms/buffer | span 3.942, GPU busy 2.087, CPU encode 1.225, CPU blocked 2.720 ms/frame
+Stretching dye by stirring depth=1 baseline: median 1.258 p95 3.621 ms/buffer | span 2.901, GPU busy 1.631, CPU encode 0.697, CPU blocked 2.206 ms/frame
+Stretching dye by stirring depth=1 overlays: median 1.377 p95 3.680 ms/buffer | span 2.939, GPU busy 1.775, CPU encode 0.642, CPU blocked 2.298 ms/frame
+Two interacting vortices depth=3 baseline: median 1.215 p95 4.205 ms/buffer | span 1.666, GPU busy 1.661, CPU encode 0.798, CPU blocked 0.865 ms/frame
+Two interacting vortices depth=3 overlays: median 1.572 p95 4.346 ms/buffer | span 1.975, GPU busy 1.961, CPU encode 0.761, CPU blocked 1.210 ms/frame
+Two interacting vortices depth=3 baseline: median 1.238 p95 4.066 ms/buffer | span 1.664, GPU busy 1.661, CPU encode 0.739, CPU blocked 0.922 ms/frame
+Two interacting vortices depth=3 overlays: median 1.556 p95 4.608 ms/buffer | span 1.949, GPU busy 1.948, CPU encode 0.884, CPU blocked 1.060 ms/frame
+Two interacting vortices depth=1 baseline: median 1.450 p95 3.505 ms/buffer | span 3.528, GPU busy 1.804, CPU encode 1.105, CPU blocked 2.423 ms/frame
+Two interacting vortices depth=1 overlays: median 1.642 p95 4.086 ms/buffer | span 3.725, GPU busy 2.066, CPU encode 1.044, CPU blocked 2.684 ms/frame
+Two interacting vortices depth=1 baseline: median 1.464 p95 3.590 ms/buffer | span 3.599, GPU busy 1.812, CPU encode 1.129, CPU blocked 2.471 ms/frame
+Two interacting vortices depth=1 overlays: median 1.691 p95 4.230 ms/buffer | span 3.736, GPU busy 2.123, CPU encode 0.957, CPU blocked 2.780 ms/frame

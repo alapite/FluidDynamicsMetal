@@ -1,0 +1,48 @@
+stock
+Stretching dye by stirring · baseline: run p95 GPU ms 4.0880, 4.1644, 4.3291; median 4.1644; ratio 1.000
+Stretching dye by stirring · overlays: run p95 GPU ms 4.4057, 4.3661, 4.0722; median 4.3661; ratio 1.048
+Stretching dye by stirring · overlays + Engraved LIC every step: run p95 GPU ms 5.5124, 5.4838, 5.7186; median 5.5124; ratio 1.324
+allocated before matched runs 20217856 B, after 20217856 B
+Two interacting vortices · baseline: run p95 GPU ms 4.1254, 4.1803, 4.3706; median 4.1803; ratio 1.000
+Two interacting vortices · overlays: run p95 GPU ms 4.1646, 4.3190, 4.1550; median 4.1646; ratio 0.996
+Two interacting vortices · overlays + Engraved LIC every step: run p95 GPU ms 5.5603, 6.0370, 5.6255; median 5.6255; ratio 1.346
+allocated before matched runs 20217856 B, after 20217856 B
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.324; Two interacting vortices · overlays + Engraved LIC every step 1.346
+PASS: timing
+trim
+Stretching dye by stirring · baseline: run p95 GPU ms 4.2522, 4.0243, 4.1099; median 4.1099; ratio 1.000
+Stretching dye by stirring · overlays: run p95 GPU ms 4.5644, 4.2616, 4.1609; median 4.2616; ratio 1.037
+Stretching dye by stirring · overlays + Engraved LIC every step: run p95 GPU ms 5.5752, 5.5502, 5.4850; median 5.5502; ratio 1.350
+allocated before matched runs 20217856 B, after 20217856 B
+Two interacting vortices · baseline: run p95 GPU ms 4.1037, 4.0761, 3.9534; median 4.0761; ratio 1.000
+Two interacting vortices · overlays: run p95 GPU ms 4.1103, 4.1304, 3.9650; median 4.1103; ratio 1.008
+Two interacting vortices · overlays + Engraved LIC every step: run p95 GPU ms 5.4716, 5.4266, 5.3592; median 5.4266; ratio 1.331
+allocated before matched runs 20217856 B, after 20217856 B
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.350; Two interacting vortices · overlays + Engraved LIC every step 1.331
+PASS: timing
+trim
+Stretching dye by stirring · baseline: run p95 GPU ms 4.3460, 4.1292, 4.1486; median 4.1486; ratio 1.000
+Stretching dye by stirring · overlays: run p95 GPU ms 4.4106, 4.3598, 4.3982; median 4.3982; ratio 1.060
+Stretching dye by stirring · overlays + Engraved LIC every step: run p95 GPU ms 5.3714, 5.3884, 5.6897; median 5.3884; ratio 1.299
+allocated before matched runs 20217856 B, after 20217856 B
+Two interacting vortices · baseline: run p95 GPU ms 4.2552, 4.1418, 4.0565; median 4.1418; ratio 1.000
+Two interacting vortices · overlays: run p95 GPU ms 3.9814, 4.4033, 4.0662; median 4.0662; ratio 0.982
+Two interacting vortices · overlays + Engraved LIC every step: run p95 GPU ms 5.4087, 5.3910, 5.4662; median 5.4087; ratio 1.306
+allocated before matched runs 20217856 B, after 20217856 B
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.299; Two interacting vortices · overlays + Engraved LIC every step 1.306
+PASS: timing
+stock
+Stretching dye by stirring · baseline: run p95 GPU ms 4.1546, 4.1854, 4.0556; median 4.1546; ratio 1.000
+Stretching dye by stirring · overlays: run p95 GPU ms 4.3417, 4.2633, 4.1534; median 4.2633; ratio 1.026
+Stretching dye by stirring · overlays + Engraved LIC every step: run p95 GPU ms 5.7532, 5.6935, 5.7845; median 5.7532; ratio 1.385
+allocated before matched runs 20217856 B, after 20217856 B
+Two interacting vortices · baseline: run p95 GPU ms 4.1026, 4.1328, 4.2777; median 4.1328; ratio 1.000
+Two interacting vortices · overlays: run p95 GPU ms 4.2225, 4.4213, 4.2783; median 4.2783; ratio 1.035
+Two interacting vortices · overlays + Engraved LIC every step: run p95 GPU ms 5.8165, 5.7880, 5.7951; median 5.7951; ratio 1.402
+allocated before matched runs 20217856 B, after 20217856 B
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.385; Two interacting vortices · overlays + Engraved LIC every step 1.402
+PASS: timing

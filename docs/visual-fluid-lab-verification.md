@@ -37,6 +37,7 @@ User steps and units: `README.md`, section "Speed and spin inspector".
 - **Non-interference:** bitwise identical with tools on and off at steps 0, 1, 100 and 600 in all three lessons.
 - **Cost:**
   - Overlays: 1.04–1.16× in 4 of 5 runs. The matrix run measured 1.321 in vortices, over the 1.25 budget.
+  - O1 update: the budget is now scored on GPU busy time per frame, a steadier measure than p95. Vortices overlays measure 1.08–1.18× on a quiet host (see `fluid-lab/O1.md`).
   - Engraved LIC: 1.31–1.63×, so it is kept as a paused-only cached layer.
   - No bloom exists.
 - **Matrix:**

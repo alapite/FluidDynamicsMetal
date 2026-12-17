@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "report_id": "fluid-lab-g2-overlay-review-2026-12-16",
+  "title": "What the G2 overlay timing gate measures",
+  "date": "2026-12-16",
+  "project": "FluidDynamicsMetal",
+  "html_report": "G2-overlay-review.html",
+  "evidence_root_relative_to_repo": "docs/verification/fluid-lab",
+  "scope": "G2/G3 overlay performance after S1; material area drift is separate.",
+  "findings": {
+    "historical_failure_reproduced": false,
+    "historical_cause": "unresolved",
+    "contention": "Plausible contributor. The second-process experiment increased duration but did not reproduce the failure. Synchronized utilization and frequency data were unavailable.",
+    "workload_order": "No tested ordering reproduced the failure.",
+    "latency_vs_throughput": "With three command buffers in flight, p95 buffer duration and sustained GPU timeline cost can differ substantially.",
+    "patch": "Lower fragment medians in the earlier trace, no consistent full-gate p95 improvement, and no different frames in tested fixtures.",
+    "product_or_gate_changed": false
+  },
+  "environment": {
+    "revision": "af1c9b5",
+    "gpu": "Apple M3 Pro",
+    "metal_compiler": "32023.928",
+    "swift_optimization": "-O",
+    "metal_debug_layer": false,
+    "build": "Scratch 2D metallibs compiled from the same source with and without the prototype patch. Not full Xcode validation.",
+    "concurrent_build_or_load_generator_launched_by_investigator": false,
+    "thermal_state": null
+  },
+  "definitions": {
+    "stock": "Original shaders at the experiment revision",
+    "trim": "Stock with overlay-shader-prototype.patch",
+    "ratio": "Overlay statistic divided by corresponding baseline statistic; 1.0 means unchanged. Rounded to three decimals.",
+    "p95_ms": "95th percentile of individual command-buffer GPU end minus GPU start, in milliseconds",
+    "span_ms_per_frame": "1000 * (last GPU end in seconds - first GPU start in seconds) / frames; includes idle gaps; not display FPS, input latency or exclusive shader time",
+    "lic": "Line integral convolution, Engraved mode, included with ordinary overlays",
+    "null": "Not measured or unavailable"
+  },
+  "historical_vortices": {
+    "statistic": "median_of_three_run_p95_ms",
+    "runs": [
+      {"id":"matrix","baseline_ms":3.2679,"overlay_ms":4.3160,"ratio":1.321,"pass":false,"log":"logs/g2-matrix-integration.log"},
+      {"id":"standalone_rerun","baseline_ms":3.2692,"overlay_ms":3.7811,"ratio":1.157,"pass":true,"log":"logs/g2-timing-rerun.log"},
+      {"id":"after_s1","baseline_ms":3.2319,"overlay_ms":3.8564,"ratio":1.193,"pass":true,"log":"logs/s1-lab-gate-timing.log"}
+    ],
+    "matrix_to_rerun_baseline_change_percent": 0.04,
+    "matrix_to_rerun_overlay_change_percent": -12.4,
+    "matrix_budget_ms": 4.085,
+    "matrix_excess_ms": 0.231,
+    "two_process_ratio_min": 1.077,
+    "two_process_ratio_max": 1.118,
+    "comparison_limit": "S1 changed pressure solution and marker order; use matrix and standalone rerun as the matched historical pair."
+  },
+  "timing_protocol": {
+    "harness_relative_to_repo": "Tests/Integration/LabGateHarness.swift",
+    "target_side_px": 2048,
+    "pixel_format": "bgra8Unorm",
+    "arrows": true,
+    "frames_per_run": 600,
+    "max_buffers_in_flight": 3,
+    "warmups_per_configuration": 1,
+    "adjustments": {"stretching":"strong","vortices":"same"},
+    "configurations": ["baseline","overlays","overlays_with_lic_every_step"]
+  },
+  "gate": {
+    "log": "logs/investigation/crossover-gate.log",
+    "statistic": "ratio_of_medians_of_three_run_p95s",
+    "max_overlay_ratio": 1.25,
+    "lic_every_step_enforced": false,
+    "runs": [
+      {"run":1,"shader":"stock","stretching_ratio":1.048,"vortices_ratio":0.996,"stretching_lic_ratio":1.324,"vortices_lic_ratio":1.346,"pass":true},
+      {"run":2,"shader":"trim","stretching_ratio":1.037,"vortices_ratio":1.008,"stretching_lic_ratio":1.350,"vortices_lic_ratio":1.331,"pass":true},
+      {"run":3,"shader":"trim","stretching_ratio":1.060,"vortices_ratio":0.982,"stretching_lic_ratio":1.299,"vortices_lic_ratio":1.306,"pass":true},
+      {"run":4,"shader":"stock","stretching_ratio":1.026,"vortices_ratio":1.035,"stretching_lic_ratio":1.385,"vortices_lic_ratio":1.402,"pass":true}
+    ]
+  },
+  "crossover": {
+    "log": "logs/investigation/crossover-order.log",
+    "diagnostic_only": true,
+    "permutations_per_lesson_per_shader": 6,
+    "measured_runs": 72,
+    "warmups": 12,
+    "parse_note": "Use the span immediately preceding each lesson name. Three earlier unlabeled spans at the start of each series are warmups.",
+    "statistic": "medians_across_six_permutations_and_ratios_of_medians",
+    "results": [
+      {"lesson":"stretching","shader":"stock","baseline_p95_ms":4.122833,"overlay_p95_ms":4.247437,"p95_ratio":1.030,"baseline_span_ms_per_frame":1.787326,"overlay_span_ms_per_frame":2.001096,"span_ratio":1.120},
+      {"lesson":"stretching","shader":"trim","baseline_p95_ms":4.126625,"overlay_p95_ms":4.241104,"p95_ratio":1.028,"baseline_span_ms_per_frame":1.797156,"overlay_span_ms_per_frame":1.996945,"span_ratio":1.111},
+      {"lesson":"vortices","shader":"stock","baseline_p95_ms":4.256542,"overlay_p95_ms":4.344271,"p95_ratio":1.021,"baseline_span_ms_per_frame":1.741257,"overlay_span_ms_per_frame":2.025355,"span_ratio":1.163},
+      {"lesson":"vortices","shader":"trim","baseline_p95_ms":4.155062,"overlay_p95_ms":4.285625,"p95_ratio":1.031,"baseline_span_ms_per_frame":1.745295,"overlay_span_ms_per_frame":1.992068,"span_ratio":1.141}
+    ],
+    "limitations": ["Stock library ran first.","One sample per permutation.","Stretching moved slightly despite neither changed shader branch being active.","The approximately 0.033 ms/frame Vortices reduction is suggestive, not a proven overall speedup."]
+  },
+  "earlier_trace": {
+    "log": "logs/investigation/overlay-system-trace.log",
+    "units": "microseconds",
+    "statistic": "range of reported per-stage medians; singleton values have equal endpoints",
+    "additive": false,
+    "stages": [
+      {"stage":"field_fragment_no_contours","stock":[133.0,133.0],"trim":null},
+      {"stage":"field_fragment_contours","stock":[322.1,361.4],"trim":[286.8,286.8]},
+      {"stage":"loop_glyph_fragment","stock":[128.0,145.0],"trim":[71.2,71.2]},
+      {"stage":"streamline_trace","stock":[291.2,335.3],"trim":[285.1,332.5]},
+      {"stage":"circulation_measurement","stock":[315.9,354.8],"trim":[307.5,353.3]},
+      {"stage":"streamline_trail_vertices","stock":[89.1,92.2],"trim":[60.4,60.4]}
+    ]
+  },
+  "pixel_equivalence": {
+    "log": "logs/investigation/crossover-pixels.log",
+    "comparison": "SHA-256 of raw BGRA bytes",
+    "rotations": ["same","opposite"],
+    "steps": [0,100,300,600],
+    "loops": ["both_cores","invalid_edge_clipped"],
+    "fixtures": [
+      {"side_px":2048,"contour_extent":0.0784,"pairs":16,"different":0},
+      {"side_px":777,"contour_extent":0.08,"pairs":16,"different":0},
+      {"side_px":513,"contour_extent":0.00001,"pairs":16,"different":0},
+      {"side_px":321,"contour_extent":0.012,"pairs":16,"different":0}
+    ],
+    "frame_pairs": 64,
+    "pixel_locations": 82627888,
+    "different_frames": 0,
+    "scope": "Tested fixtures only, not proof for all devices, zooms or inputs."
+  },
+  "recommendations": {
+    "live_overlays": true,
+    "lic_playback": "paused_only",
+    "retain_max_overlay_ratio": 1.25,
+    "actions": [
+      {"priority":1,"action":"Adopt glyph early-out first. Only invalid ring pixels need dash phase. Chevron support is bounded by sqrt(7.5^2 + 9^2) < 12 pixels. Keep handle rendering independent."},
+      {"priority":2,"action":"Guard scaled contour bounds before integer conversion. Preserve overlapping levels in original order; fall back to all six tests for extreme quotients. Repeat pixel and timing comparisons."},
+      {"priority":3,"action":"Record both latency and sustained GPU span. Keep the latter diagnostic until multi-device evidence supports a threshold."},
+      {"priority":4,"action":"Finish builds, correctness tests and simulator work before isolated timing. Keep anomalous results and repeat once under controlled conditions."}
+    ],
+    "defer": ["pass merging","trace-first scheduling","parallel kernel rewrites"],
+    "rejected": "Nearest-level-only contour pruning changed 4056 pixels in the earlier investigation.",
+    "future_metrics": ["median_buffer_ms","p95_buffer_ms","span_ms_per_frame","absolute_delta_ms","relative_ratio","peak_gpu_bytes","thermal_state","concurrent_jobs","synchronized_gpu_utilization_and_frequency_if_available"],
+    "recurrence": "Preserve both results. If reproducible, profile the failure and compare the same build with the competing job removed. Do not silently retry to green."
+  },
+  "reproduction": {
+    "requirements": ["Metal-capable Mac","Xcode Metal Toolchain","Python 3","repository checkout with supplied investigation files"],
+    "driver": "tools/investigation/overlay_crossover.py",
+    "required_files": ["tools/investigation/overlay-shader-prototype.patch","tools/investigation/PixelDumpHarness.swift"],
+    "commands_from_repo_root_in_sequence": [
+      "python3 docs/verification/fluid-lab/tools/investigation/overlay_crossover.py gate",
+      "python3 docs/verification/fluid-lab/tools/investigation/overlay_crossover.py order",
+      "python3 docs/verification/fluid-lab/tools/investigation/overlay_crossover.py pixels"
+    ]
+  },
+  "other_evidence": ["INVESTIGATION-G2.md","S1.md","G2-overlay-crossover.md","logs/investigation/overlay-contention.log","logs/investigation/overlay-amplification.log","logs/investigation/overlay-one-in-flight.log","logs/investigation/overlay-prototype-gate.log","logs/investigation/overlay-trace-first-and-diagnostics.log"]
+}

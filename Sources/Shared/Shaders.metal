@@ -416,7 +416,19 @@ fragment float4 displayField(VertexOut in [[stage_in]], texture2d<float> field [
         constexpr sampler smooth(filter::linear, address::clamp_to_edge);
         float w = -curlField.sample(smooth, in.textureCoorinates).x;    // mathematical curl, y up
         float width = max(fwidth(w), 1e-9f);
+        // Visit only levels that can lie within 1.3 line widths of w (usually none or one), in the
+        // same order as all six: +25, +50, +75%, then -25, -50, -75%.
+        // Quotients are clamped to [-8, 8] before integer conversion (empty ranges stay empty);
+        // a non-finite input falls back to testing all six levels.
+        float spacing = 0.25f * extent, reach = 1.3f * width;
+        auto bound = [&](float q) { return int(clamp(q, -8.0f, 8.0f)); };
+        int2 above = int2(max(1, bound(ceil((w - reach) / spacing - 0.01f))), min(3, bound(floor((w + reach) / spacing + 0.01f))));
+        int2 below = int2(max(1, bound(ceil((-w - reach) / spacing - 0.01f))), min(3, bound(floor((-w + reach) / spacing + 0.01f))));
+        if (!isfinite(w) || !isfinite(reach) || !isfinite(spacing)) { above = int2(1, 3); below = int2(1, 3); }
         for (int k = 0; k < 6; k++) {
+            int m = k % 3 + 1;
+            int2 range = k < 3 ? above : below;
+            if (m < range.x || m > range.y) continue;
             float level = (k < 3 ? 1.0f : -1.0f) * 0.25f * float(k % 3 + 1) * extent;
             float d = abs(w - level) / width;
             if (d < 1.3f) {
@@ -937,15 +949,18 @@ fragment float4 loopGlyphFragment(LoopOut in [[stage_in]], constant LoopGlyphDra
     float4 color = float4(0);
     if (d.valid != 0 && rho < R) color = float4(1, 1, 1, 0.10);
     float ring = abs(rho - R);
-    float angle = atan2(-in.local.y, in.local.x);               // y up, anticlockwise positive
-    bool gap = d.valid == 0 && fmod(floor((angle + M_PI_F) * R / 6.0f), 2.0f) == 0;
+    bool gap = false;
+    if (d.valid == 0 && ring < 2.6f) {
+        float angle = atan2(-in.local.y, in.local.x);           // y up, anticlockwise positive
+        gap = fmod(floor((angle + M_PI_F) * R / 6.0f), 2.0f) == 0;
+    }
     if (ring < 2.6f && !gap) {
         float3 c = d.valid != 0 ? float3(1) : float3(1, 0.3, 0.25);
         float a = 1 - smoothstep(1.4f, 2.6f, ring);
         color = mix(color, float4(mix(c, float3(0.05), smoothstep(0.9f, 1.8f, ring)), 1), a);
     }
     // Eight anticlockwise chevrons on the ring.
-    if (d.valid != 0) {
+    if (d.valid != 0 && ring < 12.0f) {                        // every chevron pixel lies within 11.7 px of the ring
         for (int k = 0; k < 8; k++) {
             float a0 = (float(k) + 0.5f) * M_PI_F / 4;
             float2 at = float2(cos(a0), -sin(a0)) * R, tangent = float2(-sin(a0), -cos(a0));

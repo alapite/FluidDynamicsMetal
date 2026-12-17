@@ -1,0 +1,64 @@
+== final (booted simulators: 2)
+Stretching dye by stirring · baseline: run GPU busy ms/frame 1.7278, 1.6911, 1.6842; median 1.6911; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.3395 ms, p95 4.1526 ms (p95 ratio 1.000); span 1.6929 ms/frame; CPU encode 0.8061, blocked 0.8811 ms/frame
+Stretching dye by stirring · overlays: run GPU busy ms/frame 1.8891, 1.9043, 1.8995; median 1.8995; ratio 1.123
+    diagnostics (medians of runs): buffer median 1.4331 ms, p95 4.2488 ms (p95 ratio 1.023); span 1.9002 ms/frame; CPU encode 0.8648, blocked 1.0225 ms/frame
+Stretching dye by stirring · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3532, 2.3351, 2.3840; median 2.3532; ratio 1.392
+    diagnostics (medians of runs): buffer median 2.2323 ms, p95 5.2770 ms (p95 ratio 1.271); span 2.3532 ms/frame; CPU encode 1.0193, blocked 1.3294 ms/frame
+Two interacting vortices · baseline: run GPU busy ms/frame 1.6764, 1.6307, 1.5978; median 1.6307; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.2458 ms, p95 4.0549 ms (p95 ratio 1.000); span 1.6325 ms/frame; CPU encode 0.7748, blocked 0.8470 ms/frame
+Two interacting vortices · overlays: run GPU busy ms/frame 1.9164, 1.9133, 1.8682; median 1.9133; ratio 1.173
+    diagnostics (medians of runs): buffer median 1.4714 ms, p95 4.1508 ms (p95 ratio 1.024); span 1.9142 ms/frame; CPU encode 0.8283, blocked 1.0342 ms/frame
+Two interacting vortices · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3488, 2.3579, 2.3376; median 2.3488; ratio 1.440
+    diagnostics (medians of runs): buffer median 2.3344 ms, p95 5.2398 ms (p95 ratio 1.292); span 2.3488 ms/frame; CPU encode 1.0232, blocked 1.3092 ms/frame
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side; thermal state 0
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.392; Two interacting vortices · overlays + Engraved LIC every step 1.440
+PASS: timing
+== stock (booted simulators: 2)
+Stretching dye by stirring · baseline: run GPU busy ms/frame 1.6688, 1.6817, 1.6761; median 1.6761; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.3268 ms, p95 4.0847 ms (p95 ratio 1.000); span 1.6764 ms/frame; CPU encode 0.7936, blocked 0.8765 ms/frame
+Stretching dye by stirring · overlays: run GPU busy ms/frame 1.9212, 1.8760, 1.8874; median 1.8874; ratio 1.126
+    diagnostics (medians of runs): buffer median 1.4341 ms, p95 4.0341 ms (p95 ratio 0.988); span 1.8883 ms/frame; CPU encode 0.8932, blocked 0.9909 ms/frame
+Stretching dye by stirring · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3874, 2.3861, 2.3902; median 2.3874; ratio 1.424
+    diagnostics (medians of runs): buffer median 2.2697 ms, p95 5.4077 ms (p95 ratio 1.324); span 2.3902 ms/frame; CPU encode 1.0631, blocked 1.3211 ms/frame
+Two interacting vortices · baseline: run GPU busy ms/frame 1.6166, 1.5871, 1.6338; median 1.6166; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.2366 ms, p95 3.9394 ms (p95 ratio 1.000); span 1.6184 ms/frame; CPU encode 0.7962, blocked 0.8186 ms/frame
+Two interacting vortices · overlays: run GPU busy ms/frame 1.9781, 1.8968, 1.8786; median 1.8968; ratio 1.173
+    diagnostics (medians of runs): buffer median 1.5027 ms, p95 3.9745 ms (p95 ratio 1.009); span 1.8971 ms/frame; CPU encode 0.9242, blocked 0.9643 ms/frame
+Two interacting vortices · overlays + Engraved LIC every step: run GPU busy ms/frame 2.4332, 2.3942, 2.4382; median 2.4332; ratio 1.505
+    diagnostics (medians of runs): buffer median 2.4855 ms, p95 5.4294 ms (p95 ratio 1.378); span 2.4332 ms/frame; CPU encode 1.0790, blocked 1.3510 ms/frame
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side; thermal state 0
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.424; Two interacting vortices · overlays + Engraved LIC every step 1.505
+PASS: timing
+== stock (booted simulators: 2)
+Stretching dye by stirring · baseline: run GPU busy ms/frame 1.7732, 1.6620, 1.6706; median 1.6706; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.3269 ms, p95 4.2451 ms (p95 ratio 1.000); span 1.6733 ms/frame; CPU encode 0.7390, blocked 0.9398 ms/frame
+Stretching dye by stirring · overlays: run GPU busy ms/frame 1.9241, 1.8695, 1.8576; median 1.8695; ratio 1.119
+    diagnostics (medians of runs): buffer median 1.4280 ms, p95 4.2137 ms (p95 ratio 0.993); span 1.8710 ms/frame; CPU encode 0.7481, blocked 1.1199 ms/frame
+Stretching dye by stirring · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3868, 2.2804, 2.2819; median 2.2819; ratio 1.366
+    diagnostics (medians of runs): buffer median 2.1499 ms, p95 5.4305 ms (p95 ratio 1.279); span 2.2820 ms/frame; CPU encode 0.8017, blocked 1.4762 ms/frame
+Two interacting vortices · baseline: run GPU busy ms/frame 1.6061, 1.6337, 1.6099; median 1.6099; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.2345 ms, p95 4.1299 ms (p95 ratio 1.000); span 1.6129 ms/frame; CPU encode 0.8154, blocked 0.8161 ms/frame
+Two interacting vortices · overlays: run GPU busy ms/frame 1.9326, 1.9383, 1.9000; median 1.9326; ratio 1.200
+    diagnostics (medians of runs): buffer median 1.5348 ms, p95 4.2922 ms (p95 ratio 1.039); span 1.9355 ms/frame; CPU encode 0.8493, blocked 1.0747 ms/frame
+Two interacting vortices · overlays + Engraved LIC every step: run GPU busy ms/frame 2.4147, 2.3193, 2.3238; median 2.3238; ratio 1.443
+    diagnostics (medians of runs): buffer median 2.3779 ms, p95 5.4809 ms (p95 ratio 1.327); span 2.3241 ms/frame; CPU encode 0.8350, blocked 1.4831 ms/frame
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side; thermal state 0
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.366; Two interacting vortices · overlays + Engraved LIC every step 1.443
+PASS: timing
+== final (booted simulators: 2)
+Stretching dye by stirring · baseline: run GPU busy ms/frame 1.6965, 1.6754, 1.6935; median 1.6935; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.3349 ms, p95 4.1831 ms (p95 ratio 1.000); span 1.6950 ms/frame; CPU encode 0.8017, blocked 0.8654 ms/frame
+Stretching dye by stirring · overlays: run GPU busy ms/frame 1.8941, 1.8659, 1.8678; median 1.8678; ratio 1.103
+    diagnostics (medians of runs): buffer median 1.4105 ms, p95 4.0511 ms (p95 ratio 0.968); span 1.8692 ms/frame; CPU encode 0.8914, blocked 0.9678 ms/frame
+Stretching dye by stirring · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3783, 2.3473, 2.3255; median 2.3473; ratio 1.386
+    diagnostics (medians of runs): buffer median 2.2278 ms, p95 5.4057 ms (p95 ratio 1.292); span 2.3473 ms/frame; CPU encode 1.0166, blocked 1.3262 ms/frame
+Two interacting vortices · baseline: run GPU busy ms/frame 1.6348, 1.5888, 1.6636; median 1.6348; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.2575 ms, p95 4.0015 ms (p95 ratio 1.000); span 1.6380 ms/frame; CPU encode 0.7577, blocked 0.8779 ms/frame
+Two interacting vortices · overlays: run GPU busy ms/frame 1.8324, 1.8517, 1.8448; median 1.8448; ratio 1.128
+    diagnostics (medians of runs): buffer median 1.4290 ms, p95 3.9875 ms (p95 ratio 0.997); span 1.8471 ms/frame; CPU encode 0.8990, blocked 0.9512 ms/frame
+Two interacting vortices · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3294, 2.3290, 2.3415; median 2.3294; ratio 1.425
+    diagnostics (medians of runs): buffer median 2.3284 ms, p95 5.2668 ms (p95 ratio 1.316); span 2.3294 ms/frame; CPU encode 0.9960, blocked 1.3402 ms/frame
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side; thermal state 0
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.386; Two interacting vortices · overlays + Engraved LIC every step 1.425
+PASS: timing

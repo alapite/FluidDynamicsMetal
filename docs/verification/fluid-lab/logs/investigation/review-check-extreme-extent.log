@@ -1,0 +1,5 @@
+PixelDumpArgsHarness, 512² target, 16 frames per extent (same/opposite rotation, steps 0/100/300/600, both-cores and invalid loops)
+stock = shipped Shaders.metal (scratch xcrun metal build), trim = overlay-shader-prototype.patch
+extent 1e-12: stock vs trim 0 of 16 frames differ; 387813 contour pixels drawn vs contours off
+extent 1e-30: stock vs trim 0 of 16 frames differ; 387813 contour pixels drawn vs contours off (scaled quotients ~1e29, beyond int32)
+extent 1e-38: stock vs trim 0 of 16 frames differ; 0 contour pixels drawn (denormal extent; neither library draws contours; pre-existing)
