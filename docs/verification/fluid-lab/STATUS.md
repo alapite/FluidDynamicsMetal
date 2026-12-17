@@ -21,12 +21,32 @@ Rows B1–G3 below: input `17d3754` (branch `fluid-lab-g1`) plus uncommitted wor
 | B2 | done; lesson area drift is an open risk | coordinator | `17d3754` + `11f7a9be8fa9` | [B2.md](B2.md), [logs/lab-grid-area.log](logs/lab-grid-area.log) | User decision on the solver's approximate incompressibility (see G2) |
 | B3 | done | coordinator | `17d3754` + `11f7a9be8fa9` | [B3.md](B3.md), [logs/lab-lines-streamlines.log](logs/lab-lines-streamlines.log), [logs/lab-lines-trails.log](logs/lab-lines-trails.log), [logs/lab-lines-lic.log](logs/lab-lines-lic.log) | none |
 | B4 | done on Mac, iPhone and iPad (final tree) | coordinator | `17d3754` + `11f7a9be8fa9` | [B4.md](B4.md), [captures/](captures/) | none |
-| G2 | **blocked**: area-drift risk needs a user decision; timing margin 4/5 (Mac rerun 86/86 pass) | coordinator | `17d3754` + `11f7a9be8fa9` | [G2.md](G2.md), [logs/g2-matrix-status.txt](logs/g2-matrix-status.txt), [logs/lab-gate-invariance.log](logs/lab-gate-invariance.log), [logs/g2-timing-rerun.log](logs/g2-timing-rerun.log) | User decision on drift |
+| G2 | **unblocked by S1 (drift) and O1 (timing)**; originally blocked: area-drift risk needed a user decision; timing margin 4/5 (Mac rerun 86/86 pass) | coordinator | `17d3754` + `11f7a9be8fa9` | [G2.md](G2.md), [logs/g2-matrix-status.txt](logs/g2-matrix-status.txt), [logs/lab-gate-invariance.log](logs/lab-gate-invariance.log), [logs/g2-timing-rerun.log](logs/g2-timing-rerun.log) | User decision on drift |
 | C1 | done | coordinator | `17d3754` + `11f7a9be8fa9` | [C1.md](C1.md), [logs/lab-circulation-estimators.log](logs/lab-circulation-estimators.log) | none |
 | C2 | done | coordinator | `17d3754` + `11f7a9be8fa9` | [C2.md](C2.md), [logs/lab-circulation-contours.log](logs/lab-circulation-contours.log), [logs/lab-circulation-lifecycle.log](logs/lab-circulation-lifecycle.log) | none |
 | C3 | done on Mac, iPhone and iPad (final tree) | coordinator | `17d3754` + `11f7a9be8fa9` | [C3.md](C3.md), [logs/lab-circulation-presets.log](logs/lab-circulation-presets.log) | none |
-| G3 | **blocked**: same as G2 | coordinator | `17d3754` + `11f7a9be8fa9` | [G3.md](G3.md) | **Paused at G3 for user check-in.** After the unblock, the next ready ID is D1 (out of the requested scope). |
+| G3 | **unblocked by S1 and O1** (originally blocked, same as G2) | coordinator | `17d3754` + `11f7a9be8fa9` | [G3.md](G3.md) | **Paused at G3 for user check-in.** After the unblock, the next ready ID is D1 (out of the requested scope). |
 | FLAKE-IPAD | observed once | unassigned | `17d3754` + `11f7a9be8fa9` | [logs/g2-6-ipad-test.log](logs/g2-6-ipad-test.log), [logs/g2-ipad-drag-1.log](logs/g2-ipad-drag-1.log), [logs/g2-ipad-drag-2.log](logs/g2-ipad-drag-2.log) | `testFirstFreePlayDragDepositsDyeAtItsStart` failed once in the matrix and passed 2/2 reruns; watch for recurrence |
 | BASE-FAIL (Mac 3D) | passed once on the Fluid Lab tree | unassigned | `17d3754` + `11f7a9be8fa9` | [logs/g2-4-mac-test-rerun.log](logs/g2-4-mac-test-rerun.log) | Both Mac 3D alert tests passed in the unlocked rerun; they failed 2/2 on master before. They may be timing-sensitive; keep the BASE-FAIL row open until they are seen passing repeatedly. |
 | S1 | done | coordinator | `612f4de` + uncommitted solver change | [S1.md](S1.md), [logs/s1-matrix-status.txt](logs/s1-matrix-status.txt) | none. The area drift (B2/G2 risk) is resolved. `testFirstFreePlayDragDepositsDyeAtItsStart` was redesigned at the user's request; iPad 19/19. |
 | O1 | done; not committed | coordinator | `af1c9b5` + uncommitted overlay change | [O1.md](O1.md), [logs/o1-before-after-quiet.log](logs/o1-before-after-quiet.log), [logs/o1-integration.log](logs/o1-integration.log) | none. The G2 overlay gate now scores GPU busy time per frame (user-approved plan), ≤1.25×; Vortices 1.08–1.18× quiet. The glyph and contour shader trims are pixel-identical. Mac 84/86, iPhone 18/19 and iPad 19/19, all failures BASE-FAIL. |
+
+Rows D1–G4 below: input `671f803` (branch `fluid-lab-g1`) plus uncommitted work, code digest `ae2ba4220a93`. Not committed.
+
+| ID | state | owner | input revision + dirty-file digest | evidence | next action |
+|---|---|---|---|---|---|
+| D1 | done | coordinator | `671f803` + `ae2ba4220a93` | [D1.md](D1.md), [logs/lab-projection-capture.log](logs/lab-projection-capture.log), [logs/lab-projection-lifecycle.log](logs/lab-projection-lifecycle.log) | none |
+| D2 | done | coordinator | `671f803` + `ae2ba4220a93` | [D2.md](D2.md), [logs/lab-projection-numerics.log](logs/lab-projection-numerics.log), [logs/lab-projection-fixtures.log](logs/lab-projection-fixtures.log) | none |
+| D3 | done on Mac, iPhone and iPad simulators | coordinator | `671f803` + `ae2ba4220a93` | [D3.md](D3.md), [captures/](captures/) | none |
+| G4 | **passed** (automated + simulator); hardware, accessibility settings and learner checks NOT TESTED | coordinator | `671f803` + `ae2ba4220a93` | [G4.md](G4.md), [logs/g4-matrix-status.txt](logs/g4-matrix-status.txt) | Next ready: E1 |
+| FLAKE-MAC-RESIZE | observed once | unassigned | `671f803` + `ae2ba4220a93` | [logs/g4-mac-test.log](logs/g4-mac-test.log), [logs/g4-mac-resize-rerun-1.log](logs/g4-mac-resize-rerun-1.log) | `testMouseDragProducesVisibleDyeAndPausedResizePreservesIt`: the corner drag did not resize the window once; passed 2/2 reruns. Watch for recurrence. |
+
+Rows E1–G5 below: input `671f803` (branch `fluid-lab-g1`) plus uncommitted D1–E3 work, code digest `83c177301f5c`. Not committed.
+
+| ID | state | owner | input revision + dirty-file digest | evidence | next action |
+|---|---|---|---|---|---|
+| E1 | done | coordinator | `671f803` + `83c177301f5c` | [E1.md](E1.md), [logs/lab-comparison-paired.log](logs/lab-comparison-paired.log), [logs/lab-comparison-lifecycle.log](logs/lab-comparison-lifecycle.log) | none |
+| E2 | done | coordinator | `671f803` + `83c177301f5c` | [E2.md](E2.md), [logs/lab-comparison-difference.log](logs/lab-comparison-difference.log) | none |
+| E3 | done on Mac, iPhone and iPad simulators | coordinator | `671f803` + `83c177301f5c` | [E3.md](E3.md), [captures/](captures/) | none |
+| G5 | **passed** (automated + simulator); hardware, accessibility settings and learner checks NOT TESTED | coordinator | `671f803` + `83c177301f5c` | [G5.md](G5.md), [logs/g5-matrix-status.txt](logs/g5-matrix-status.txt), [logs/lab-comparison-causal.log](logs/lab-comparison-causal.log), [logs/lab-comparison-timing.log](logs/lab-comparison-timing.log) | Next ready ID: F1 (out of the requested scope). Commit needs user authorization. |
+| FLAKE-MAC-RESIZE | observed twice (G4, G5), different tests | unassigned | `671f803` + `83c177301f5c` | [logs/g5-mac-test.log](logs/g5-mac-test.log), [logs/g5-mac-3d-rerun-1.log](logs/g5-mac-3d-rerun-1.log) | Window drag-resize sometimes does not change the frame (993×770) under full-suite load; each case passed 2/2 isolated reruns. Separate test-robustness task. |

@@ -841,13 +841,13 @@ final class SimulationStateTests: XCTestCase {
         var state = SimulationState()
         XCTAssertFalse(state.offersGrid); XCTAssertFalse(state.offersPaths); XCTAssertFalse(state.offersLoop)
         XCTAssertTrue(state.offersStyles)
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.style"])
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.style"], "Free Play offers no Equation Explorer or comparison")
         state.selectMode(.experiment(.dyeStretching))
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.style"])
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.projection", "lab.compare", "lab.style"])
         state.selectMode(.experiment(.interactingVortices))
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.loop", "lab.style"])
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.loop", "lab.projection", "lab.compare", "lab.style"])
         state.selectMode(.experiment(.advection))
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.style"])
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.projection", "lab.compare", "lab.style"])
     }
 
     func testCanvasToolsBlockStirringAndExcludeEachOther() {
@@ -882,6 +882,159 @@ final class SimulationStateTests: XCTestCase {
         // Leaving and re-entering the lesson resets predictions and tools.
         state.selectMode(.freePlay); state.selectMode(.experiment(.interactingVortices))
         XCTAssertNil(state.loop.prediction); XCTAssertFalse(state.loop.shows)
+    }
+
+    private func projectionDiagnostics(before: Double, after: Double) -> ProjectionDiagnostics {
+        func region(_ rms: Double) -> RegionMoments {
+            let count = 252 * 252
+            let m = FieldMoments(sum: 0, sumOfSquares: rms * rms * Double(count), minimum: -rms, maximum: rms, count: count)
+            return RegionMoments(all: m, interior: m)
+        }
+        let k = ProjectionTrace.iterations.count
+        return ProjectionDiagnostics(startSpeed: region(1), dye: region(1), transportedSpeed: region(1), forcedSpeed: region(1),
+                                     confinedSpeed: region(1), storedDivergence: region(before), divergenceBefore: region(before),
+                                     correctedSpeed: region(1), divergenceCorrected: region(after),
+                                     pressure: Array(repeating: region(1), count: k), residual: Array(repeating: region(before), count: k),
+                                     divergenceAfter: Array(repeating: region(after), count: k))
+    }
+
+    func testEquationExplorerCapturesOneArmedStepAndRejectsStaleResults() {
+        var state = SimulationState()
+        XCTAssertFalse(state.offersProjection, "Free Play does not offer the explorer")
+        state.setProjectionShown(true)
+        XCTAssertFalse(state.showsProjection)
+        state.selectMode(.experiment(.interactingVortices)); state.finishReset()
+        XCTAssertFalse(state.armProjection(), "The explorer must be shown first")
+        state.setProjectionShown(true)
+        XCTAssertTrue(state.canArmProjection)
+        XCTAssertTrue(state.armProjection())
+        XCTAssertEqual(state.projection.status, .armed)
+        XCTAssertFalse(state.canArmProjection, "Already armed")
+        XCTAssertTrue(state.requestSingleStep()); XCTAssertTrue(state.consumeStep())
+        let generation = state.lab.snapshotGeneration
+        XCTAssertTrue(state.beginProjectionCapture(fromStep: 0))
+        XCTAssertFalse(state.beginProjectionCapture(fromStep: 1), "Exactly one step is captured")
+        XCTAssertEqual(state.projection.status, .capturing)
+        XCTAssertFalse(state.acceptProjection(projectionDiagnostics(before: 1, after: 0.2), fromStep: 1, generation: generation), "Wrong step")
+        XCTAssertFalse(state.acceptProjection(projectionDiagnostics(before: 1, after: 0.2), fromStep: 0, generation: generation &+ 1), "Wrong generation")
+        XCTAssertTrue(state.acceptProjection(projectionDiagnostics(before: 1, after: 0.2), fromStep: 0, generation: generation))
+        XCTAssertEqual(state.projection.status, .ready)
+        XCTAssertFalse(state.acceptProjection(nil, fromStep: 0, generation: generation), "A result is accepted once")
+        XCTAssertNil(state.projectionCanvasStage, "Live field until a stage is chosen")
+        state.selectProjectionStage(.divergenceAfter); state.selectProjectionIteration(2)
+        XCTAssertEqual(state.projectionCanvasStage, .divergenceAfter); XCTAssertEqual(state.projection.iteration, 5)
+        state.selectProjectionIteration(9); XCTAssertEqual(state.projection.iteration, 5, "Out-of-range iterations are ignored")
+        state.togglePause()
+        XCTAssertNil(state.projectionCanvasStage, "Running shows the live field")
+        state.togglePause()
+        // Restart clears the capture and keeps the explorer and the chosen stage.
+        state.beginReset(); state.finishReset()
+        XCTAssertEqual(state.projection.status, .idle); XCTAssertTrue(state.showsProjection)
+        XCTAssertFalse(state.acceptProjection(projectionDiagnostics(before: 1, after: 0.2), fromStep: 0, generation: generation), "Obsolete after restart")
+        // Failure is disclosed and can be retried.
+        XCTAssertTrue(state.armProjection()); XCTAssertTrue(state.requestSingleStep()); XCTAssertTrue(state.consumeStep())
+        XCTAssertTrue(state.beginProjectionCapture(fromStep: 0))
+        XCTAssertTrue(state.acceptProjection(nil, fromStep: 0, generation: state.lab.snapshotGeneration))
+        XCTAssertEqual(state.projection.status, .unavailable)
+        XCTAssertTrue(ProjectionCopy.status(state.projection, step: 1, running: false).contains("Capture unavailable"))
+        XCTAssertTrue(state.canArmProjection)
+        state.selectMode(.experiment(.advection))
+        XCTAssertEqual(state.projection, ProjectionLab(), "Changing lesson resets the explorer")
+    }
+
+    func testEquationExplorerPanelRevealsNumbersAfterPrediction() {
+        var state = SimulationState()
+        state.selectMode(.experiment(.dyeStretching)); state.finishReset()
+        func ids() -> [String] { LabPanelModel(state: state).sections.flatMap(\.items).map(\.id) }
+        XCTAssertTrue(ids().contains("lab.projection.show")); XCTAssertFalse(ids().contains("lab.projection.capture"))
+        state.setProjectionShown(true)
+        XCTAssertTrue(ids().contains("lab.projection.capture")); XCTAssertFalse(ids().contains("lab.projection.prompt"))
+        XCTAssertTrue(state.armProjection()); XCTAssertTrue(state.requestSingleStep()); XCTAssertTrue(state.consumeStep())
+        XCTAssertTrue(state.beginProjectionCapture(fromStep: 0))
+        XCTAssertTrue(state.acceptProjection(projectionDiagnostics(before: 2e-3, after: 6e-4), fromStep: 0, generation: state.lab.snapshotGeneration))
+        XCTAssertTrue(ids().contains("lab.projection.prompt")); XCTAssertFalse(ids().contains("lab.projection.readout"), "No number before a prediction")
+        state.predictProjection(.most)
+        XCTAssertTrue(ids().contains("lab.projection.readout")); XCTAssertTrue(ids().contains("lab.projection.plot"))
+        XCTAssertFalse(ids().contains("lab.projection.iteration"))
+        state.selectProjectionStage(.pressure)
+        XCTAssertTrue(ids().contains("lab.projection.iteration"), "Pressure stages offer the stored iterations")
+        XCTAssertEqual(ProjectionCopy.feedback(state.projection), "You predicted: most (50 to 90%). Measured: 70.0% of the interior divergence removed — as you predicted.")
+        let quiet = projectionDiagnostics(before: 1.7e-8, after: 1.7e-8)
+        XCTAssertNil(ProjectionCopy.removedFraction(quiet), "A divergence-free step has nothing to score")
+        XCTAssertTrue(ProjectionCopy.summary(quiet).contains("almost nothing to correct"))
+        XCTAssertEqual(ProjectionPrediction.observed(removedFraction: 0.95), .nearlyAll)
+        XCTAssertEqual(ProjectionPrediction.observed(removedFraction: 0.3), .lessThanHalf)
+        XCTAssertTrue(ProjectionStage.confinedVelocity.term(lesson: .dyeStretching, swirl: 0).contains("numerical choice") == false)
+        XCTAssertTrue(ProjectionStage.confinedVelocity.term(lesson: nil, swirl: 0.4).contains("numerical choice"))
+        XCTAssertTrue(ProjectionCopy.why.contains("not a calibrated viscosity"), "Viscosity is labelled conceptual")
+        let plot = LabPanelModel(state: state).sections.flatMap(\.items).compactMap { item -> LabPlotLayout? in
+            if case .plot(_, _, _, let series, _) = item { return LabPlotLayout(series: series) }; return nil
+        }.first
+        XCTAssertEqual(plot?.lowerDecade, -4); XCTAssertEqual(plot?.upperDecade, -2)
+    }
+
+    @MainActor func testComparisonSetupChangesExactlyOneParameter() throws {
+        let speed = try XCTUnwrap(ComparisonSetup.make(lesson: .advection, adjustment: .speed(.normal), variable: .initialSpeed))
+        XCTAssertEqual(speed.adjustmentB, .speed(.fast)); XCTAssertEqual(speed.pressurePassesA, speed.pressurePassesB)
+        XCTAssertEqual(ComparisonSetup.make(lesson: .advection, adjustment: .speed(.fast), variable: .initialSpeed)?.adjustmentB, .speed(.normal))
+        let rotation = try XCTUnwrap(ComparisonSetup.make(lesson: .interactingVortices, adjustment: .rotation(.same), variable: .rotation))
+        XCTAssertEqual(rotation.adjustmentB, .rotation(.opposite)); XCTAssertEqual(rotation.pressurePassesB, 40)
+        let pressure = try XCTUnwrap(ComparisonSetup.make(lesson: .dyeStretching, adjustment: .strength(.strong), variable: .pressureIterations))
+        XCTAssertEqual(pressure.adjustmentA, pressure.adjustmentB)
+        XCTAssertEqual([pressure.pressurePassesA, pressure.pressurePassesB], [40, 10])
+        XCTAssertNil(ComparisonSetup.make(lesson: .dyeStretching, adjustment: .strength(.strong), variable: .rotation))
+        XCTAssertNil(ComparisonSetup.make(lesson: .advection, adjustment: .speed(.normal), variable: .rotation))
+        XCTAssertEqual(pressure.swapped.swapped, pressure)
+        XCTAssertEqual(ComparisonVariable.offered(for: .dyeStretching), [.pressureIterations])
+        XCTAssertEqual(ComparisonSession.historyCapacity, 601)
+        let production = FluidSimulation.pressurePasses
+        XCTAssertEqual(ComparisonSetup.productionPressurePasses, production)
+        let panes = ComparisonSession.paneViewports(count: 3, width: 1200, height: 300)
+        XCTAssertEqual(panes.map(\.originX), [150, 450, 750]); XCTAssertEqual(panes.map(\.width), [300, 300, 300])
+    }
+
+    func testComparisonStateHidesOtherToolsAndKeepsHistoryContiguous() {
+        var state = SimulationState()
+        XCTAssertFalse(state.offersComparison)
+        state.selectMode(.experiment(.interactingVortices)); state.finishReset()
+        state.setLoopShown(true); state.setProjectionShown(true)
+        func ids() -> [String] { LabPanelModel(state: state).sections.flatMap(\.items).map(\.id) }
+        state.setComparisonShown(true)
+        XCTAssertTrue(state.comparing); XCTAssertFalse(state.showsLoop); XCTAssertFalse(state.offersProbe)
+        XCTAssertFalse(state.offersProjection); XCTAssertFalse(state.offersPaths); XCTAssertFalse(state.canvasToolActive)
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.compare", "lab.style"])
+        XCTAssertEqual(state.comparisonSetup?.pressurePassesB, 10)
+        state.beginReset(); state.finishReset()
+        let generation = state.lab.snapshotGeneration
+        func sample(_ step: Int, _ a: Double = 2, _ b: Double = 1) -> ComparisonSample {
+            ComparisonSample(step: step, energy: SIMD2(a, b), enstrophy: SIMD2(a, b) / 10, interiorEnstrophy: .zero)
+        }
+        XCTAssertTrue(state.acceptComparisonSample(sample(0), generation: generation))
+        XCTAssertFalse(state.acceptComparisonSample(sample(2), generation: generation), "No gaps")
+        XCTAssertFalse(state.acceptComparisonSample(sample(1), generation: generation &+ 1), "No stale generation")
+        XCTAssertTrue(state.acceptComparisonSample(sample(1), generation: generation))
+        XCTAssertFalse(ids().contains("lab.compare.readout"), "No number before a prediction")
+        state.predictComparison(.lower)
+        XCTAssertTrue(ids().contains("lab.compare.readout")); XCTAssertTrue(ids().contains("lab.compare.energyPlot"))
+        XCTAssertEqual(ComparisonCopy.feedback(state.comparison), "You predicted: B lower. So far, at step 1, B's energy is 0.500 × A's — as you predicted.")
+        state.moveComparisonCursor(by: -1); XCTAssertEqual(state.comparison.shownSample?.step, 0)
+        XCTAssertTrue(ComparisonCopy.readout(state.comparison, step: 1).hasPrefix("Step 0 of 1 recorded"))
+        state.moveComparisonCursor(by: 5); XCTAssertNil(state.comparison.cursor, "Forward past the end follows the latest")
+        state.setComparisonWide(false)
+        XCTAssertEqual(state.comparison.effectiveView, .a, "Compact canvases show one run at a time")
+        let views = LabPanelModel(state: state).sections.flatMap(\.items).compactMap { item -> [String]? in
+            if case .choice(let id, _, let titles, _, _) = item, id == "lab.compare.view" { return titles }; return nil
+        }.first
+        XCTAssertEqual(views, ["A", "B", "A − B"])
+        // Restart keeps comparing and clears the history.
+        state.beginReset(); state.finishReset()
+        XCTAssertTrue(state.comparing); XCTAssertTrue(state.comparison.history.isEmpty)
+        state.setComparisonShown(false)
+        XCTAssertFalse(state.comparing); XCTAssertTrue(ids().contains("lab.loop.show")); XCTAssertFalse(state.comparison.wide, "Layout survives exit")
+        state.failComparison(ComparisonCopy.allocationFailure)
+        XCTAssertTrue(ids().contains("lab.compare.failure")); XCTAssertFalse(state.comparing)
+        state.selectMode(.freePlay)
+        XCTAssertFalse(state.offersComparison)
     }
 
     func testInvalidLoopShowsNoNumberAndPresetsAreValid() {

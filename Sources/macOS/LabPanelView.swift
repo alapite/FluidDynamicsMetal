@@ -39,7 +39,7 @@ final class LabPanelView: NSStackView {
             for item in section.items {
                 let view = make(item)
                 group.addArrangedSubview(view)
-                if view is NSTextField || view is NSStackView || view is NSSegmentedControl {
+                if view is NSTextField || view is NSStackView || view is NSSegmentedControl || view is LabPlotView {
                     view.widthAnchor.constraint(equalTo: group.widthAnchor).isActive = true
                 }
                 itemViews[item.id] = view
@@ -90,6 +90,9 @@ final class LabPanelView: NSStackView {
                 row.addArrangedSubview(button)
             }
             return row
+        case .plot(let id, _, _, _, _):
+            let plot = LabPlotView(); plot.setAccessibilityIdentifier(id)
+            return plot
         }
     }
 
@@ -117,6 +120,8 @@ final class LabPanelView: NSStackView {
         case .buttons(_, let specs):
             guard let row = view as? NSStackView else { return }
             for (child, spec) in zip(row.arrangedSubviews, specs) { (child as? NSButton)?.isEnabled = spec.enabled }
+        case .plot(_, let title, let xLabels, let series, let summary):
+            (view as? LabPlotView)?.show(title: title, xLabels: xLabels, series: series, summary: summary)
         }
     }
 
@@ -131,5 +136,43 @@ final class LabPanelView: NSStackView {
     @objc private func segmented(_ sender: NSSegmentedControl) {
         guard let id = choices[ObjectIdentifier(sender)], sender.selectedSegment >= 0 else { return }
         perform?(.choose(id, sender.selectedSegment))
+    }
+}
+
+/// A `.plot` item: title, drawing and legend, read by VoiceOver as one element with the full text alternative.
+final class LabPlotView: NSStackView {
+    private let title = NSTextField(labelWithString: "")
+    private let canvas = PlotCanvas()
+    private let legend = NSTextField(wrappingLabelWithString: "")
+
+    init() {
+        super.init(frame: .zero)
+        orientation = .vertical; alignment = .leading; spacing = 4
+        title.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+        legend.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        for view in [title, canvas, legend] as [NSView] { addArrangedSubview(view); view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
+        canvas.heightAnchor.constraint(equalToConstant: 110).isActive = true
+        setAccessibilityElement(true); setAccessibilityRole(.image)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func show(title text: String, xLabels: [String], series: [LabPlotSeries], summary: String) {
+        let layout = LabPlotLayout(series: series)
+        title.stringValue = text
+        let styles = series.map { "\($0.dashed ? "dashed" : "solid") \($0.name)" }.joined(separator: ", ")
+        legend.stringValue = "\(styles). Points at \(xLabels.joined(separator: ", ")), evenly spaced; vertical range \(layout.range)."
+        canvas.series = series; canvas.layout = layout; canvas.needsDisplay = true
+        setAccessibilityLabel(text); setAccessibilityValue(summary)
+    }
+
+    private final class PlotCanvas: NSView {
+        var series: [LabPlotSeries] = []
+        var layout: LabPlotLayout?
+        override func draw(_ dirtyRect: NSRect) {
+            guard let layout, let context = NSGraphicsContext.current?.cgContext else { return }
+            NSColor.textBackgroundColor.withAlphaComponent(0.5).setFill(); bounds.fill()
+            layout.draw(in: context, rect: bounds, series: series, colors: [NSColor.systemBlue.cgColor, NSColor.systemOrange.cgColor],
+                        axis: NSColor.secondaryLabelColor.cgColor, flipped: isFlipped)
+        }
     }
 }

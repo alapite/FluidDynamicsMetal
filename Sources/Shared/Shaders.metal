@@ -980,3 +980,66 @@ fragment float4 loopGlyphFragment(LoopOut in [[stage_in]], constant LoopGlyphDra
     }
     return color;
 }
+
+// Fluid Lab D2: one-threadgroup reductions over a captured projection field. Observation only.
+// mode 0: value.x; 1: |value.xy|; 2: divergence of a velocity with the production central
+// difference and edge clamp, 0.5(u[i+1] − u[i−1] + v[j+1] − v[j−1]); 3: Poisson residual
+// b − (p[i−1] + p[i+1] + p[j−1] + p[j+1] − 4p), the production compact Laplacian with edge clamp
+// (texture 0 is p, texture 1 is b). Writes (sum, sum of squares, min, max) for every cell, then
+// for the cells at least two from the edge. Dispatch exactly one threadgroup of 256 threads.
+kernel void projectionStatistics(texture2d<float, access::read> a [[texture(0)]],
+                                 texture2d<float, access::read> b [[texture(1)]],
+                                 constant uint &mode [[buffer(0)]], device float4 *out [[buffer(1)]],
+                                 uint tid [[thread_index_in_threadgroup]]) {
+    int w = int(a.get_width()), h = int(a.get_height());
+    auto at = [&](int x, int y) { return a.read(uint2(clamp(x, 0, w - 1), clamp(y, 0, h - 1))); };
+    float4 all = float4(0, 0, INFINITY, -INFINITY), inner = all;
+    for (int i = int(tid); i < w * h; i += 256) {
+        int x = i % w, y = i / w;
+        float v;
+        if (mode == 0) v = at(x, y).x;
+        else if (mode == 1) v = length(at(x, y).xy);
+        else if (mode == 2) v = 0.5f * (at(x + 1, y).x - at(x - 1, y).x + at(x, y + 1).y - at(x, y - 1).y);
+        else v = b.read(uint2(x, y)).x - (at(x - 1, y).x + at(x + 1, y).x + at(x, y - 1).x + at(x, y + 1).x - 4 * at(x, y).x);
+        all = float4(all.x + v, all.y + v * v, min(all.z, v), max(all.w, v));
+        if (x >= 2 && y >= 2 && x < w - 2 && y < h - 2) inner = float4(inner.x + v, inner.y + v * v, min(inner.z, v), max(inner.w, v));
+    }
+    threadgroup float4 sums[256], inners[256];
+    sums[tid] = all; inners[tid] = inner;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 128; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            float4 p = sums[tid], q = sums[tid + stride];
+            sums[tid] = float4(p.x + q.x, p.y + q.y, min(p.z, q.z), max(p.w, q.w));
+            p = inners[tid]; q = inners[tid + stride];
+            inners[tid] = float4(p.x + q.x, p.y + q.y, min(p.z, q.z), max(p.w, q.w));
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (tid == 0) { out[0] = sums[0]; out[1] = inners[0]; }
+}
+
+// Fluid Lab E2: shared display ranges for runs A and B, 256 bytes apart: out[0] A (own pressure mean; the larger
+// speed, curl and pressure extents of the two runs), out[16] B, out[32] A − B (mean difference; extent for this
+// field; dye ±1).
+kernel void combineComparisonStatistics(device const float4 *a [[buffer(0)]], device const float4 *b [[buffer(1)]],
+                                        device float4 *out [[buffer(2)]], constant uint &field [[buffer(3)]]) {
+    float speed = max(a[0].y, b[0].y), curl = max(a[0].z, b[0].z), pressure = max(a[0].w, b[0].w);
+    out[0] = float4(a[0].x, speed, curl, pressure);
+    out[16] = float4(b[0].x, speed, curl, pressure);
+    float extent = field == 3 ? curl : (field == 1 ? pressure : (field == 0 ? 1.0f : speed));
+    // .x: mean(A pressure) − mean(B pressure), computed once so equal runs subtract an exact zero.
+    out[32] = float4(a[0].x - b[0].x, speed, extent, extent);
+}
+
+// Fluid Lab E2: A − B with matched coordinates. Velocity keeps both components; pressure is taken relative to each
+// run's own mean (the gauge is not fixed); dye and curl are plain differences.
+fragment half2 comparisonDifference(VertexOut in [[stage_in]], texture2d<float> a [[texture(0)]], texture2d<float> b [[texture(1)]],
+                                    device const float4 *stats [[buffer(0)]], constant uint &field [[buffer(1)]]) {
+    constexpr sampler s(filter::nearest);
+    float2 va = a.sample(s, in.textureCoorinates).xy, vb = b.sample(s, in.textureCoorinates).xy;
+    if (field == 2) return half2(va - vb);
+    // (a − b) − (mean a − mean b), the mean difference precomputed in stats[32].x.
+    if (field == 1) return half2((va.x - vb.x) - stats[32].x, 0);
+    return half2(va.x - vb.x, 0);
+}

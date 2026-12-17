@@ -297,6 +297,70 @@ final class HUDUITests: XCTestCase {
         }
     }
 
+    func testEquationExplorerJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        // The vortex lesson's first step has a clear divergence to correct (Stretching starts divergence-free).
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["lab.projection.show"])
+        waitForLabel("lab.projection.status", containing: "without changing the simulation")
+        tap(app.buttons["lab.projection.capture.arm"])
+        waitForLabel("lab.projection.status", containing: "Armed")
+        tap(app.buttons["transport.step"])
+        waitForLabel("lab.projection.status", containing: "Captured step 0 → 1.")
+        XCTAssertFalse(app.staticTexts["lab.projection.readout"].exists, "No number before a prediction")
+        tap(app.buttons["lab.projection.predict.2"])
+        waitForLabel("lab.projection.readout", containing: "% removed")
+        tap(app.buttons["lab.projection.stage.6"])
+        waitForLabel("lab.projection.scale", containing: "Common scale for divergence")
+        shot("projection-divergence-before")
+        tap(app.buttons["lab.projection.stage.7"])
+        let iterations = app.segmentedControls["lab.projection.iteration"]
+        reveal(iterations); iterations.buttons["10"].tap()
+        waitForLabel("lab.projection.stageReadout", containing: "Pressure after 10 iterations")
+        shot("projection-pressure-10")
+        tap(app.switches["lab.projection.why"])
+        waitForLabel("lab.projection.whyText", containing: "not a calibrated viscosity")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 1", "Browsing never steps")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            waitForLabel("lab.projection.status", containing: "Captured step 0 → 1.")
+            shot("projection-\(orientation.rawValue)")
+        }
+        tap(app.buttons["transport.restart"])
+        waitForLabel("lab.projection.status", containing: "without changing the simulation")
+        tap(app.switches["lab.projection.show"])
+        XCTAssertFalse(app.buttons["lab.projection.capture.arm"].exists, "Closing hides the explorer")
+    }
+
+    func testComparisonJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["lab.compare.show"])
+        waitForLabel("lab.compare.setup", containing: "10 pressure iterations")
+        let variable = app.segmentedControls["lab.compare.variable"]
+        reveal(variable); variable.buttons["Rotation"].tap()
+        waitForLabel("lab.compare.setup", containing: "opposite rotation")
+        tap(app.buttons["lab.compare.predict.1"])
+        waitForLabel("lab.compare.readout", containing: "Step 0 (latest")
+        for _ in 0..<3 { tap(app.buttons["transport.step"]) }
+        waitForLabel("lab.compare.readout", containing: "Step 3 (latest; both runs at step 3)")
+        let views = app.segmentedControls["lab.compare.view"]
+        reveal(views); views.buttons["A − B"].tap()
+        waitForLabel("lab.compare.layout", containing: "Showing A − B.")
+        shot("compare-difference")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            waitForLabel("lab.compare.readout", containing: "Step 3 (latest; both runs at step 3)")
+            shot("compare-\(orientation.rawValue)")
+        }
+        tap(app.buttons["transport.restart"])
+        waitForLabel("lab.compare.readout", containing: "Step 0 (latest")
+        tap(app.switches["lab.compare.show"])
+        XCTAssertTrue(app.switches["lab.loop.show"].waitForExistence(timeout: 5), "Tools return after the comparison")
+    }
+
     func testEveryLessonWorkflowAndSquareLayout() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         for (index, title) in ["Dye carried by a flow", "Two interacting vortices", "Stretching dye by stirring"].enumerated() {

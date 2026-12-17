@@ -1,0 +1,6 @@
+lifecycle: 5 repeated captures reused one trace of 5242880 bytes (20 textures of 256² rg16Float)
+lifecycle: clear released the trace with fields bitwise unchanged; restart released it and equals a fresh lesson at step 0
+lifecycle: forced GPU failure → "Capture unavailable: The GPU did not complete the capture. Capture again to retry."; retry captured step 1
+lifecycle: armed + Run captured step 2 → 3 and kept running; closing released the trace; Free Play does not offer it
+PASS: lifecycle
+2026-12-17 11:14:36.080 lab-projection[59040:114335278] Metal API Validation Enabled

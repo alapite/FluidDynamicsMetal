@@ -80,3 +80,60 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   - iPad 19/19 (after the first-drag test redesign)
   - `git diff --check` clean
 - **First-drag test redesigned:** `testFirstFreePlayDragDepositsDyeAtItsStart` now checks a still first press before dragging, and its dye detector no longer rejects dense pale-cyan dye. It passes iPad 4/4 and iPhone 4/4 focused, and iPad 19/19 in the full suite.
+
+## G4 — Solver inspection candidate (2026-12-17)
+
+**Result: passed (automated + simulator).** Full report: [verification/fluid-lab/G4.md](verification/fluid-lab/G4.md).
+
+- **Question taught:** what does pressure correct?
+- **Exact reproduction:**
+  1. Launch, then choose **Two interacting vortices** (Mac: ⌘3).
+  2. In the Lab panel, turn on **Show Equation Explorer**.
+  3. While paused, press **Capture next step**, then **Step** (Mac: ⌘→).
+  4. Choose **Most (50 to 90%)**. The readout shows the divergence RMS before and after and the % removed (the Vortices fixtures measure 65–80%), and the plot shows the Poisson residual rising while ∇·u falls.
+  5. In **Stage**, choose **Divergence before** for the quadrupole pattern, then **Pressure** with iterations **10** for low pressure at both cores.
+  6. Open **Why?** and **Show calculation**.
+  7. **Clear capture** or **Restart** releases the trace.
+- **Numerical truth:**
+  - zero input stays exactly zero;
+  - the manufactured RHS is recovered to half-precision rounding;
+  - the source pressure is a minimum (−3.75);
+  - GPU and CPU agree to 3 significant figures;
+  - 40 iterations remove 26–80% of the divergence across the lessons.
+- **Matrix:**
+  - builds pass;
+  - Mac 88/89 (one resize flake that passed 2/2 reruns);
+  - integration 71/71;
+  - iPhone 19/20 (baseline landscape);
+  - iPad 20/20;
+  - `git diff --check` clean.
+- **NOT TESTED:** hardware, the macOS 26 runtime, real accessibility settings, the five-learner protocol.
+
+## G5 — Comparison candidate (2026-12-17)
+
+**Result: passed (automated + simulator).** Full report: [verification/fluid-lab/G5.md](verification/fluid-lab/G5.md).
+
+- **Question taught:** which change caused that difference?
+- **Exact reproduction:**
+  1. Launch, then choose **Two interacting vortices** (Mac: ⌘3).
+  2. In the Lab panel, turn on **Compare A and B**. Both runs restart at step 0.
+  3. Choose **Rotation**. The setup line reads "A: Same rotation, 40 pressure iterations. B: the same except opposite rotation."
+  4. Choose a prediction, then Step three times (Mac: ⌘→). The readout shows "Step 3 (latest; both runs at step 3)" with energy A 4.73e+03 and B 2.45e+03.
+  5. Choose **A − B**: the left cores cancel, and the right core shows twice A's spin.
+  6. Use ◀ and **Latest** to move the history cursor.
+  7. **Restart** returns both runs to step 0. Turning the comparison off releases run B.
+  
+  For the pressure-iteration example, choose **Stretching dye by stirring**, **Strong**, then **Pressure iterations**, and Run to step 600. B's energy ends at 12.9× A's, a numerical instability from too few iterations.
+- **Numerical truth:**
+  - identical runs are bitwise equal at 0/1/100/600, and A − B is exactly 0;
+  - swapping A and B negates A − B;
+  - constant (3, 4) gives energy 12.5 × 65,536 and zero enstrophy.
+- **Cost:** 1.128× two serial single-run advances (budget 1.25×); 3.83 MB extra.
+- **Matrix:**
+  - builds pass;
+  - Mac 91/92 (a resize flake that passed 2/2 reruns);
+  - integration 76/76;
+  - iPhone 20/21 (baseline landscape);
+  - iPad 21/21;
+  - `git diff --check` clean.
+- **NOT TESTED:** hardware, the macOS 26 runtime, real accessibility settings, the five-learner protocol.

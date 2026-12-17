@@ -99,11 +99,20 @@ final class FluidSimulation {
     }
     /// Red-black over-relaxation sweeps per step (two passes each: the same 40 passes as the former 40 Jacobi iterations).
     static let pressureSweeps = 20
+    /// Red or black passes per production step.
+    static let pressurePasses = 2 * pressureSweeps
+    /// `pressurePasses` alternates red and black passes starting with red; the production default is 40.
+    /// `trace` (Fluid Lab D1) copies each stage into its own textures before the slab is reused; it
+    /// never changes what the step computes.
     func encodeStep(command: MTLCommandBuffer, tuning: SimulationTuning, contacts: [FluidContact] = [], radius: Float? = nil,
-                    mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int) {
+                    mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int,
+                    pressurePasses: Int = FluidSimulation.pressurePasses, trace: ProjectionTrace? = nil) {
         var data = uniform(tuning: tuning)
+        trace?.record(.start, from: velocity.ping, command: command)
         pass("advectVelocity", command: command, data: data, sources: [velocity.ping, velocity.ping], destination: velocity.pong); velocity.swap()
         pass("advect", command: command, data: data, sources: [velocity.ping, density.ping], destination: density.pong); density.swap()
+        trace?.record(.transportedVelocity, from: velocity.ping, command: command)
+        trace?.record(.transportedDye, from: density.ping, command: command)
         if mode == .freePlay {
             for batch in Renderer.contactBatches(contacts) {
                 Renderer.writeContacts(batch, tuning: tuning, radius: radius ?? tuning.radius, to: &data)
@@ -114,14 +123,21 @@ final class FluidSimulation {
             data.impulseScalar.x = ExperimentRecipes.stirringAmplitude(step: step, adjustment: adjustment)
             pass("scriptedForce", command: command, data: data, sources: [velocity.ping, stirring[step / ExperimentRecipes.phaseLength]], destination: velocity.pong); velocity.swap()
         }
+        trace?.record(.forced, from: velocity.ping, command: command)
         pass("vorticity", command: command, data: data, sources: [velocity.ping], destination: confinementCurl.pong); confinementCurl.swap()
         pass("vorticityConfinement", command: command, data: data, sources: [velocity.ping, confinementCurl.ping], destination: velocity.pong); velocity.swap()
+        trace?.record(.confined, from: velocity.ping, command: command)
         pass("divergence", command: command, data: data, sources: [velocity.ping], destination: divergence.pong); divergence.swap()
-        for _ in 0..<Self.pressureSweeps {
-            pass("pressureRed", command: command, data: data, sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
-            pass("pressureBlack", command: command, data: data, sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
+        trace?.record(.divergence, from: divergence.ping, command: command)
+        // Warm start: the pressure solve begins from the previous step's final pressure (zero after a reset).
+        trace?.recordPressure(after: 0, from: pressure.ping, command: command)
+        for index in 0..<max(0, pressurePasses) {
+            pass(index.isMultiple(of: 2) ? "pressureRed" : "pressureBlack", command: command, data: data,
+                 sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
+            trace?.recordPressure(after: index + 1, from: pressure.ping, command: command)
         }
         pass("gradient", command: command, data: data, sources: [pressure.ping, velocity.ping], destination: velocity.pong); velocity.swap()
+        trace?.record(.corrected, from: velocity.ping, command: command)
         // Passive markers, the material grid and the seed trail move with the pressure-corrected
         // velocity, the most nearly divergence-free field of the step.
         particles.encodeAdvance(command: command, velocity: velocity.ping)

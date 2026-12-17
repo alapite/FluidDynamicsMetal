@@ -1,0 +1,19 @@
+| Fixture | Iterations | Residual RMS (GPU) | Residual RMS (CPU) | Interior ∇·u RMS (GPU) | (CPU) | Every-cell ∇·u RMS (GPU) |
+|---|---|---|---|---|---|---|
+| zero | 0 | 0 | 0 | 0 | 0 | 0 |
+| zero | 1 | 0 | 0 | 0 | 0 | 0 |
+| zero | 5 | 0 | 0 | 0 | 0 | 0 |
+| zero | 10 | 0 | 0 | 0 | 0 | 0 |
+| zero | 20 | 0 | 0 | 0 | 0 | 0 |
+| zero | 40 | 0 | 0 | 0 | 0 | 0 |
+numerics: zero velocity → divergence, pressure, residual and corrected velocity exactly 0 at every stored iteration
+numerics: manufactured p = 0.8 cos 2πs cos 4πt + 0.3 sin 6πst → residual RMS 3.13e−08 vs RHS RMS 2.16e−03 (ratio 1.45e−05; half rounding of the RHS alone 3.13e−08)
+| source | 0 | 3.91e−03 | 3.91e−03 | 3.97e−03 | 3.97e−03 | 3.91e−03 |
+| source | 1 | 8.39e−03 | 8.39e−03 | 3.97e−03 | 3.97e−03 | 3.90e−03 |
+| source | 5 | 0.0302 | 0.0302 | 3.82e−03 | 3.82e−03 | 3.76e−03 |
+| source | 10 | 0.0457 | 0.0457 | 3.47e−03 | 3.47e−03 | 3.42e−03 |
+| source | 20 | 0.0521 | 0.0521 | 2.65e−03 | 2.65e−03 | 2.61e−03 |
+| source | 40 | 0.0363 | 0.0363 | 1.58e−03 | 1.58e−03 | 1.55e−03 |
+numerics: outward Gaussian source → p − mean at the centre −3.7539 (negative: ∇²p = ∇·u* > 0 makes a pressure minimum, and u = u* − ∇p points inward); interior divergence RMS 3.97e−03 → 1.58e−03
+PASS: numerics
+2026-12-17 11:14:42.444 lab-projection[59095:114335538] Metal API Validation Enabled

@@ -178,6 +178,10 @@ struct SimulationState {
     private(set) var shape = ShapeLab()
     private(set) var paths = PathLab()
     private(set) var loop = LoopLab()
+    /// Release 4: Equation Explorer. Observation only: its trace copies one step's stages.
+    private(set) var projection = ProjectionLab()
+    /// Release 5: matched A/B runs. Run B is a separate simulation owned by the Renderer.
+    private(set) var comparison = ComparisonLab()
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
     private(set) var stepCount = 0
@@ -210,9 +214,9 @@ struct SimulationState {
         return true
     }
     var acceptsInput: Bool { mode == .freePlay && shouldAdvance && !lab.isInspecting && !canvasToolActive }
-    var offersGrid: Bool { mode == .experiment(.dyeStretching) }
-    var offersPaths: Bool { mode.experiment != nil }
-    var offersLoop: Bool { mode == .experiment(.interactingVortices) }
+    var offersGrid: Bool { mode == .experiment(.dyeStretching) && !comparing }
+    var offersPaths: Bool { mode.experiment != nil && !comparing }
+    var offersLoop: Bool { mode == .experiment(.interactingVortices) && !comparing }
     var offersStyles: Bool { !mode.is3D }
     var showsGrid: Bool { offersGrid && shape.showsGrid }
     var showsPaths: Bool { offersPaths && (paths.showsStreamline || paths.showsTrail) }
@@ -284,8 +288,73 @@ struct SimulationState {
         guard showsLoop, value.map({ $0.primary.circle == loop.circle && $0.primary.resolution == loop.resolution }) ?? true else { return false }
         return loop.result.accept(value, id: id, generation: lab.snapshotGeneration)
     }
+    // Matched comparison
+    /// Starting turns the other lesson tools off; the Renderer restarts both runs afterwards.
+    mutating func setComparisonShown(_ value: Bool) {
+        guard offersComparison || !value else { return }
+        let wide = comparison.wide
+        if value {
+            if let lesson = mode.experiment, !ComparisonVariable.offered(for: lesson).contains(comparison.variable) {
+                comparison.variable = ComparisonVariable.offered(for: lesson)[0]
+            }
+            comparison.shows = true; comparison.failure = nil
+            lab.setInspecting(false); shape.selectingCell = false; paths.placingSeed = false
+            loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
+            projection = ProjectionLab()
+        } else {
+            comparison = ComparisonLab(); comparison.wide = wide
+        }
+    }
+    /// B could not be created: A continues alone and the reason is shown.
+    mutating func failComparison(_ reason: String) {
+        let wide = comparison.wide
+        comparison = ComparisonLab(); comparison.wide = wide; comparison.failure = reason
+    }
+    /// The comparison keeps running after an explained clean restart.
+    mutating func noteComparisonFailure(_ reason: String) { comparison.failure = reason }
+    mutating func setComparisonVariable(_ value: ComparisonVariable) {
+        guard comparing, let lesson = mode.experiment, ComparisonVariable.offered(for: lesson).contains(value) else { return }
+        comparison.variable = value
+    }
+    mutating func setComparisonView(_ value: ComparisonView) { guard comparing else { return }; comparison.view = value }
+    mutating func setComparisonWide(_ value: Bool) { comparison.wide = value }
+    mutating func predictComparison(_ value: ComparisonPrediction) { guard comparing else { return }; comparison.prediction = value }
+    mutating func setComparisonWhy(_ value: Bool) { comparison.showsWhy = value && comparison.prediction != nil }
+    mutating func setComparisonCalculation(_ value: Bool) { comparison.showsCalculation = value }
+    mutating func moveComparisonCursor(by delta: Int) { comparison.moveCursor(by: delta) }
+    mutating func showLatestComparisonSample() { comparison.cursor = nil }
+    @discardableResult mutating func acceptComparisonSample(_ sample: ComparisonSample, generation: UInt64) -> Bool {
+        comparing && generation == lab.snapshotGeneration && comparison.append(sample, generation: generation)
+    }
+    // Equation Explorer
+    mutating func setProjectionShown(_ value: Bool) {
+        guard offersProjection || !value else { return }
+        if value { projection.shows = true } else { projection = ProjectionLab() }
+    }
+    @discardableResult mutating func armProjection() -> Bool {
+        guard canArmProjection else { return false }
+        projection.arm(); return true
+    }
+    mutating func clearProjectionCapture() { projection.clearCapture() }
+    /// Called for the accepted step the solver is about to encode; true when that step is captured.
+    mutating func beginProjectionCapture(fromStep step: Int) -> Bool {
+        showsProjection && projection.begin(fromStep: step, generation: lab.snapshotGeneration)
+    }
+    @discardableResult mutating func acceptProjection(_ value: ProjectionDiagnostics?, fromStep step: Int, generation: UInt64) -> Bool {
+        guard showsProjection, generation == lab.snapshotGeneration else { return false }
+        return projection.accept(value, fromStep: step, generation: generation)
+    }
+    mutating func failProjection(_ reason: String) { if showsProjection { projection.fail(reason) } }
+    mutating func selectProjectionStage(_ stage: ProjectionStage?) { guard showsProjection else { return }; projection.stage = stage }
+    mutating func selectProjectionIteration(_ index: Int) {
+        guard showsProjection, ProjectionDiagnostics.iterations.indices.contains(index) else { return }
+        projection.iterationIndex = index
+    }
+    mutating func predictProjection(_ value: ProjectionPrediction) { guard showsProjection else { return }; projection.prediction = value }
+    mutating func setProjectionWhy(_ value: Bool) { projection.showsWhy = value && projection.prediction != nil }
+    mutating func setProjectionCalculation(_ value: Bool) { projection.showsCalculation = value }
     /// Inspect is an explicit Free Play tool and part of Two interacting vortices.
-    var offersProbe: Bool { mode == .freePlay || mode == .experiment(.interactingVortices) }
+    var offersProbe: Bool { (mode == .freePlay || mode == .experiment(.interactingVortices)) && !comparing }
     mutating func setInspecting(_ value: Bool) {
         guard offersProbe || !value else { return }
         lab.setInspecting(value)
@@ -372,6 +441,8 @@ struct SimulationState {
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
         lab.invalidateSnapshots(grid: nil)
         shape.result.clear(); paths.result.clear(); loop.result.clear()
+        projection.clearCapture()
+        comparison.clearHistory(generation: lab.snapshotGeneration)
     }
     mutating func finishReset() { resetting = false }
     mutating func selectMode(_ mode: SimulationMode) {
@@ -379,7 +450,8 @@ struct SimulationState {
         self.mode = mode
         startingOutlineEnabled = false
         lab.resetForModeChange()
-        shape = ShapeLab(); loop = LoopLab(); paths = PathLab(); paths.resetSeed(for: mode.experiment)
+        shape = ShapeLab(); loop = LoopLab(); paths = PathLab(); paths.resetSeed(for: mode.experiment); projection = ProjectionLab()
+        let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
         if let lesson = mode.experiment {
             adjustment = lesson.defaultAdjustment; tuning = .lesson
             field = lesson.defaultField; displayOptions = lesson.defaultDisplayOptions; userPaused = true

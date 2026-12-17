@@ -112,6 +112,9 @@ final class LabPanelView: UIStackView {
                 row.addArrangedSubview(button(spec.title, id: spec.id, accessibilityLabel: spec.accessibilityLabel, action: .press(spec.id)))
             }
             return row
+        case .plot(let id, _, _, _, _):
+            let plot = LabPlotView(); plot.accessibilityIdentifier = id
+            return plot
         }
     }
 
@@ -141,6 +144,49 @@ final class LabPanelView: UIStackView {
         case .buttons(_, let specs):
             guard let row = view as? UIStackView else { return }
             for (child, spec) in zip(row.arrangedSubviews, specs) { (child as? UIButton)?.isEnabled = spec.enabled }
+        case .plot(_, let title, let xLabels, let series, let summary):
+            (view as? LabPlotView)?.show(title: title, xLabels: xLabels, series: series, summary: summary)
+        }
+    }
+}
+
+/// A `.plot` item: title, drawing and legend, read by VoiceOver as one element with the full text alternative.
+final class LabPlotView: UIStackView {
+    private let title = UILabel()
+    private let canvas = PlotCanvas()
+    private let legend = UILabel()
+
+    init() {
+        super.init(frame: .zero)
+        axis = .vertical; spacing = 4
+        for label in [title, legend] {
+            label.adjustsFontForContentSizeCategory = true; label.numberOfLines = 0
+        }
+        title.font = .preferredFont(forTextStyle: .caption1).withWeight(.medium)
+        legend.font = .preferredFont(forTextStyle: .caption2)
+        canvas.backgroundColor = .secondarySystemBackground; canvas.contentMode = .redraw
+        canvas.heightAnchor.constraint(equalToConstant: 110).isActive = true
+        for view in [title, canvas, legend] { addArrangedSubview(view) }
+        isAccessibilityElement = true; accessibilityTraits = .image
+    }
+    required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func show(title text: String, xLabels: [String], series: [LabPlotSeries], summary: String) {
+        let layout = LabPlotLayout(series: series)
+        title.text = text
+        let styles = series.map { "\($0.dashed ? "dashed" : "solid") \($0.name)" }.joined(separator: ", ")
+        legend.text = "\(styles). Points at \(xLabels.joined(separator: ", ")), evenly spaced; vertical range \(layout.range)."
+        canvas.series = series; canvas.layout = layout; canvas.setNeedsDisplay()
+        accessibilityLabel = text; accessibilityValue = summary
+    }
+
+    private final class PlotCanvas: UIView {
+        var series: [LabPlotSeries] = []
+        var layout: LabPlotLayout?
+        override func draw(_ rect: CGRect) {
+            guard let layout, let context = UIGraphicsGetCurrentContext() else { return }
+            layout.draw(in: context, rect: bounds, series: series, colors: [UIColor.systemBlue.cgColor, UIColor.systemOrange.cgColor],
+                        axis: UIColor.secondaryLabel.cgColor, flipped: true)
         }
     }
 }

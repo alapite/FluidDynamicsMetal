@@ -101,6 +101,30 @@ final class FieldVisualization {
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: 6, indexType: .uint16, indexBuffer: simulation.indices, indexBufferOffset: 0)
         encoder.endEncoding()
     }
+    /// Fluid Lab D3: one captured stage with the common scale of its group. Reads only the trace texture.
+    func encodeProjectionStage(command: MTLCommandBuffer, texture: MTLTexture, destination: MTLTexture, viewport: MTLViewport,
+                               display: ProjectionDisplay, diagnostics d: ProjectionDiagnostics, iterationIndex: Int,
+                               vertices: MTLBuffer, indices: MTLBuffer) {
+        let floor: Float = 1e-6
+        var choice: UInt32, stats = SIMD4<Float>(0, 1, 1, 1), uniforms = SIMD4<Float>.zero
+        switch display {
+        case .dye: choice = 0
+        case .velocity: choice = 2; uniforms.x = max(floor, Float(d.velocityExtent))
+        case .divergence: choice = 3; uniforms.y = max(floor, Float(d.divergenceExtent))
+        case .pressure:
+            choice = 1
+            stats = SIMD4(Float(d.pressure[iterationIndex].all.mean), 1, 1, max(floor, Float(d.pressureExtent)))
+        }
+        let encoder = Self.encoder(command: command, destination: destination, viewport: viewport, load: .clear)
+        encoder.setRenderPipelineState(fieldPipeline)
+        encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+        for index in 0..<3 { encoder.setFragmentTexture(texture, index: index) }
+        encoder.setFragmentBytes(&stats, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
+        encoder.setFragmentBytes(&choice, length: 4, index: 1)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: 6, indexType: .uint16, indexBuffer: indices, indexBufferOffset: 0)
+        encoder.endEncoding()
+    }
     func encodePresentation(command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture,
                             viewport: MTLViewport, pointSize: SIMD2<Float>, mode: SimulationMode,
                             field: DisplayField, options: DisplayOptions, showsStartingOutline: Bool = false,

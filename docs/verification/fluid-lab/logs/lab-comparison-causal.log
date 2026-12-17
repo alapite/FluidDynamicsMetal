@@ -1,0 +1,17 @@
+| Lesson | B differs in | Step | Energy A | Energy B | B ÷ A | Enstrophy A | Enstrophy B |
+|---|---|---|---|---|---|---|---|
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 0 | 1.30e+04 | 2.93e+04 | 2.250 | 35.4929 | 79.8608 |
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 100 | 1.25e+04 | 2.75e+04 | 2.194 | 34.0478 | 88.2681 |
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 300 | 1.15e+04 | 2.42e+04 | 2.099 | 54.5681 | 82.0405 |
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 600 | 1.01e+04 | 2.05e+04 | 2.024 | 27.2073 | 40.1378 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 0 | 4.75e+03 | 2.46e+03 | 0.517 | 14.9647 | 7.2965 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 100 | 4.23e+03 | 2.23e+03 | 0.528 | 13.1578 | 6.5337 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 300 | 3.59e+03 | 1.91e+03 | 0.532 | 15.5692 | 6.2491 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 600 | 2.95e+03 | 1.59e+03 | 0.541 | 16.5069 | 13.3703 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations. Both use the lesson's speed and setting; only the solver changes. | 0 | 0 | 0 | 0.000 | 0 | 0 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations. Both use the lesson's speed and setting; only the solver changes. | 100 | 7.88e+04 | 3.40e+05 | 4.317 | 106.4273 | 8.09e+04 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations. Both use the lesson's speed and setting; only the solver changes. | 300 | 6.30e+04 | 3.80e+05 | 6.038 | 416.1634 | 9.70e+04 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations. Both use the lesson's speed and setting; only the solver changes. | 600 | 3.04e+04 | 3.90e+05 | 12.854 | 182.0789 | 1.01e+05 |
+causal: each single-parameter change gives a different energy history (table above)
+PASS: causal
+2026-12-17 11:09:22.480 lab-comparison[55479:114321345] Metal API Validation Enabled

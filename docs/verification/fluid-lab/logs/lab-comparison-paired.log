@@ -1,0 +1,5 @@
+Dye carried by a flow (1.0 cells per step): identical A and B bitwise equal (velocity, dye, pressure, curl, particles), equal energy and enstrophy, and A − B exactly zero for all four fields at steps 0, 1, 100, 600; no texture or particle buffer shared; 601 samples
+Two interacting vortices (Opposite rotation): identical A and B bitwise equal (velocity, dye, pressure, curl, particles), equal energy and enstrophy, and A − B exactly zero for all four fields at steps 0, 1, 100, 600; no texture or particle buffer shared; 601 samples
+Stretching dye by stirring (Strong): identical A and B bitwise equal (velocity, dye, pressure, curl, particles), equal energy and enstrophy, and A − B exactly zero for all four fields at steps 0, 1, 100, 600; no texture or particle buffer shared; 601 samples
+PASS: paired
+2026-12-17 11:09:08.527 lab-comparison[55377:114320781] Metal API Validation Enabled
