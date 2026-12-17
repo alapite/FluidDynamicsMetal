@@ -53,6 +53,12 @@ fragment half2 resampleField(VertexOut fragmentIn [[stage_in]],
     return half2(oldField.sample(clampedSampler, fragmentIn.textureCoorinates).xy * velocityScale);
 }
 
+// The same nearest resample for the single-precision (r32Float) pressure slab.
+fragment float4 resampleScalar(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> oldField [[texture(0)]]) {
+    constexpr sampler clampedSampler(coord::normalized, address::clamp_to_edge, filter::nearest);
+    return float4(oldField.sample(clampedSampler, fragmentIn.textureCoorinates).x, 0, 0, 0);
+}
+
 //Fluid Dynamics Render Encoder
 
 // GPU ABI: matches StaticData in SimulationTypes.swift. Offsets: 0, 80, 160, 168,
@@ -182,15 +188,19 @@ fragment half2 divergence(VertexOut fragmentIn [[stage_in]], texture2d<float, ac
 // edge clamp and warm start as plain Jacobi, but each pass updates only one colour of a checkerboard
 // from the freshly updated other colour, and over-relaxes by `pressureRelaxation`. This removes the
 // large-scale divergence that Jacobi leaves behind in the same number of passes.
+// Pressure is stored in single precision (r32Float): lesson pressures reach |p| ≈ 13, where half-precision
+// spacing (≈ 8e−3) would dominate the divergence the correction leaves behind.
+// Warm-started over-relaxation is stable only with enough passes per step: (ω − 1)^(passes/2) must stay
+// below 1/3, about 21 passes at ω = 1.9 (docs/verification/fluid-lab/INVESTIGATION-PRESSURE.md).
 constant float pressureRelaxation = 1.9;
 
-static half2 redBlackPressure(VertexOut fragmentIn, texture2d<float, access::sample> x, texture2d<float, access::sample> b,
+static float4 redBlackPressure(VertexOut fragmentIn, texture2d<float, access::sample> x, texture2d<float, access::sample> b,
                               constant BufferData &bufferData, uint colour) {
     constexpr sampler fluid_sampler(filter::nearest);
     float2 uv = fragmentIn.textureCoorinates;
     float centre = x.sample(fluid_sampler, uv).x;
     uint2 cell = uint2(fragmentIn.position.xy);
-    if (((cell.x + cell.y) & 1) != colour) return half2(centre, 0.0);
+    if (((cell.x + cell.y) & 1) != colour) return float4(centre, 0, 0, 0);
 
     float2 xOffset = float2(bufferData.offsets.x, 0.0);
     float2 yOffset = float2(0.0, bufferData.offsets.y);
@@ -199,15 +209,15 @@ static half2 redBlackPressure(VertexOut fragmentIn, texture2d<float, access::sam
     float xb = x.sample(fluid_sampler, uv - yOffset).x;
     float xt = x.sample(fluid_sampler, uv + yOffset).x;
     float gaussSeidel = (xl + xr + xb + xt - b.sample(fluid_sampler, uv).x) / 4;
-    return half2(centre + pressureRelaxation * (gaussSeidel - centre), 0.0);
+    return float4(centre + pressureRelaxation * (gaussSeidel - centre), 0, 0, 0);
 }
 
-fragment half2 pressureRed(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> x [[texture(0)]],
+fragment float4 pressureRed(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> x [[texture(0)]],
                            texture2d<float, access::sample> b [[texture(1)]], constant BufferData &bufferData [[buffer(0)]]) {
     return redBlackPressure(fragmentIn, x, b, bufferData, 0);
 }
 
-fragment half2 pressureBlack(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> x [[texture(0)]],
+fragment float4 pressureBlack(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> x [[texture(0)]],
                              texture2d<float, access::sample> b [[texture(1)]], constant BufferData &bufferData [[buffer(0)]]) {
     return redBlackPressure(fragmentIn, x, b, bufferData, 1);
 }
@@ -1036,6 +1046,9 @@ kernel void combineComparisonStatistics(device const float4 *a [[buffer(0)]], de
 // run's own mean (the gauge is not fixed); dye and curl are plain differences.
 fragment half2 comparisonDifference(VertexOut in [[stage_in]], texture2d<float> a [[texture(0)]], texture2d<float> b [[texture(1)]],
                                     device const float4 *stats [[buffer(0)]], constant uint &field [[buffer(1)]]) {
+    // IEEE arithmetic here: with single-precision pressure, fast-math reassociation of (a − b) − m would make
+    // the swapped run (b − a) + m differ from the exact negation in the last bit.
+#pragma METAL fp math_mode(safe)
     constexpr sampler s(filter::nearest);
     float2 va = a.sample(s, in.textureCoorinates).xy, vb = b.sample(s, in.textureCoorinates).xy;
     if (field == 2) return half2(va - vb);

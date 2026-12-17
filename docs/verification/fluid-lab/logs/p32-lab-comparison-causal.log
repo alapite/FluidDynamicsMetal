@@ -1,0 +1,17 @@
+| Lesson | B differs in | Step | Energy A | Energy B | B ÷ A | Enstrophy A | Enstrophy B |
+|---|---|---|---|---|---|---|---|
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 0 | 1.30e+04 | 2.93e+04 | 2.250 | 35.4929 | 79.8608 |
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 100 | 1.25e+04 | 2.75e+04 | 2.194 | 34.0130 | 88.1495 |
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 300 | 1.16e+04 | 2.42e+04 | 2.098 | 54.4873 | 82.0952 |
+| Dye carried by a flow | Initial speed: the same except initial speed 1.5 cells per step. | 600 | 1.01e+04 | 2.05e+04 | 2.020 | 27.1333 | 40.1244 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 0 | 4.75e+03 | 2.46e+03 | 0.517 | 14.9647 | 7.2965 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 100 | 4.23e+03 | 2.23e+03 | 0.528 | 13.1589 | 6.5346 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 300 | 3.59e+03 | 1.91e+03 | 0.532 | 15.5488 | 6.2428 |
+| Two interacting vortices | Rotation: the same except opposite rotation. | 600 | 2.95e+03 | 1.59e+03 | 0.540 | 16.4883 | 13.3497 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations, fewer than the solver needs to stay stable (about 21). Both use the lesson's speed and setting; only the solver changes. | 0 | 0 | 0 | 0.000 | 0 | 0 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations, fewer than the solver needs to stay stable (about 21). Both use the lesson's speed and setting; only the solver changes. | 100 | 7.89e+04 | 3.38e+05 | 4.291 | 106.4466 | 7.98e+04 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations, fewer than the solver needs to stay stable (about 21). Both use the lesson's speed and setting; only the solver changes. | 300 | 6.30e+04 | 3.65e+05 | 5.791 | 416.0220 | 9.08e+04 |
+| Stretching dye by stirring | Pressure iterations: the same except 10 pressure iterations, fewer than the solver needs to stay stable (about 21). Both use the lesson's speed and setting; only the solver changes. | 600 | 3.04e+04 | 3.89e+05 | 12.806 | 181.9242 | 9.90e+04 |
+causal: each single-parameter change gives a different energy history (table above)
+PASS: causal
+2026-12-17 13:37:39.460 lab-comparison[62219:114751544] Metal API Validation Enabled

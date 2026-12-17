@@ -141,7 +141,10 @@ enum ComparisonCopy {
     static let allocationFailure = "There was not enough GPU memory for a second run. A continues on its own."
     static let sampleFailure = "A comparison step did not complete on the GPU, so both runs restarted together."
     static let help = "Both runs start from the same recipe and advance together, one step each per accepted step. Changing the lesson setting or the compared parameter restarts both. Hand input, probes and other tools are off while comparing."
-    static let why = "Everything except the one parameter is identical: the same recipe, grid, step count and settings. So any difference between A and B at the same step was caused by that parameter (and by its effects on later steps). Kinetic energy ½Σ|u|²ΔA measures how much motion there is; enstrophy ½Σω²ΔA measures how much spin. Neither is conserved here: the solver has no explicit viscosity, but numerical smoothing removes energy and enstrophy over time, and fewer pressure iterations leave more divergence."
+    static let why = "Everything except the one parameter is identical: the same recipe, grid, step count and settings. So any difference between A and B at the same step was caused by that parameter (and by its effects on later steps). Kinetic energy ½Σ|u|²ΔA measures how much motion there is; enstrophy ½Σω²ΔA measures how much spin. Neither is conserved here: the solver has no explicit viscosity, and numerical smoothing removes energy and enstrophy over time."
+    /// Pressure iterations: B's growth is an instability of the solver's shortcut, not physics and not merely leftover divergence.
+    static let pressureWhy = "Pressure iterations: B is not a different fluid. Each step's pressure solve starts from the previous step's pressure and over-relaxes every update by a factor of 1.9. That shortcut is stable only with enough iterations per step, about 21 at this setting. With 10, the part of the pressure the solve fails to correct comes back with the opposite sign on the next step and grows, so within about 60 steps B fills with grid-scale noise. The same happens in every lesson, and B's energy and enstrophy rise to a level set by the solver, not by the recipe. This is a numerical instability, not physics. A's 40 iterations are about twice the limit and stay stable."
+    static func why(_ variable: ComparisonVariable?) -> String { variable == .pressureIterations ? why + "\n" + pressureWhy : why }
     static let calculation = "Energy E = ½ Σ |u|² ΔA and enstrophy Z = ½ Σ ω² ΔA over every cell, ΔA = 1 cell², the edge ring included (its velocity is zero). ω is the solver's final curl ½(∂v/∂x − ∂u/∂y) by central differences with edge clamping. Units: cells⁴/step² for E and cells²/step² for Z. Reduced on the GPU after every accepted step; at most 601 entries per run (steps 0 to 600). Paused redraws add nothing."
 
     static func fixed(_ value: Double, _ places: Int) -> String { LabToolCopy.fixed(value, places) }
@@ -153,7 +156,7 @@ enum ComparisonCopy {
         switch s.variable {
         case .initialSpeed?: return a + " B: the same except initial speed \(s.adjustmentB.title)."
         case .rotation?: return a + " B: the same except \(s.adjustmentB.title.lowercased())."
-        case .pressureIterations?: return a + " B: the same except \(s.pressurePassesB) pressure iterations. Both use the lesson's speed and setting; only the solver changes."
+        case .pressureIterations?: return a + " B: the same except \(s.pressurePassesB) pressure iterations, fewer than the solver needs to stay stable (about 21). Both use the lesson's speed and setting; only the solver changes."
         case nil: return a + " B: identical."
         }
     }

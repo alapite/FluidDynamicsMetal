@@ -296,7 +296,7 @@ extension LabPanelModel {
                            series: ComparisonCopy.plotSeries(history) { $0.enstrophy },
                            summary: ComparisonCopy.plotSummary(history, name: "Enstrophy") { $0.enstrophy }))
         items.append(.toggle(id: "lab.compare.why", title: "Why?", on: comparison.showsWhy, enabled: true))
-        if comparison.showsWhy { items.append(.text(id: "lab.compare.whyText", text: ComparisonCopy.why, prominent: false)) }
+        if comparison.showsWhy { items.append(.text(id: "lab.compare.whyText", text: ComparisonCopy.why(state.comparisonSetup?.variable), prominent: false)) }
         items.append(.toggle(id: "lab.compare.calculation", title: "Show calculation", on: comparison.showsCalculation, enabled: true))
         if comparison.showsCalculation { items.append(.text(id: "lab.compare.calculationText", text: ComparisonCopy.calculation, prominent: false)) }
         return LabPanelSection(id: "lab.compare", items: items)

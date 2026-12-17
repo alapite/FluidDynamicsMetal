@@ -1,0 +1,9 @@
+| Lesson | pressure stage | ‖∇·u‖ 600 | 1500 | 3000 | E 600 | E 3000 | grid-scale share 3000 | verdict |
+|---|---|---|---|---|---|---|---|---|
+| Dye carried by a flow | ω1.9 warm ×40 (production) | 2.36e-04 | 1.72e-04 | 1.24e-04 | 1.01e+04 | 5.76e+03 | 0.000 | steady or falling |
+| Dye carried by a flow | ω1.9 warm ×24 | 2.40e-04 | 1.74e-04 | 1.26e-04 | 1.01e+04 | 5.81e+03 | 0.000 | steady or falling |
+| Two interacting vortices | ω1.9 warm ×40 (production) | 1.10e-04 | 9.64e-05 | 9.65e-05 | 2.95e+03 | 1.2e+03 | 0.002 | steady or falling |
+| Two interacting vortices | ω1.9 warm ×24 | 1.09e-04 | 9.52e-05 | 9.53e-05 | 2.95e+03 | 1.2e+03 | 0.002 | steady or falling |
+| Stretching dye by stirring | ω1.9 warm ×40 (production) | 6.40e-04 | 2.78e-04 | 1.58e-04 | 3.04e+04 | 6.39e+03 | 0.000 | steady or falling |
+| Stretching dye by stirring | ω1.9 warm ×24 | 6.60e-04 | 2.93e-04 | 1.53e-04 | 3.03e+04 | 6.24e+03 | 0.000 | steady or falling |
+PASS: endurance

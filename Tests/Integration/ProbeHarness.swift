@@ -74,6 +74,10 @@ final class ProbeCheck {
                   destinationBytesPerRow: w * 4, destinationBytesPerImage: w * h * 4)
         blit.endEncoding()
         finish(command)
+        if texture.pixelFormat == .r32Float {    // pressure: one float per texel
+            let floats = buffer.contents().bindMemory(to: Float.self, capacity: w * h)
+            return (0..<(w * h)).map { SIMD2(floats[$0], 0) }
+        }
         let halves = buffer.contents().bindMemory(to: Float16.self, capacity: w * h * 2)
         return (0..<(w * h)).map { SIMD2(Float(halves[2 * $0]), Float(halves[2 * $0 + 1])) }
     }
@@ -467,7 +471,7 @@ final class ProbeCheck {
         let simulation = renderer.simulation!
         var bytes: [UInt8] = []
         for texture in [simulation.velocity.ping!, simulation.density.ping!, simulation.finalCurl.ping!, simulation.pressure.ping!] {
-            bytes += read(texture).flatMap { [Float16($0.x).bitPattern, Float16($0.y).bitPattern] }.flatMap { [UInt8($0 & 0xff), UInt8($0 >> 8)] }
+            bytes += read(texture).withUnsafeBytes { Array($0) }
         }
         for buffer in [simulation.particles.positions, simulation.particles.history] {
             let shared = device.makeBuffer(length: buffer.length, options: .storageModeShared)!

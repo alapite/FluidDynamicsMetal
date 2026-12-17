@@ -1,0 +1,165 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /tmp/claude-501/s/058454406722/scratchpad/head-wt/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-aeukpopxdgcxqwedjujoilijansk/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-aeukpopxdgcxqwedjujoilijansk/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-12-17 14:12:47.427.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 14:12:47.427.
+Test Suite 'HUDUITests' started at 2026-12-17 14:12:47.427.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' started.
+    t =     0.00s Start Test at 2026-12-17 14:12:47.428
+    t =     0.09s Set Up
+    t =     0.09s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 14:12:47.666 xcodebuild[89450:114865240] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 14:12:47.666 xcodebuild[89450:114865240] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.77s             Wait for accessibility to load
+    t =     0.83s             Setting up automation session
+    t =     0.84s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     0.89s Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:89502
+    t =     2.02s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     2.08s     Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 14:12:49.508 xcodebuild[89450:114865240] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 14:12:49.508 xcodebuild[89450:114865240] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.56s         Wait for accessibility to load
+    t =     2.63s         Setting up automation session
+    t =     2.64s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.68s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     3.70s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     3.71s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     3.87s Click "experimentSelector" PopUpButton
+    t =     3.87s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.93s     Find the "experimentSelector" PopUpButton
+    t =     3.97s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     3.98s     Synthesize event
+    t =     4.45s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.50s Click "3D Dye Advection" MenuItem
+    t =     4.50s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.60s     Find the "3D Dye Advection" MenuItem
+    t =     4.64s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.64s     Synthesize event
+    t =     4.68s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     4.71s         Hover menu item '3D Dye Advection'
+    t =     4.71s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.76s             Find the "_popUpItemAction:" MenuItem
+    t =     4.80s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.80s             Synthesize event
+    t =     5.07s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.11s         Find the "_popUpItemAction:" MenuItem
+    t =     6.72s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.76s Find the "experimentSelector" PopUpButton
+    t =     6.82s Find the "FluidDynamicsMetalOSX" Window
+    t =     6.87s Click and drag from "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) to "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) -> (-100.0, -60.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds
+    t =     6.87s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.90s     Find the "FluidDynamicsMetalOSX" Window
+    t =     6.94s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =     6.95s     Found 1 interrupting element:
+    t =     6.95s Window at {{692.0, 30.0}, {368.0, 714.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     6.95s     Invoking UI interruption monitors for Window at {{692.0, 30.0}, {368.0, 714.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     6.95s Checking for user permission dialogs...
+    t =     6.95s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =     6.99s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =     7.02s Checking for Bluetooth Setup Assistant...
+    t =     7.02s             Find the Window at {{692.0, 30.0}, {368.0, 714.0}}
+    t =     7.08s Checking for Notification Center Banners...
+    t =     7.08s Checking for basic alerts
+    t =     7.09s             Checking existence of `"simulationControls" Window`
+    t =     7.12s             Find the "simulationControls" Window
+    t =     7.15s             Find the "simulationControls" Window
+    t =     7.18s No monitors handled UI interruption, checking to see if element still exists...
+    t =     7.18s             Checking existence of `"simulationControls" Window`
+    t =     7.21s Did not handle the interruption, but will attempt to continue…
+    t =     7.21s     Synthesize event
+    t =     7.26s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.31s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.35s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.39s         Find the "FluidDynamicsMetalOSX" Window
+    t =     8.14s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     8.20s Find the "FluidDynamicsMetalOSX" Window
+    t =     8.25s Waiting 10.0s for Dialog (First Match) to exist
+    t =     9.28s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =     9.28s         Checking existence of `Dialog (First Match)`
+    t =     9.29s Find the StaticText (First Match)
+    t =     9.30s Find the StaticText (Element at index 1)
+    t =     9.30s Find the "experimentSelector" PopUpButton
+    t =     9.37s Find the "transport.pause" Button
+    t =     9.42s Find the "stepCount" StaticText
+    t =     9.47s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =     9.47s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.56s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     9.59s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =     9.59s     Synthesize event
+    t =     9.68s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.73s Click "experimentSelector" PopUpButton
+    t =     9.73s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.80s     Find the "experimentSelector" PopUpButton
+    t =     9.84s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     9.84s     Synthesize event
+    t =    10.32s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.37s Click "3D Dye Advection" MenuItem
+    t =    10.37s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.46s     Find the "3D Dye Advection" MenuItem
+    t =    10.54s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    10.54s     Synthesize event
+    t =    10.58s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    10.61s         Hover menu item '3D Dye Advection'
+    t =    10.61s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.65s             Find the "_popUpItemAction:" MenuItem
+    t =    10.68s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    10.68s             Synthesize event
+    t =    11.01s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    11.05s         Find the "_popUpItemAction:" MenuItem
+    t =    12.61s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.67s Find the "experimentSelector" PopUpButton
+    t =    12.72s Checking existence of `"Run" Button`
+    t =    12.77s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' passed (12.768 seconds).
+Test Suite 'HUDUITests' passed at 2026-12-17 14:13:00.196.
+	 Executed 1 test, with 0 failures (0 unexpected) in 12.768 (12.768) seconds
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-17 14:13:00.196.
+	 Executed 1 test, with 0 failures (0 unexpected) in 12.768 (12.769) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 14:13:00.197.
+	 Executed 1 test, with 0 failures (0 unexpected) in 12.768 (12.770) seconds
+2026-12-17 14:13:00.493 xcodebuild[89450:114865240] [MT] IDETestOperationsObserverDebug: 13.357 elapsed -- Testing started completed.
+2026-12-17 14:13:00.493 xcodebuild[89450:114865240] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 14:13:00.493 xcodebuild[89450:114865240] [MT] IDETestOperationsObserverDebug: 13.357 sec, +13.357 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-aeukpopxdgcxqwedjujoilijansk/Logs/Test/Test-FluidDynamicsMetalOSX-2026.12.17_14-12-46-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

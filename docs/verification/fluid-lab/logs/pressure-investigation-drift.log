@@ -1,0 +1,23 @@
+| Lesson | passes | step | p mean | max |p| | half spacing at max |p| | mean b | ‖∇·u‖ |
+|---|---|---|---|---|---|---|---|
+| Dye carried by a flow | 40 | 50 | -0.0152 | 1.0527 | 9.77e-04 | 1.00e-11 | 2.17e-04 |
+| Dye carried by a flow | 40 | 100 | -0.0158 | 0.9712 | 4.88e-04 | -8.91e-11 | 2.08e-04 |
+| Dye carried by a flow | 40 | 200 | -0.0142 | 0.9316 | 4.88e-04 | -1.46e-10 | 2.73e-04 |
+| Dye carried by a flow | 40 | 300 | -0.0102 | 0.8960 | 4.88e-04 | -2.64e-11 | 3.00e-04 |
+| Dye carried by a flow | 40 | 600 | -0.0223 | 0.7969 | 4.88e-04 | -1.26e-10 | 2.36e-04 |
+| Two interacting vortices | 40 | 50 | -0.0051 | 0.8774 | 4.88e-04 | -9.28e-11 | 1.19e-04 |
+| Two interacting vortices | 40 | 100 | -0.0079 | 0.6719 | 4.88e-04 | -5.91e-11 | 1.10e-04 |
+| Two interacting vortices | 40 | 200 | -0.0228 | 0.5581 | 4.88e-04 | -1.36e-11 | 1.06e-04 |
+| Two interacting vortices | 40 | 300 | -0.0316 | 0.5815 | 4.88e-04 | -9.28e-11 | 1.08e-04 |
+| Two interacting vortices | 40 | 600 | -0.0371 | 0.4517 | 2.44e-04 | -3.18e-11 | 1.10e-04 |
+| Stretching dye by stirring | 40 | 50 | -0.0084 | 1.6338 | 9.77e-04 | -5.46e-11 | 2.80e-04 |
+| Stretching dye by stirring | 40 | 100 | -0.0835 | 13.2188 | 7.81e-03 | 1.43e-09 | 1.78e-03 |
+| Stretching dye by stirring | 40 | 200 | -0.0796 | 7.6133 | 3.91e-03 | -2.17e-10 | 1.36e-03 |
+| Stretching dye by stirring | 40 | 300 | -0.0744 | 6.7969 | 3.91e-03 | 1.57e-09 | 1.24e-03 |
+| Stretching dye by stirring | 40 | 600 | -0.0420 | 3.0352 | 1.95e-03 | 7.42e-10 | 6.40e-04 |
+| Stretching dye by stirring | 10 | 50 | -0.0094 | 22.2031 | 1.56e-02 | -4.44e-07 | 6.18e-01 |
+| Stretching dye by stirring | 10 | 100 | -0.1235 | 23.4375 | 1.56e-02 | -2.19e-06 | 1.64e+00 |
+| Stretching dye by stirring | 10 | 200 | -0.1335 | 24.5000 | 1.56e-02 | -3.89e-07 | 1.71e+00 |
+| Stretching dye by stirring | 10 | 300 | -0.1393 | 25.2188 | 1.56e-02 | 9.55e-07 | 1.72e+00 |
+| Stretching dye by stirring | 10 | 600 | -0.1480 | 24.5781 | 1.56e-02 | -7.63e-07 | 1.75e+00 |
+PASS: drift

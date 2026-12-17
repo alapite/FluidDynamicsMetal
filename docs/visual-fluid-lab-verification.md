@@ -90,7 +90,7 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   1. Launch, then choose **Two interacting vortices** (Mac: ⌘3).
   2. In the Lab panel, turn on **Show Equation Explorer**.
   3. While paused, press **Capture next step**, then **Step** (Mac: ⌘→).
-  4. Choose **Most (50 to 90%)**. The readout shows the divergence RMS before and after and the % removed (the Vortices fixtures measure 65–80%), and the plot shows the Poisson residual rising while ∇·u falls.
+  4. Choose **Most (50 to 90%)**. The readout shows the divergence RMS before and after and the % removed (the Vortices fixtures measure 65–86%), and the plot shows the Poisson residual rising while ∇·u falls.
   5. In **Stage**, choose **Divergence before** for the quadrupole pattern, then **Pressure** with iterations **10** for low pressure at both cores.
   6. Open **Why?** and **Show calculation**.
   7. **Clear capture** or **Restart** releases the trace.
@@ -99,7 +99,7 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   - the manufactured RHS is recovered to half-precision rounding;
   - the source pressure is a minimum (−3.75);
   - GPU and CPU agree to 3 significant figures;
-  - 40 iterations remove 26–80% of the divergence across the lessons.
+  - 40 iterations remove 26–93% of the divergence across the lessons, with pressure stored in single precision.
 - **Matrix:**
   - builds pass;
   - Mac 88/89 (one resize flake that passed 2/2 reruns);
@@ -123,7 +123,7 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   6. Use ◀ and **Latest** to move the history cursor.
   7. **Restart** returns both runs to step 0. Turning the comparison off releases run B.
   
-  For the pressure-iteration example, choose **Stretching dye by stirring**, **Strong**, then **Pressure iterations**, and Run to step 600. B's energy ends at 12.9× A's, a numerical instability from too few iterations.
+  For the pressure-iteration example, choose **Stretching dye by stirring**, **Strong**, then **Pressure iterations**, and Run to step 600. B's energy ends at about 12.8× A's. This is a numerical instability, not physics: the warm-started, over-relaxed pressure solve is unstable below about 21 iterations per step, and the **Why?** text says so. Advection and Vortices show the same runaway with 10 iterations.
 - **Numerical truth:**
   - identical runs are bitwise equal at 0/1/100/600, and A − B is exactly 0;
   - swapping A and B negates A − B;

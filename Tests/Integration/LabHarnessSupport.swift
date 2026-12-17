@@ -46,6 +46,14 @@ class LabCheck {
         halves.withUnsafeBytes { texture.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: n * 4) }
         return texture
     }
+    /// r32Float texture (the pressure slab's format) from scalar values (y down).
+    func scalarTexture(_ values: [Float]) -> MTLTexture {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float, width: n, height: n, mipmapped: false)
+        descriptor.usage = [.shaderRead, .renderTarget]; descriptor.storageMode = .shared
+        let texture = device.makeTexture(descriptor: descriptor)!
+        values.withUnsafeBytes { texture.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: n * 4) }
+        return texture
+    }
     /// Storage velocity for a field given in mathematical components at texel centres (x right, y up).
     func field(_ f: (Double, Double) -> SIMD2<Double>) -> [SIMD2<Float>] {
         (0..<(n * n)).map { i in
@@ -54,6 +62,7 @@ class LabCheck {
             return SIMD2(Float(u.x), Float(-u.y))
         }
     }
+    /// rg16Float texels as (x, y); r32Float texels (pressure) as (value, 0).
     func read(_ texture: MTLTexture) -> [SIMD2<Float>] {
         let w = texture.width, h = texture.height
         let buffer = device.makeBuffer(length: w * h * 4, options: .storageModeShared)!
@@ -63,6 +72,11 @@ class LabCheck {
                   sourceSize: MTLSize(width: w, height: h, depth: 1), to: buffer, destinationOffset: 0,
                   destinationBytesPerRow: w * 4, destinationBytesPerImage: w * h * 4)
         blit.endEncoding(); finish(command)
+        if texture.pixelFormat == .r32Float {
+            let floats = buffer.contents().bindMemory(to: Float.self, capacity: w * h)
+            return (0..<(w * h)).map { SIMD2(floats[$0], 0) }
+        }
+        precondition(texture.pixelFormat == .rg16Float, "read() handles rg16Float and r32Float")
         let halves = buffer.contents().bindMemory(to: Float16.self, capacity: w * h * 2)
         return (0..<(w * h)).map { SIMD2(Float(halves[2 * $0]), Float(halves[2 * $0 + 1])) }
     }

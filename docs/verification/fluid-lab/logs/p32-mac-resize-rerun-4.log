@@ -1,0 +1,136 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-12-17 14:10:58.476.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 14:10:58.476.
+Test Suite 'HUDUITests' started at 2026-12-17 14:10:58.476.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' started.
+    t =     0.00s Start Test at 2026-12-17 14:10:58.477
+    t =     0.09s Set Up
+    t =     0.09s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.15s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 14:10:58.711 xcodebuild[88295:114858161] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 14:10:58.711 xcodebuild[88295:114858161] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.72s             Wait for accessibility to load
+    t =     0.80s             Setting up automation session
+    t =     0.81s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     0.86s Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:88304
+    t =     2.01s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     2.08s     Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 14:11:00.559 xcodebuild[88295:114858161] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 14:11:00.559 xcodebuild[88295:114858161] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.57s         Wait for accessibility to load
+    t =     2.63s         Setting up automation session
+    t =     2.64s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.69s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     3.71s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     3.72s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     3.88s Click "experimentSelector" PopUpButton
+    t =     3.88s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.95s     Find the "experimentSelector" PopUpButton
+    t =     4.01s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     4.01s     Synthesize event
+    t =     4.54s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.61s Click "3D Dye Advection" MenuItem
+    t =     4.61s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.72s     Find the "3D Dye Advection" MenuItem
+    t =     4.78s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.78s     Synthesize event
+    t =     4.81s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     4.86s         Hover menu item '3D Dye Advection'
+    t =     4.86s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.90s             Find the "_popUpItemAction:" MenuItem
+    t =     4.93s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.93s             Synthesize event
+    t =     5.19s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.24s         Find the "_popUpItemAction:" MenuItem
+    t =     6.80s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.89s Find the "experimentSelector" PopUpButton
+    t =     6.95s Find the "FluidDynamicsMetalOSX" Window
+    t =     6.99s Click and drag from "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) to "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) -> (-100.0, -60.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds
+    t =     6.99s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.02s     Find the "FluidDynamicsMetalOSX" Window
+    t =     7.06s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =     7.07s     Found 1 interrupting element:
+    t =     7.07s Window at {{692.0, 30.0}, {368.0, 714.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     7.07s     Invoking UI interruption monitors for Window at {{692.0, 30.0}, {368.0, 714.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     7.07s Checking for user permission dialogs...
+    t =     7.07s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =     7.11s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =     7.14s Checking for Bluetooth Setup Assistant...
+    t =     7.14s             Find the Window at {{692.0, 30.0}, {368.0, 714.0}}
+    t =     7.21s Checking for Notification Center Banners...
+    t =     7.21s Checking for basic alerts
+    t =     7.21s             Checking existence of `"simulationControls" Window`
+    t =     7.24s             Find the "simulationControls" Window
+    t =     7.27s             Find the "simulationControls" Window
+    t =     7.30s No monitors handled UI interruption, checking to see if element still exists...
+    t =     7.30s             Checking existence of `"simulationControls" Window`
+    t =     7.33s Did not handle the interruption, but will attempt to continue…
+    t =     7.33s     Synthesize event
+    t =     7.37s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.41s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.45s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.49s         Find the "FluidDynamicsMetalOSX" Window
+    t =    13.32s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.45s Find the "FluidDynamicsMetalOSX" Window
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:1186: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries] : XCTAssertNotEqual failed: ("(993.0, 770.0)") is equal to ("(993.0, 770.0)") - The active depth fault requires a real presentation-size change
+    t =    13.69s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' failed (13.687 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-17 14:11:14.664.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 14:11:14.664.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-17 14:11:14.664.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 14:11:14.665.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+2026-12-17 14:11:24.237 xcodebuild[88295:114858161] [MT] IDETestOperationsObserverDebug: 26.024 elapsed -- Testing started completed.
+2026-12-17 14:11:24.237 xcodebuild[88295:114858161] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 14:11:24.237 xcodebuild[88295:114858161] [MT] IDETestOperationsObserverDebug: 26.024 sec, +26.024 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Logs/Test/Test-FluidDynamicsMetalOSX-2026.12.17_14-10-57-+0000.xcresult
+
+Failing tests:
+	HUDUITests.testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries()
+
+** TEST FAILED **
+
+Testing started

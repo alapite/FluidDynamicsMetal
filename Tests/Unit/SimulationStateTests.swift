@@ -989,6 +989,15 @@ final class SimulationStateTests: XCTestCase {
         XCTAssertEqual(ComparisonSession.historyCapacity, 601)
         let production = FluidSimulation.pressurePasses
         XCTAssertEqual(ComparisonSetup.productionPressurePasses, production)
+        // Warm-started red-black SOR at ω = 1.9 is stable only above 2 ln 3 / ln(1/(ω − 1)) ≈ 20.9 passes
+        // (INVESTIGATION-PRESSURE.md): B's 10 is below it, production's 40 well above, and the copy says so.
+        let limit = 2 * log(3.0) / log(1 / 0.9)
+        XCTAssertLessThan(Double(ComparisonSetup.reducedPressurePasses), limit)
+        XCTAssertGreaterThan(Double(production), 1.5 * limit)
+        XCTAssertTrue(ComparisonCopy.setup(pressure).contains("fewer than the solver needs to stay stable"))
+        XCTAssertTrue(ComparisonCopy.why(.pressureIterations).contains("numerical instability"))
+        XCTAssertFalse(ComparisonCopy.why(.rotation).contains("instability"))
+        XCTAssertFalse(ComparisonCopy.why(.pressureIterations).contains("leave more divergence"))
         let panes = ComparisonSession.paneViewports(count: 3, width: 1200, height: 300)
         XCTAssertEqual(panes.map(\.originX), [150, 450, 750]); XCTAssertEqual(panes.map(\.width), [300, 300, 300])
     }

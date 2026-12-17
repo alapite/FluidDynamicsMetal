@@ -27,7 +27,7 @@ final class ProjectionTrace {
     let readback: LabReadback<ProjectionDiagnostics>
     private let statistics: MTLComputePipelineState
     private let modes: MTLBuffer
-    /// Bytes held by the snapshot textures (rg16Float).
+    /// Bytes held by the snapshot textures (rg16Float, and r32Float for pressure: 4 bytes per texel either way).
     var snapshotBytes: Int { textures.count * width * height * 4 }
 
     init?(metal: MetalDevice, width: Int, height: Int) {
@@ -38,11 +38,14 @@ final class ProjectionTrace {
         self.statistics = statistics; self.readback = readback; self.modes = modes
         let values: [UInt32] = [0, 1, 2, 3]
         values.withUnsafeBytes { modes.contents().copyMemory(from: $0.baseAddress!, byteCount: 16) }
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg16Float, width: width, height: height, mipmapped: false)
-        descriptor.usage = [.shaderRead, .renderTarget]; descriptor.storageMode = .private
         var all: [ProjectionSnapshot] = [.start, .transportedDye, .transportedVelocity, .forced, .confined, .divergence, .corrected, .scratch]
         all += Self.iterations.flatMap { [ProjectionSnapshot.pressure($0), .divergenceAfter($0)] }
         for snapshot in all {
+            // Pressure snapshots match the solver's single-precision slab so the blit copies are exact.
+            var format = MTLPixelFormat.rg16Float
+            if case .pressure = snapshot { format = FluidSimulation.pressureFormat }
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+            descriptor.usage = [.shaderRead, .renderTarget]; descriptor.storageMode = .private
             guard let texture = metal.device.makeTexture(descriptor: descriptor) else { return nil }
             texture.label = "Projection trace \(snapshot)"
             textures[snapshot] = texture

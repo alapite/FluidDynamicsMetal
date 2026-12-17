@@ -51,6 +51,11 @@ import simd
                 let blit = cmd.makeBlitCommandEncoder()!
                 blit.copy(from: texture, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0), sourceSize: MTLSize(width: texture.width, height: texture.height, depth: 1), to: buffer, destinationOffset: 0, destinationBytesPerRow: texture.width * 4, destinationBytesPerImage: buffer.length); blit.endEncoding()
             }
+            // r32Float (pressure) is one float per texel; reading it as halves would compare NaN bit patterns.
+            if texture.pixelFormat == .r32Float {
+                let floats = buffer.contents().bindMemory(to: Float.self, capacity: buffer.length / 4)
+                return Array(UnsafeBufferPointer(start: floats, count: buffer.length / 4))
+            }
             let ptr = buffer.contents().bindMemory(to: Float16.self, capacity: buffer.length / 2)
             return (0..<buffer.length / 2).map { Float(ptr[$0]) }
         }
@@ -61,9 +66,14 @@ import simd
             return Array(UnsafeBufferPointer(start: ptr, count: copy.length / 4))
         }
         func fill(_ texture: MTLTexture, _ value: (Int, Int) -> SIMD2<Float>) {
-            var halves = [Float16](); halves.reserveCapacity(texture.width * texture.height * 2)
-            for y in 0..<texture.height { for x in 0..<texture.width { let v = value(x, y); halves.append(Float16(v.x)); halves.append(Float16(v.y)) } }
-            let seed = device.makeBuffer(bytes: halves, length: halves.count * 2, options: .storageModeShared)!
+            // rg16Float slabs take (x, y) halves; the r32Float pressure slab takes x as a float. Both are 4 bytes per texel.
+            var bytes = [UInt8](); bytes.reserveCapacity(texture.width * texture.height * 4)
+            for y in 0..<texture.height { for x in 0..<texture.width {
+                let v = value(x, y)
+                if texture.pixelFormat == .r32Float { withUnsafeBytes(of: v.x) { bytes += $0 } }
+                else { withUnsafeBytes(of: Float16(v.x)) { bytes += $0 }; withUnsafeBytes(of: Float16(v.y)) { bytes += $0 } }
+            } }
+            let seed = device.makeBuffer(bytes: bytes, length: bytes.count, options: .storageModeShared)!
             _ = command { cmd in let blit = cmd.makeBlitCommandEncoder()!; blit.copy(from: seed, sourceOffset: 0, sourceBytesPerRow: texture.width * 4, sourceBytesPerImage: seed.length, sourceSize: MTLSize(width: texture.width, height: texture.height, depth: 1), to: texture, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0)); blit.endEncoding() }
         }
         func imageTexture(_ width: Int = 256, _ height: Int = 256) -> MTLTexture {

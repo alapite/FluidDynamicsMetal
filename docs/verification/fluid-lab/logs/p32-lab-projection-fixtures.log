@@ -1,0 +1,68 @@
+| Fixture | Iterations | Residual RMS (GPU) | Residual RMS (CPU) | Interior ∇·u RMS (GPU) | (CPU) | Every-cell ∇·u RMS (GPU) |
+|---|---|---|---|---|---|---|
+| Dye carried by a flow 0→1 | 0 | 3.62e−04 | 3.62e−04 | 3.33e−04 | 3.33e−04 | 3.62e−04 |
+| Dye carried by a flow 0→1 | 1 | 7.25e−04 | 7.25e−04 | 3.30e−04 | 3.30e−04 | 3.55e−04 |
+| Dye carried by a flow 0→1 | 5 | 2.38e−03 | 2.38e−03 | 3.16e−04 | 3.16e−04 | 3.33e−04 |
+| Dye carried by a flow 0→1 | 10 | 3.61e−03 | 3.61e−03 | 3.05e−04 | 3.05e−04 | 3.19e−04 |
+| Dye carried by a flow 0→1 | 20 | 4.56e−03 | 4.56e−03 | 2.83e−04 | 2.83e−04 | 2.97e−04 |
+| Dye carried by a flow 0→1 | 40 | 4.42e−03 | 4.42e−03 | 2.46e−04 | 2.46e−04 | 2.60e−04 |
+| Dye carried by a flow 99→100 | 0 | 1.36e−04 | 1.36e−04 | 1.75e−04 | 1.75e−04 | 1.91e−04 |
+| Dye carried by a flow 99→100 | 1 | 1.60e−04 | 1.60e−04 | 1.59e−04 | 1.59e−04 | 1.77e−04 |
+| Dye carried by a flow 99→100 | 5 | 1.57e−04 | 1.57e−04 | 1.47e−04 | 1.47e−04 | 1.67e−04 |
+| Dye carried by a flow 99→100 | 10 | 1.30e−04 | 1.30e−04 | 1.44e−04 | 1.44e−04 | 1.64e−04 |
+| Dye carried by a flow 99→100 | 20 | 8.75e−05 | 8.75e−05 | 1.41e−04 | 1.41e−04 | 1.61e−04 |
+| Dye carried by a flow 99→100 | 40 | 4.32e−05 | 4.32e−05 | 1.39e−04 | 1.39e−04 | 1.60e−04 |
+| Dye carried by a flow 299→300 | 0 | 1.36e−04 | 1.36e−04 | 2.87e−04 | 2.87e−04 | 4.20e−04 |
+| Dye carried by a flow 299→300 | 1 | 1.60e−04 | 1.60e−04 | 2.77e−04 | 2.77e−04 | 4.14e−04 |
+| Dye carried by a flow 299→300 | 5 | 1.56e−04 | 1.56e−04 | 2.71e−04 | 2.71e−04 | 4.10e−04 |
+| Dye carried by a flow 299→300 | 10 | 1.28e−04 | 1.28e−04 | 2.70e−04 | 2.70e−04 | 4.09e−04 |
+| Dye carried by a flow 299→300 | 20 | 8.05e−05 | 8.05e−05 | 2.68e−04 | 2.68e−04 | 4.08e−04 |
+| Dye carried by a flow 299→300 | 40 | 3.87e−05 | 3.87e−05 | 2.68e−04 | 2.68e−04 | 4.07e−04 |
+| Two interacting vortices 0→1 | 0 | 4.67e−04 | 4.67e−04 | 4.74e−04 | 4.74e−04 | 4.67e−04 |
+| Two interacting vortices 0→1 | 1 | 9.98e−04 | 9.98e−04 | 4.74e−04 | 4.74e−04 | 4.66e−04 |
+| Two interacting vortices 0→1 | 5 | 3.58e−03 | 3.58e−03 | 4.54e−04 | 4.54e−04 | 4.47e−04 |
+| Two interacting vortices 0→1 | 10 | 5.38e−03 | 5.38e−03 | 4.07e−04 | 4.07e−04 | 4.01e−04 |
+| Two interacting vortices 0→1 | 20 | 5.98e−03 | 5.98e−03 | 2.99e−04 | 2.99e−04 | 2.95e−04 |
+| Two interacting vortices 0→1 | 40 | 3.84e−03 | 3.84e−03 | 1.66e−04 | 1.66e−04 | 1.64e−04 |
+| Two interacting vortices 99→100 | 0 | 6.78e−05 | 6.78e−05 | 7.14e−05 | 7.14e−05 | 7.08e−05 |
+| Two interacting vortices 99→100 | 1 | 7.71e−05 | 7.71e−05 | 6.26e−05 | 6.26e−05 | 6.22e−05 |
+| Two interacting vortices 99→100 | 5 | 7.36e−05 | 7.36e−05 | 5.63e−05 | 5.64e−05 | 5.61e−05 |
+| Two interacting vortices 99→100 | 10 | 6.68e−05 | 6.68e−05 | 5.55e−05 | 5.55e−05 | 5.53e−05 |
+| Two interacting vortices 99→100 | 20 | 5.54e−05 | 5.54e−05 | 5.37e−05 | 5.37e−05 | 5.35e−05 |
+| Two interacting vortices 99→100 | 40 | 3.75e−05 | 3.75e−05 | 5.28e−05 | 5.28e−05 | 5.26e−05 |
+| Two interacting vortices 299→300 | 0 | 6.86e−05 | 6.86e−05 | 7.29e−05 | 7.29e−05 | 7.52e−05 |
+| Two interacting vortices 299→300 | 1 | 7.81e−05 | 7.81e−05 | 6.53e−05 | 6.53e−05 | 6.81e−05 |
+| Two interacting vortices 299→300 | 5 | 7.99e−05 | 7.99e−05 | 6.04e−05 | 6.04e−05 | 6.36e−05 |
+| Two interacting vortices 299→300 | 10 | 7.82e−05 | 7.82e−05 | 5.88e−05 | 5.88e−05 | 6.22e−05 |
+| Two interacting vortices 299→300 | 20 | 6.83e−05 | 6.83e−05 | 5.75e−05 | 5.75e−05 | 6.10e−05 |
+| Two interacting vortices 299→300 | 40 | 4.46e−05 | 4.46e−05 | 5.67e−05 | 5.67e−05 | 6.02e−05 |
+| Stretching dye by stirring 0→1 | 0 | 0 | 0 | 1.66e−08 | 1.66e−08 | 1.63e−08 |
+| Stretching dye by stirring 0→1 | 1 | 0 | 0 | 1.66e−08 | 1.66e−08 | 1.63e−08 |
+| Stretching dye by stirring 0→1 | 5 | 0 | 0 | 1.66e−08 | 1.66e−08 | 1.63e−08 |
+| Stretching dye by stirring 0→1 | 10 | 0 | 0 | 1.66e−08 | 1.66e−08 | 1.63e−08 |
+| Stretching dye by stirring 0→1 | 20 | 0 | 0 | 1.66e−08 | 1.66e−08 | 1.63e−08 |
+| Stretching dye by stirring 0→1 | 40 | 0 | 0 | 1.66e−08 | 1.66e−08 | 1.63e−08 |
+| Stretching dye by stirring 99→100 | 0 | 1.62e−03 | 1.62e−03 | 5.08e−04 | 5.08e−04 | 5.14e−04 |
+| Stretching dye by stirring 99→100 | 1 | 1.68e−03 | 1.68e−03 | 4.38e−04 | 4.38e−04 | 4.47e−04 |
+| Stretching dye by stirring 99→100 | 5 | 1.67e−03 | 1.67e−03 | 3.95e−04 | 3.95e−04 | 4.06e−04 |
+| Stretching dye by stirring 99→100 | 10 | 1.62e−03 | 1.62e−03 | 3.73e−04 | 3.73e−04 | 3.86e−04 |
+| Stretching dye by stirring 99→100 | 20 | 1.50e−03 | 1.50e−03 | 3.51e−04 | 3.51e−04 | 3.66e−04 |
+| Stretching dye by stirring 99→100 | 40 | 1.31e−03 | 1.31e−03 | 3.41e−04 | 3.41e−04 | 3.56e−04 |
+| Stretching dye by stirring 299→300 | 0 | 1.74e−03 | 1.74e−03 | 7.16e−04 | 7.16e−04 | 1.39e−03 |
+| Stretching dye by stirring 299→300 | 1 | 1.83e−03 | 1.83e−03 | 6.93e−04 | 6.93e−04 | 1.37e−03 |
+| Stretching dye by stirring 299→300 | 5 | 2.08e−03 | 2.08e−03 | 6.81e−04 | 6.81e−04 | 1.37e−03 |
+| Stretching dye by stirring 299→300 | 10 | 2.19e−03 | 2.19e−03 | 6.72e−04 | 6.72e−04 | 1.36e−03 |
+| Stretching dye by stirring 299→300 | 20 | 2.08e−03 | 2.08e−03 | 6.65e−04 | 6.65e−04 | 1.36e−03 |
+| Stretching dye by stirring 299→300 | 40 | 1.67e−03 | 1.67e−03 | 6.60e−04 | 6.60e−04 | 1.35e−03 |
+Dye carried by a flow 0→1: interior ∇·u RMS 3.33e−04 → 2.46e−04 (26.2% removed); every cell 3.62e−04 → 2.60e−04; residual 3.62e−04 → 4.42e−03; residual plateaus from 20 to 40 (×0.97)
+Dye carried by a flow 99→100: interior ∇·u RMS 3.69e−04 → 1.39e−04 (62.3% removed); every cell 3.73e−04 → 1.60e−04; residual 1.36e−04 → 4.32e−05
+Dye carried by a flow 299→300: interior ∇·u RMS 4.67e−04 → 2.68e−04 (42.7% removed); every cell 5.73e−04 → 4.07e−04; residual 1.36e−04 → 3.87e−05
+Two interacting vortices 0→1: interior ∇·u RMS 4.74e−04 → 1.66e−04 (65.0% removed); every cell 4.67e−04 → 1.64e−04; residual 4.67e−04 → 3.84e−03
+Two interacting vortices 99→100: interior ∇·u RMS 3.80e−04 → 5.28e−05 (86.1% removed); every cell 3.74e−04 → 5.26e−05; residual 6.78e−05 → 3.75e−05
+Two interacting vortices 299→300: interior ∇·u RMS 3.04e−04 → 5.67e−05 (81.4% removed); every cell 3.00e−04 → 6.02e−05; residual 6.86e−05 → 4.46e−05
+Stretching dye by stirring 0→1: interior ∇·u RMS 1.66e−08 → 1.66e−08 (0.0% removed); every cell 1.63e−08 → 1.63e−08; residual 0 → 0
+Stretching dye by stirring 99→100: interior ∇·u RMS 4.82e−03 → 3.41e−04 (92.9% removed); every cell 4.75e−03 → 3.56e−04; residual 1.62e−03 → 1.31e−03
+Stretching dye by stirring 299→300: interior ∇·u RMS 4.54e−03 → 6.60e−04 (85.5% removed); every cell 4.69e−03 → 1.35e−03; residual 1.74e−03 → 1.67e−03
+fixtures: 6 of 9 captures reduce both the residual and the interior divergence
+PASS: fixtures
+2026-12-17 13:43:04.539 lab-projection[67802:114769833] Metal API Validation Enabled

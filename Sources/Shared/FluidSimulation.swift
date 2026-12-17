@@ -32,15 +32,23 @@ final class FluidSimulation {
     init(width: Int, height: Int, metal: MetalDevice = .sharedInstance) {
         self.metal = metal; self.width = width; self.height = height
         particles = ParticleSystem(metal: metal)
-        func slab(_ name: String) -> Slab { Slab(width: width, height: height, format: .rg16Float, name: name, metalDevice: metal) }
+        func slab(_ name: String, _ format: MTLPixelFormat = .rg16Float) -> Slab { Slab(width: width, height: height, format: format, name: name, metalDevice: metal) }
         velocity = slab("Velocity"); density = slab("Dye"); divergence = slab("Divergence")
-        confinementCurl = slab("Confinement curl"); finalCurl = slab("Final curl"); pressure = slab("Pressure")
+        confinementCurl = slab("Confinement curl"); finalCurl = slab("Final curl")
+        // Single precision: pressure reaches |p| ≈ 13 in the lessons, where half-precision spacing would dominate
+        // the divergence left after the correction. Same 4 bytes per texel as the rg16Float slabs.
+        pressure = slab("Pressure", Self.pressureFormat)
         vertices = metal.buffer(array: Self.vertexData, storageMode: .storageModeShared)
         indices = metal.buffer(array: Self.indexData, storageMode: .storageModeShared)
-        for name in ["advect", "advectVelocity", "applyForceVector", "applyForceScalar", "vorticity", "vorticityConfinement", "divergence", "pressureRed", "pressureBlack", "gradient", "resampleField", "scriptedForce"] {
+        for name in ["advect", "advectVelocity", "applyForceVector", "applyForceScalar", "vorticity", "vorticityConfinement", "divergence", "gradient", "resampleField", "scriptedForce"] {
             shaders[name] = RenderShader(fragmentShader: name, vertexShader: "vertexShader", pixelFormat: .rg16Float, metalDevice: metal)
         }
+        for name in ["pressureRed", "pressureBlack", "resampleScalar"] {
+            shaders[name] = RenderShader(fragmentShader: name, vertexShader: "vertexShader", pixelFormat: Self.pressureFormat, metalDevice: metal)
+        }
     }
+    /// The pressure slab's format (every other slab is rg16Float).
+    nonisolated static let pressureFormat = MTLPixelFormat.r32Float
     func uniform(tuning: SimulationTuning) -> StaticData {
         let zeros: ContactTuple = (.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero)
         return StaticData(positions: zeros, impulses: zeros, impulseScalar: .zero,
@@ -157,8 +165,9 @@ final class FluidSimulation {
         particles = old.particles; materialGrid = old.materialGrid; seedTracer = old.seedTracer
         for (index, pair) in zip(old.slabs, slabs).enumerated() {
             var scale = index == 0 ? SIMD2<Float>(Float(width) / Float(old.width), Float(height) / Float(old.height)) : SIMD2<Float>(repeating: 1)
+            let shader = pair.1 === pressure ? shaders["resampleScalar"]! : shaders["resampleField"]!
             for target in [pair.1.ping!, pair.1.pong!] {
-                shaders["resampleField"]!.calculateWithCommandBuffer(buffer: command, indices: indices, count: 6, texture: target) { encoder in
+                shader.calculateWithCommandBuffer(buffer: command, indices: indices, count: 6, texture: target) { encoder in
                     encoder.setVertexBuffer(self.vertices, offset: 0, index: 0)
                     encoder.setFragmentTexture(pair.0.ping, index: 0)
                     encoder.setFragmentBytes(&scale, length: MemoryLayout<SIMD2<Float>>.stride, index: 0)

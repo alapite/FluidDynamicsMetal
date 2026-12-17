@@ -112,8 +112,8 @@ final class ProjectionCheck: LabCheck {
             step(renderer, view, 1); waitForCapture(renderer, "round \(round)")
             require(renderer.state.projection.status == .ready && renderer.state.projection.capturedFrom == 10 + round, "Round \(round) captured")
         }
-        require(bytesHeld == 20 * 256 * 256 * 4, "Trace is 20 rg16Float 256² textures (\(bytesHeld!) bytes)")
-        note("lifecycle: 5 repeated captures reused one trace of \(bytesHeld!) bytes (20 textures of 256² rg16Float)")
+        require(bytesHeld == 20 * 256 * 256 * 4, "Trace is 20 256² textures of 4 bytes per texel (\(bytesHeld!) bytes)")
+        note("lifecycle: 5 repeated captures reused one trace of \(bytesHeld!) bytes (20 textures of 256², rg16Float with r32Float pressure)")
 
         // Clearing and restarting release the trace without touching the fields.
         renderer.selectProjectionStage(.pressure)
@@ -254,7 +254,7 @@ final class ProjectionCheck: LabCheck {
         }
         let p = manufactured.map { SIMD2(Double($0.x), Double($0.y)) }
         let rhs = cells.map { laplacian(p, $0.0, $0.1) }
-        let pTexture = texture(manufactured), bTexture = texture(rhs.map { SIMD2(Float($0), 0) })
+        let pTexture = scalarTexture(manufactured.map(\.x)), bTexture = texture(rhs.map { SIMD2(Float($0), 0) })
         let (_, m) = captureStep(manufacturedSimulation, mode: .freePlay, adjustment: nil, step: 0) { trace, command in
             for k in ProjectionTrace.iterations { trace.record(.pressure(k), from: pTexture, command: command) }
             trace.record(.divergence, from: bTexture, command: command)
