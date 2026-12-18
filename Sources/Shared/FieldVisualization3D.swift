@@ -77,6 +77,8 @@ final class FieldVisualization3D {
     struct SpatialResourceAllocator {
         var makePipeline: (MTLDevice, MTLRenderPipelineDescriptor) throws -> MTLRenderPipelineState
         var makeDepthAttachment: (MTLDevice, MTLTextureDescriptor) -> MTLTexture?
+        /// The volume's reduced-ray target, allocated on first use while dragging.
+        var makeVolumeTarget: (MTLDevice, MTLTextureDescriptor) -> MTLTexture? = { $0.makeTexture(descriptor: $1) }
 
         @MainActor static let production = SpatialResourceAllocator(
             makePipeline: { device, descriptor in
@@ -176,7 +178,7 @@ final class FieldVisualization3D {
             throw FieldVisualization3DError.spatialDepthStateUnavailable
         }
         spatialGuideDepthState = guideDepthState
-        volume = try VolumeRenderer3D(metal: metal)
+        volume = try VolumeRenderer3D(metal: metal, makeTarget: resources.makeVolumeTarget)
         streamtubes = try Streamtubes3D(metal: metal)
         Self.assertSpatialUniformLayout()
     }
@@ -430,6 +432,12 @@ final class FieldVisualization3D {
         encoder.endEncoding()
 
         if showsVolume {
+            var reduced: MTLTexture?
+            if volumeSettings.rayScale > 1 {
+                reduced = try volume.encodeReduced(command: command, dye: simulation.dye.ping, sceneDepth: depth,
+                                                   worldToClip: frame.worldToClip, viewport: viewport, plane: inspection.plane,
+                                                   depth: Float(inspection.depth), clip: inspection.clip, settings: volumeSettings)
+            }
             // Second pass: the opaque pass's depth limits every ray, so the sheet
             // (Combined), tracers and tubes occlude the dye behind them.
             let volumePass = MTLRenderPassDescriptor()
@@ -447,9 +455,16 @@ final class FieldVisualization3D {
                 width: max(1, Int(ceil(right)) - Int(floor(viewport.originX))),
                 height: max(1, Int(ceil(bottom)) - Int(floor(viewport.originY)))
             ))
-            try volume.encode(encoder: volumeEncoder, dye: simulation.dye.ping, sceneDepth: depth,
-                              worldToClip: frame.worldToClip, viewport: viewport, plane: inspection.plane,
-                              depth: Float(inspection.depth), clip: inspection.clip, settings: volumeSettings)
+            if let reduced {
+                volume.encodeComposite(encoder: volumeEncoder, reduced: reduced, viewport: viewport,
+                                       rayScale: volumeSettings.rayScale)
+                let retention = DepthAttachmentRetention(reduced)
+                command.addCompletedHandler { _ in withExtendedLifetime(retention) {} }
+            } else {
+                try volume.encode(encoder: volumeEncoder, dye: simulation.dye.ping, sceneDepth: depth,
+                                  worldToClip: frame.worldToClip, viewport: viewport, plane: inspection.plane,
+                                  depth: Float(inspection.depth), clip: inspection.clip, settings: volumeSettings)
+            }
             volumeEncoder.setRenderPipelineState(volume.overlayGuidePipeline)
             volumeEncoder.setVertexBytes(&guideUniforms, length: MemoryLayout<SpatialInspectionUniforms>.stride, index: 0)
             volumeEncoder.setFragmentBytes(&guideColor, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)

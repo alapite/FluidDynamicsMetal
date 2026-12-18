@@ -1,0 +1,922 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testVolumeViewPredictionComparesWithoutStepping" "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn" "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries" -resultBundlePath .build/h3-ui-new.xcresult
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/h3-ui-new.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 77df33f964b0d5a382337e1461f48dcf
+Build description path: /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/XCBuildData/77df33f964b0d5a382337e1461f48dcf.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/empty-FluidDynamicsMetalStateTests.plist (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/empty-FluidDynamicsMetalStateTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -platform macosx -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Info.plist
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/assetcatalog_generated_info.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/MacOS/FluidDynamicsMetalStateTests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/MacOS/FluidDynamicsMetalOSX.debug.dylib --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/empty-FluidDynamicsMetalOSXUITests.plist (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/empty-FluidDynamicsMetalOSXUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/MacOS/FluidDynamicsMetalOSXUITests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-12-17 21:27:53.134.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 21:27:53.135.
+Test Suite 'HUDUITests' started at 2026-12-17 21:27:53.135.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn]' started.
+    t =     0.00s Start Test at 2026-12-17 21:27:53.135
+    t =     0.28s Set Up
+    t =     0.28s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.54s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 21:27:53.898 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 21:27:53.898 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.49s             Wait for accessibility to load
+    t =     1.60s             Setting up automation session
+    t =     1.61s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     1.87s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     2.91s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     2.91s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     3.10s Click "experimentSelector" PopUpButton
+    t =     3.10s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.34s     Find the "experimentSelector" PopUpButton
+    t =     3.39s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     3.40s     Synthesize event
+    t =     3.85s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.09s Click "3D Dye Advection" MenuItem
+    t =     4.09s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.35s     Find the "3D Dye Advection" MenuItem
+    t =     4.40s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.40s     Synthesize event
+    t =     4.43s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     4.47s         Hover menu item '3D Dye Advection'
+    t =     4.47s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.78s             Find the "_popUpItemAction:" MenuItem
+    t =     4.82s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.83s             Synthesize event
+    t =     5.06s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.28s         Find the "_popUpItemAction:" MenuItem
+    t =     7.03s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.30s Find the "experimentSelector" PopUpButton
+    t =     7.36s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =     8.39s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =     8.39s         Checking existence of `"Simulation Controls" Window`
+    t =     8.48s Waiting 5.0s for ScrollView (First Match) to exist
+    t =     9.52s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =     9.52s         Checking existence of `ScrollView (First Match)`
+    t =     9.53s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    10.56s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    10.56s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    10.66s Find the "lab.volume.display" RadioGroup
+    t =    10.78s Find the "lab.volume.display" RadioGroup
+    t =    10.88s Find the "lab.volume.display" RadioGroup
+    t =    10.97s Find the "lab.volume.display" RadioGroup
+    t =    11.07s Find the "lab.volume.display" RadioGroup
+    t =    11.17s Find the "lab.volume.display" RadioGroup
+    t =    11.26s Find the "lab.volume.display" RadioGroup
+    t =    11.49s Find the "lab.volume.display" RadioGroup
+    t =    11.62s Find the "lab.volume.display" RadioGroup
+    t =    11.73s Click "Combined" RadioButton
+    t =    11.73s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    11.98s     Find the "Combined" RadioButton
+    t =    12.03s     Check for interrupting elements affecting "Combined" RadioButton
+    t =    12.04s     Synthesize event
+    t =    12.51s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.76s Click "lab.volume.clip" PopUpButton
+    t =    12.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.96s     Find the "lab.volume.clip" PopUpButton
+    t =    13.02s     Check for interrupting elements affecting "lab.volume.clip" PopUpButton
+    t =    13.02s     Synthesize event
+    t =    13.52s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.75s Click "Keep Z ≥ 50%" MenuItem
+    t =    13.75s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.97s     Find the "Keep Z ≥ 50%" MenuItem
+    t =    14.02s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    14.02s     Synthesize event
+    t =    14.05s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    14.08s         Hover menu item 'Keep Z ≥ 50%'
+    t =    14.08s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.36s             Find the "_popUpItemAction:" MenuItem
+    t =    14.40s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    14.40s             Synthesize event
+    t =    14.64s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.87s         Find the "_popUpItemAction:" MenuItem
+    t =    15.75s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    15.99s Waiting 5.0s for "lab.volume.tubes" CheckBox to exist
+    t =    17.02s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.tubes" CheckBox`
+    t =    17.02s         Checking existence of `"lab.volume.tubes" CheckBox`
+    t =    17.10s Find the "lab.volume.tubes" CheckBox
+    t =    17.20s Find the "lab.volume.tubes" CheckBox
+    t =    17.28s Find the "lab.volume.tubes" CheckBox
+    t =    17.37s Find the "lab.volume.tubes" CheckBox
+    t =    17.44s Find the "lab.volume.tubes" CheckBox
+    t =    17.52s Find the "lab.volume.tubes" CheckBox
+    t =    17.60s Find the "lab.volume.tubes" CheckBox
+    t =    17.68s Find the "lab.volume.tubes" CheckBox
+    t =    17.76s Find the "lab.volume.tubes" CheckBox
+    t =    17.85s Click "lab.volume.tubes" CheckBox
+    t =    17.85s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.06s     Find the "lab.volume.tubes" CheckBox
+    t =    18.11s     Check for interrupting elements affecting "lab.volume.tubes" CheckBox
+    t =    18.12s     Synthesize event
+    t =    18.62s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.82s Waiting 5.0s for "inspection3d.plane" RadioGroup to exist
+    t =    19.85s     Checking `Expect predicate `existsNoRetry == 1` for object "inspection3d.plane" RadioGroup`
+    t =    19.85s         Checking existence of `"inspection3d.plane" RadioGroup`
+    t =    19.92s Find the "inspection3d.plane" RadioGroup
+    t =    20.35s Swipe up ScrollView (First Match) with velocity 5000.00
+    t =    20.35s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.55s     Find the ScrollView (First Match)
+    t =    20.56s     Check for interrupting elements affecting ScrollView
+    t =    20.56s     Synthesize event
+    t =    23.04s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    23.30s Find the "inspection3d.plane" RadioGroup
+    t =    23.67s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    23.67s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    23.88s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    23.89s     Check for interrupting elements affecting ScrollView
+    t =    23.90s     Synthesize event
+    t =    26.41s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    26.69s Find the "inspection3d.plane" RadioGroup
+    t =    27.09s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    27.09s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    27.29s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    27.30s     Check for interrupting elements affecting ScrollView
+    t =    27.30s     Synthesize event
+    t =    29.79s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.06s Find the "inspection3d.plane" RadioGroup
+    t =    30.59s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    30.59s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.78s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    30.79s     Check for interrupting elements affecting ScrollView
+    t =    30.79s     Synthesize event
+    t =    33.30s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    33.53s Find the "inspection3d.plane" RadioGroup
+    t =    33.94s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    33.94s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    34.12s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    34.13s     Check for interrupting elements affecting ScrollView
+    t =    34.13s     Synthesize event
+    t =    36.66s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    36.92s Find the "inspection3d.plane" RadioGroup
+    t =    37.30s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    37.30s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    37.50s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    37.50s     Check for interrupting elements affecting ScrollView
+    t =    37.51s     Synthesize event
+    t =    40.02s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    40.28s Find the "inspection3d.plane" RadioGroup
+    t =    40.71s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    40.71s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    40.93s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    40.93s     Check for interrupting elements affecting ScrollView
+    t =    40.94s     Synthesize event
+    t =    43.46s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    43.73s Find the "inspection3d.plane" RadioGroup
+    t =    44.10s Swipe up ScrollView at {{16.0, 165.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    44.10s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    44.29s     Find the ScrollView at {{16.0, 165.0}, {336.0, 850.0}}
+    t =    44.30s     Check for interrupting elements affecting ScrollView
+    t =    44.30s     Synthesize event
+    t =    46.81s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    47.10s Find the "inspection3d.plane" RadioGroup
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:1227: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn] : XCTAssertTrue failed - Could not scroll to "inspection3d.plane" RadioGroup
+    t =    47.87s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn]' failed (47.875 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-17 21:28:56.934.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 21:28:56.935.
+Test Suite 'HUDUITests' started at 2026-12-17 21:28:56.935.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries]' started.
+    t =     0.00s Start Test at 2026-12-17 21:28:56.936
+    t =     0.28s Set Up
+    t =     0.28s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.56s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 21:28:57.497 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 21:28:57.497 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.06s             Wait for accessibility to load
+    t =     1.18s             Setting up automation session
+    t =     1.19s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     1.48s Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:93195
+    t =     2.79s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     3.12s     Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 21:29:00.057 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 21:29:00.057 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.57s         Wait for accessibility to load
+    t =     3.67s         Setting up automation session
+    t =     3.68s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.92s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     4.96s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     4.96s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     5.12s Click "experimentSelector" PopUpButton
+    t =     5.12s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.37s     Find the "experimentSelector" PopUpButton
+    t =     5.41s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     5.42s     Synthesize event
+    t =     5.87s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.12s Click "3D Dye Advection" MenuItem
+    t =     6.12s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.37s     Find the "3D Dye Advection" MenuItem
+    t =     6.43s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     6.43s     Synthesize event
+    t =     6.46s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     6.49s         Hover menu item '3D Dye Advection'
+    t =     6.49s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.81s             Find the "_popUpItemAction:" MenuItem
+    t =     6.85s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     6.85s             Synthesize event
+    t =     7.10s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.31s         Find the "_popUpItemAction:" MenuItem
+    t =     8.84s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.11s Find the "experimentSelector" PopUpButton
+    t =     9.18s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =    10.21s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =    10.21s         Checking existence of `"Simulation Controls" Window`
+    t =    10.31s Waiting 5.0s for ScrollView (First Match) to exist
+    t =    11.34s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =    11.34s         Checking existence of `ScrollView (First Match)`
+    t =    11.35s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    12.38s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    12.39s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    12.49s Find the "lab.volume.display" RadioGroup
+    t =    12.59s Find the "lab.volume.display" RadioGroup
+    t =    12.69s Find the "lab.volume.display" RadioGroup
+    t =    12.77s Find the "lab.volume.display" RadioGroup
+    t =    12.86s Find the "lab.volume.display" RadioGroup
+    t =    12.96s Find the "lab.volume.display" RadioGroup
+    t =    13.07s Find the "lab.volume.display" RadioGroup
+    t =    13.29s Find the "lab.volume.display" RadioGroup
+    t =    13.41s Find the "lab.volume.display" RadioGroup
+    t =    13.53s Click "Volume" RadioButton
+    t =    13.53s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.79s     Find the "Volume" RadioButton
+    t =    13.84s     Check for interrupting elements affecting "Volume" RadioButton
+    t =    13.84s     Synthesize event
+    t =    14.38s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.61s Click and drag from "FluidDynamicsMetalOSX" Window[0.50, 0.50] to "FluidDynamicsMetalOSX" Window[0.50, 0.50] -> (120.0, 30.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds
+    t =    14.61s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.84s     Find the "FluidDynamicsMetalOSX" Window
+    t =    14.90s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =    14.90s     Synthesize event
+    t =    14.92s         Find the "FluidDynamicsMetalOSX" Window
+    t =    14.97s         Find the "FluidDynamicsMetalOSX" Window
+    t =    15.01s         Find the "FluidDynamicsMetalOSX" Window
+    t =    15.06s         Find the "FluidDynamicsMetalOSX" Window
+    t =    15.81s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.03s Waiting 10.0s for Dialog (First Match) to exist
+    t =    17.05s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    17.05s         Checking existence of `Dialog (First Match)`
+    t =    17.14s         Capturing element debug description
+    t =    18.07s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    18.07s         Checking existence of `Dialog (First Match)`
+    t =    18.14s         Capturing element debug description
+    t =    19.07s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    19.07s         Checking existence of `Dialog (First Match)`
+    t =    19.14s         Capturing element debug description
+    t =    20.07s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    20.07s         Checking existence of `Dialog (First Match)`
+    t =    20.14s         Capturing element debug description
+    t =    21.07s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    21.08s         Checking existence of `Dialog (First Match)`
+    t =    21.14s         Capturing element debug description
+    t =    22.08s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    22.08s         Checking existence of `Dialog (First Match)`
+    t =    22.16s         Capturing element debug description
+    t =    23.09s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    23.09s         Checking existence of `Dialog (First Match)`
+    t =    23.17s         Capturing element debug description
+    t =    24.11s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    24.11s         Checking existence of `Dialog (First Match)`
+    t =    24.19s         Capturing element debug description
+    t =    25.12s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    25.12s         Checking existence of `Dialog (First Match)`
+    t =    25.19s         Capturing element debug description
+    t =    26.03s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    26.03s         Checking existence of `Dialog (First Match)`
+    t =    26.08s         Capturing element debug description
+    t =    26.08s     Checking existence of `Dialog (First Match)`
+    t =    26.13s Collecting debug information to assist test failure triage
+    t =    26.13s     Requesting snapshot of accessibility hierarchy for app with pid 93271
+    t =    26.42s Requesting snapshot of accessibility hierarchy for app with pid 93271
+    t =    26.49s Requesting snapshot of accessibility hierarchy for app with pid 93271
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:1364: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries] : XCTAssertTrue failed - Missing reduced-target failure alert: Optional(Attributes: Application, 0x7cf7a19980, pid: 93271, title: 'FluidDynamicsMetalOSX', Disabled
+Element subtree:
+ →Application, 0x7cf7a19980, pid: 93271, title: 'FluidDynamicsMetalOSX', Disabled
+    Window, 0x7cf7a19b00, {{0.0, 36.0}, {368.0, 994.0}}, identifier: 'simulationControls', title: 'Simulation Controls', Disabled
+      PopUpButton, 0x7cf7a19c80, {{15.0, 71.0}, {338.0, 26.0}}, identifier: 'experimentSelector', label: 'Experiments', value: 3D Dye Advection
+      Button, 0x7cf7a19e00, {{15.0, 103.0}, {75.0, 30.0}}, identifier: 'transport.pause', title: 'Run', label: 'Resume simulation'
+      Button, 0x7cf7a19f80, {{92.0, 103.0}, {54.0, 30.0}}, identifier: 'transport.step', title: 'Step'
+      Button, 0x7cf7a1a100, {{148.0, 103.0}, {141.5, 30.0}}, identifier: 'transport.restart', title: 'Restart experiment', label: 'Restart experiment'
+      StaticText, 0x7cf7a1a280, {{15.0, 139.0}, {338.0, 18.0}}, identifier: 'stepCount', value: Step 0
+      ScrollView, 0x7cf7a1a400, {{16.0, 168.0}, {336.0, 850.0}}, Disabled
+        StaticText, 0x7cf7a1a580, {{15.0, -35.0}, {338.0, 22.0}}, identifier: 'lesson3d.heading', label: '3D Dye Advection', value: 3D Dye Advection
+        StaticText, 0x7cf7a1a700, {{15.0, -7.0}, {338.0, 16.0}}, identifier: 'lesson3d.slice', label: 'XY slice, Z depth 50 percent', value: XY slice · Z depth...
+        StaticText, 0x7cf7a1a880, {{15.0, 23.0}, {338.0, 16.0}}, identifier: 'lesson3d.concentration', label: 'Dye concentration', value: Dye concentration
+        StaticText, 0x7cf7a1aa00, {{15.0, 57.0}, {338.0, 16.0}}, identifier: 'lesson3d.legend', label: 'Dye concentration, less dye to more dye, square-root brightness scale', value: Less dye → More dy...
+        StaticText, 0x7cf7a1ab80, {{15.0, 87.0}, {338.0, 18.0}}, value: Slice
+        StaticText, 0x7cf7a1ad00, {{15.0, 115.0}, {35.5, 18.0}}, label: 'Plane', value: Plane
+        RadioGroup, 0x7cf7a1ae80, {{56.5, 111.0}, {296.5, 26.0}}, identifier: 'inspection3d.plane', label: 'Plane', value: XY
+          RadioButton, 0x7cf7a1b000, {{57.5, 113.0}, {99.0, 24.0}}, label: 'XY', value: 1
+          RadioButton, 0x7cf7a1b180, {{156.5, 113.0}, {99.0, 24.0}}, label: 'XZ', value: 0
+          RadioButton, 0x7cf7a1b300, {{255.5, 113.0}, {98.5, 24.0}}, label: 'YZ', value: 0
+        StaticText, 0x7cf7a1b480, {{15.0, 143.0}, {247.0, 18.0}}, value: Depth
+        StaticText, 0x7cf7a1b600, {{268.0, 143.0}, {85.0, 18.0}}, identifier: 'inspection3d.depthValue', label: 'Z depth: 50%', value: Z depth: 50%
+        Slider, 0x7cf7a1b780, {{15.0, 163.0}, {338.0, 18.0}}, identifier: 'inspection3d.depth', label: 'Z depth', value: 50%
+          ValueIndicator, 0x7cf7a1b900, {{174.0, 164.0}, {20.0, 16.0}}, value: 50%, Disabled
+        Button, 0x7cf7a1ba80, {{15.0, 187.0}, {338.0, 30.0}}, identifier: 'inspection3d.centreSlice', title: 'Centre Slice', label: 'Centre Slice'
+        CheckBox, 0x7cf7a1bc00, {{15.0, 231.0}, {106.0, 18.0}}, identifier: 'inspection3d.showTracers', title: 'Show Tracers', label: 'Show Tracers', value: Selected
+        StaticText, 0x7cf7a1bd80, {{15.0, 255.0}, {338.0, 16.0}}, identifier: 'inspection3d.tracerHelp', label: 'Pale-cyan dots follow the flow, even while hidden.', value: Pale-cyan dots fol...
+        StaticText, 0x7cf7b20000, {{15.0, 285.0}, {338.0, 18.0}}, value: Camera
+        StaticText, 0x7cf7b20180, {{15.0, 309.0}, {300.0, 18.0}}, value: Horizontal Orbit
+        StaticText, 0x7cf7b20300, {{321.0, 309.0}, {32.0, 18.0}}, identifier: 'inspection3d.orbitValue', value: +25°
+        Slider, 0x7cf7b20480, {{15.0, 329.0}, {338.0, 18.0}}, identifier: 'inspection3d.orbit', label: 'Horizontal Orbit', value: +25°
+          ValueIndicator, 0x7cf7b20600, {{196.0, 330.0}, {20.0, 16.0}}, value: +25°, Disabled
+        StaticText, 0x7cf7b20780, {{15.0, 353.0}, {301.5, 18.0}}, value: Elevation
+        StaticText, 0x7cf7b20900, {{322.5, 353.0}, {30.5, 18.0}}, identifier: 'inspection3d.elevationValue', value: +18°
+        Slider, 0x7cf7b20a80, {{15.0, 373.0}, {338.0, 18.0}}, identifier: 'inspection3d.elevation', label: 'Elevation', value: +18°
+          ValueIndicator, 0x7cf7b20c00, {{212.0, 374.0}, {20.0, 16.0}}, value: +18°, Disabled
+        StaticText, 0x7cf7b20d80, {{15.0, 397.0}, {295.5, 18.0}}, value: Zoom
+        StaticText, 0x7cf7b20f00, {{316.5, 397.0}, {36.5, 18.0}}, identifier: 'inspection3d.zoomValue', value: 100%
+        Slider, 0x7cf7b21080, {{15.0, 417.0}, {338.0, 18.0}}, identifier: 'inspection3d.zoom', label: 'Zoom', value: 100%
+          ValueIndicator, 0x7cf7b21200, {{174.0, 418.0}, {20.0, 16.0}}, value: 100%, Disabled
+        Button, 0x7cf7b21380, {{15.0, 441.0}, {338.0, 30.0}}, identifier: 'inspection3d.resetCamera', title: 'Reset Camera', label: 'Reset Camera'
+        StaticText, 0x7cf7b21500, {{15.0, 477.0}, {338.0, 30.0}}, label: 'Drag the canvas to orbit. Scroll to zoom. You can also use the camera sliders.', value: Drag the canvas to...
+        StaticText, 0x7cf7b21680, {{15.0, 521.0}, {33.0, 18.0}}, value: View
+        RadioGroup, 0x7cf7b21800, {{15.0, 545.0}, {210.5, 26.0}}, identifier: 'lab.volume.display', label: 'View', value: Volume
+          RadioButton, 0x7cf7b21980, {{16.0, 547.0}, {54.0, 24.0}}, label: 'Slice', value: 0
+          RadioButton, 0x7cf7b21b00, {{70.0, 547.0}, {70.0, 24.0}}, label: 'Volume', value: 1
+          RadioButton, 0x7cf7b21c80, {{140.0, 547.0}, {86.5, 24.0}}, label: 'Combined', value: 0
+        StaticText, 0x7cf7b21e00, {{15.0, 581.0}, {25.5, 18.0}}, value: Clip
+        PopUpButton, 0x7cf7b21f80, {{46.5, 577.0}, {135.5, 26.0}}, identifier: 'lab.volume.clip', label: 'Clip', value: No Clip
+        CheckBox, 0x7cf7b22100, {{15.0, 609.0}, {138.5, 18.0}}, identifier: 'lab.volume.tubes', title: 'Show Streamtubes', label: 'Show Streamtubes', value: Not selected
+        StaticText, 0x7cf7b22280, {{15.0, 633.0}, {338.0, 30.0}}, identifier: 'lab.volume.help', label: 'Brightness is dye added up along each line of sight, not the concentration at one point.', value: Brightness is dye ...
+        StaticText, 0x7cf7b22400, {{15.0, 669.0}, {338.0, 34.0}}, identifier: 'lab.volume.question', label: 'Dye can drift out of the slice. When it does, has it disappeared?', value: Dye can drift out ...
+        RadioButton, 0x7cf7b22580, {{15.0, 709.0}, {119.5, 18.0}}, identifier: 'lab.volume.predictGone', title: 'Yes, it has gone', label: 'Yes, it has gone', value: 0
+        RadioButton, 0x7cf7b22700, {{15.0, 733.0}, {139.5, 18.0}}, identifier: 'lab.volume.predictMoved', title: 'No, it left the plane', label: 'No, it left the plane', value: 0
+        Button, 0x7cf7b22880, {{15.0, 757.0}, {159.0, 30.0}}, identifier: 'lab.volume.compare', title: 'Compare with Volume', label: 'Compare with Volume'
+        StaticText, 0x7cf7b22a00, {{15.0, 801.0}, {338.0, 218.0}}, identifier: 'lesson3d.note', label: 'This slice shows dye carried by an evolving 3D flow. Brighter areas contain more dye; a square-root brightness scale makes faint dye easier to see. Dye can move out of the plane and back. Pale-cyan dots are passive tracers. Tracers behind the opaque slice are hidden, even where the slice is black. There is no explicit dye fading, but numerical advection can smooth the dye. Steps count solver advances, not seconds.', value: This slice shows d...
+        ScrollBar, 0x7cf7b22b80, {{334.0, 167.0}, {19.0, 852.0}}, value: 1
+          ValueIndicator, 0x7cf7b22d00, {{343.0, 333.5}, {6.0, 681.5}}, value: 1, Disabled
+          IncrementArrow, 0x7cf7b22e80, {{335.0, 168.0}, {0.0, 0.0}}, Disabled
+          DecrementArrow, 0x7cf7b23000, {{335.0, 168.0}, {0.0, 0.0}}, Disabled
+          Button, 0x7cf7b23180, {{343.0, 1015.0}, {6.0, 0.0}}, Disabled
+          Button, 0x7cf7b23300, {{343.0, 171.0}, {6.0, 162.0}}, Disabled
+      Button, 0x7cf7b23480, {{7.0, 43.0}, {12.0, 12.0}}, identifier: '_XCUI:CloseWindow'
+      Button, 0x7cf7b23600, {{41.0, 43.0}, {12.0, 12.0}}, identifier: '_XCUI:ZoomWindow', Disabled
+        Group, 0x7cf7b23780, {{42.0, 44.0}, {10.0, 10.0}}, Disabled
+          Group, 0x7cf7b23900, {{42.0, 44.0}, {10.0, 10.0}}, Disabled
+      Button, 0x7cf7b23a80, {{24.0, 43.0}, {12.0, 12.0}}, identifier: '_XCUI:MinimizeWindow', Disabled
+      StaticText, 0x7cf7b23c00, {{130.0, 41.0}, {107.0, 14.0}}, value: Simulation Controls
+    Window (Main), 0x7cf7b23d80, {{769.0, 170.0}, {993.0, 770.0}}, identifier: '_NS:8', title: 'FluidDynamicsMetalOSX', Keyboard Focused, Disabled
+      Other, 0x7cf7b24000, {{785.0, 860.0}, {64.0, 64.0}}, identifier: 'orientationGuide3d', label: '3D orientation guide: X, Y and Z axes', Disabled
+      Button, 0x7cf7b24180, {{777.0, 178.0}, {16.0, 16.0}}, identifier: '_XCUI:CloseWindow'
+      Button, 0x7cf7b24300, {{823.0, 178.0}, {16.0, 16.0}}, identifier: '_XCUI:FullScreenWindow'
+        Group, 0x7cf7b24480, {{824.0, 179.0}, {14.0, 14.0}}, Disabled
+          Group, 0x7cf7b24600, {{824.0, 179.0}, {14.0, 14.0}}, Disabled
+      Button, 0x7cf7b24780, {{800.0, 178.0}, {16.0, 16.0}}, identifier: '_XCUI:MinimizeWindow'
+      StaticText, 0x7cf7b24900, {{851.0, 178.0}, {164.0, 16.0}}, value: FluidDynamicsMetal...
+    MenuBar, 0x7cf7b24a80, {{0.0, 0.0}, {1920.0, 30.0}}, identifier: '_NS:8'
+      MenuBarItem, 0x7cf7b24c00, {{10.0, 0.0}, {34.0, 30.0}}, title: 'Apple'
+        Menu, 0x7cf7b24d80, {{0.0, 1080.0}, {0.0, 0.0}}
+          MenuItem, 0x7cf7b24f00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_aboutThisMacRequested:', title: 'About This Mac'
+          MenuItem, 0x7cf7b25080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_systemInformationRequested:', title: 'System Information'
+          MenuItem, 0x7cf7b25200, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b25380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_systemSettingsRequested:', title: 'System Settings…'
+          MenuItem, 0x7cf7b25500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_locationRequested:', title: 'Location'
+            Menu, 0x7cf7b25680, {{0.0, 1080.0}, {0.0, 0.0}}
+              MenuItem, 0x7cf7b25800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_networkLocationSwitchRequested:', title: 'Automatic'
+              MenuItem, 0x7cf7b25980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_networkLocationSwitchRequested:', title: 'Home'
+              MenuItem, 0x7cf7b25b00, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b25c80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_networkPreferencesRequested:', title: 'Network Settings…'
+          MenuItem, 0x7cf7b25e00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_appStoreRequested:', title: 'App Store…, 1 update'
+          MenuItem, 0x7cf7b25f80, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b26100, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentsRequested:', title: 'Recent Items'
+            Menu, 0x7cf7b26280, {{0.0, 1080.0}, {0.0, 0.0}}
+              MenuItem, 0x7cf7b26400, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Applications', Disabled
+              MenuItem, 0x7cf7b26580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'App Store.app'
+              MenuItem, 0x7cf7b26700, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “App Store.app” in Finder'
+              MenuItem, 0x7cf7b26880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Calculator.app'
+              MenuItem, 0x7cf7b26a00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Calculator.app” in Finder'
+              MenuItem, 0x7cf7b26b80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Firefox.app'
+              MenuItem, 0x7cf7b26d00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Firefox.app” in Finder'
+              MenuItem, 0x7cf7b26e80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'FluidDynamicsMetalOSX.app'
+              MenuItem, 0x7cf7b27000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “FluidDynamicsMetalOSX.app” in Finder'
+              MenuItem, 0x7cf7b27180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'FluidDynamicsMetalOSX.app'
+              MenuItem, 0x7cf7b27300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “FluidDynamicsMetalOSX.app” in Finder'
+              MenuItem, 0x7cf7b27480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Photos.app'
+              MenuItem, 0x7cf7b27600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Photos.app” in Finder'
+              MenuItem, 0x7cf7b27780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Podcasts.app'
+              MenuItem, 0x7cf7b27900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Podcasts.app” in Finder'
+              MenuItem, 0x7cf7b27a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'QuickTime Player.app'
+              MenuItem, 0x7cf7b27c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “QuickTime Player.app” in Finder'
+              MenuItem, 0x7cf7b27d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Reminders.app'
+              MenuItem, 0x7cf7b28000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Reminders.app” in Finder'
+              MenuItem, 0x7cf7b28180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Skim.app'
+              MenuItem, 0x7cf7b28300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Skim.app” in Finder'
+              MenuItem, 0x7cf7b28480, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b28600, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Documents', Disabled
+              MenuItem, 0x7cf7b28780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Aurora Snow sits on black cock.mp4'
+              MenuItem, 0x7cf7b28900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Aurora Snow sits on black cock.mp4” in Finder'
+              MenuItem, 0x7cf7b28a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'BFF9EC2-720p.mp4'
+              MenuItem, 0x7cf7b28c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “BFF9EC2-720p.mp4” in Finder'
+              MenuItem, 0x7cf7b28d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Chloe Lacourte ass fucked by a big black cock.mp4'
+              MenuItem, 0x7cf7b28f00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Chloe Lacourte ass fucked by a big black cock.mp4” in Finder'
+              MenuItem, 0x7cf7b29080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Cómeme el culo lo grita.mp4'
+              MenuItem, 0x7cf7b29200, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Cómeme el culo lo grita.mp4” in Finder'
+              MenuItem, 0x7cf7b29380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Haley Reed needs anal daily - XVIDEOS.COM.mp4'
+              MenuItem, 0x7cf7b29500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Haley Reed needs anal daily - XVIDEOS.COM.mp4” in Finder'
+              MenuItem, 0x7cf7b29680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Hot Amateur Doggy - xHamster.mp4'
+              MenuItem, 0x7cf7b29800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Hot Amateur Doggy - xHamster.mp4” in Finder'
+              MenuItem, 0x7cf7b29980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Hot studs double team sexy slut and spray her with jizz.mp4'
+              MenuItem, 0x7cf7b29b00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Hot studs double team sexy slut and spray her with jizz.mp4” in Finder'
+              MenuItem, 0x7cf7b29c80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Mi primer anal me abrieron mi ano bien rico – xHamster.mp4'
+              MenuItem, 0x7cf7b29e00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Mi primer anal me abrieron mi ano bien rico – xHamster.mp4” in Finder'
+              MenuItem, 0x7cf7b29f80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Sarah Kay Fucks Only in Ass.mp4'
+              MenuItem, 0x7cf7b2a100, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Sarah Kay Fucks Only in Ass.mp4” in Finder'
+              MenuItem, 0x7cf7b2a280, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Trio argentina pendeja culona – xHamster.mp4'
+              MenuItem, 0x7cf7b2a400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Trio argentina pendeja culona – xHamster.mp4” in Finder'
+              MenuItem, 0x7cf7b2a580, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b2a700, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Servers', Disabled
+              MenuItem, 0x7cf7b2a880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Macintosh HD'
+              MenuItem, 0x7cf7b2aa00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Recovery'
+              MenuItem, 0x7cf7b2ab80, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b2ad00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_clearRecentItemsRequested:', title: 'Clear Menu'
+          MenuItem, 0x7cf7b2ae80, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b2b000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_forceQuitPanelRequested:', title: 'Force Quit…'
+          MenuItem, 0x7cf7b2b180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_forceQuitRequested:', title: 'Force Quit FluidDynamicsMetalOSX'
+          MenuItem, 0x7cf7b2b300, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b2b480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_sleepRequested:', title: 'Sleep'
+          MenuItem, 0x7cf7b2b600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_restartRequested:', title: 'Restart…'
+          MenuItem, 0x7cf7b2b780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_restartNowRequested:', title: 'Restart'
+          MenuItem, 0x7cf7b2b900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_shutDownRequested:', title: 'Shut Down…'
+          MenuItem, 0x7cf7b2ba80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_shutDownNowRequested:', title: 'Shut Down'
+          MenuItem, 0x7cf7b2bc00, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b2bd80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_lockScreenRequested:', title: 'Lock Screen'
+          MenuItem, 0x7cf7b2c000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_logOutRequested:', title: 'Log Out Abiola Lapite…'
+          MenuItem, 0x7cf7b2c180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_logOutNowRequested:', title: 'Log Out Abiola Lapite'
+          MenuItem, 0x7cf7b2c300, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+      MenuBarItem, 0x7cf7b2c480, {{43.0, 0.0}, {180.0, 30.0}}, identifier: '_NS:13', title: 'FluidDynamicsMetalOSX'
+        Menu, 0x7cf7b2c600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:28'
+          MenuItem, 0x7cf7b2c780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:32', title: 'About FluidDynamicsMetalOSX'
+          MenuItem, 0x7cf7b2c900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:36', Disabled
+          MenuItem, 0x7cf7b2ca80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:37', title: 'Settings…', Disabled
+          MenuItem, 0x7cf7b2cc00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:42', Disabled
+          MenuItem, 0x7cf7b2cd80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:43', title: 'Services'
+            Menu, 0x7cf7b2cf00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:47'
+              MenuItem, 0x7cf7b2d080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Activity Monitor'
+              MenuItem, 0x7cf7b2d200, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Allocations & Leaks'
+              MenuItem, 0x7cf7b2d380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'File Activity'
+              MenuItem, 0x7cf7b2d500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'System Trace'
+              MenuItem, 0x7cf7b2d680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile Active Application'
+              MenuItem, 0x7cf7b2d800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile App Under Mouse'
+              MenuItem, 0x7cf7b2d980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile Entire System'
+              MenuItem, 0x7cf7b2db00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Toggle Instruments Recording'
+              MenuItem, 0x7cf7b2dc80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_configureServicesMenu:', title: 'Services Settings…'
+          MenuItem, 0x7cf7b2de00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:52', Disabled
+          MenuItem, 0x7cf7b2df80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:53', title: 'Hide FluidDynamicsMetalOSX'
+          MenuItem, 0x7cf7b2e100, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:58', title: 'Hide Others'
+          MenuItem, 0x7cf7b2e280, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:62', title: 'Show All', Disabled
+          MenuItem, 0x7cf7b2e400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:66', Disabled
+          MenuItem, 0x7cf7b2e580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:67', title: 'Quit FluidDynamicsMetalOSX'
+          MenuItem, 0x7cf7b2e700, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'NSAlternateQuitMenuItem', title: 'Quit and Close All Windows'
+      MenuBarItem, 0x7cf7b2e880, {{222.0, 0.0}, {42.0, 30.0}}, identifier: '_NS:73', title: 'File'
+        Menu, 0x7cf7b2ea00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:77'
+          MenuItem, 0x7cf7b2eb80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:81', title: 'New', Disabled
+          MenuItem, 0x7cf7b2ed00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:86', title: 'Open…', Disabled
+          MenuItem, 0x7cf7b2ee80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:91', title: 'Open Recent'
+            Menu, 0x7cf7b2f000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:95'
+              MenuItem, 0x7cf7b2f180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'clearRecentDocuments:', title: 'Clear Menu', Disabled
+          MenuItem, 0x7cf7b2f300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:104', Disabled
+          MenuItem, 0x7cf7b2f480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:105', title: 'Close'
+          MenuItem, 0x7cf7b2f600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'closeAll:', title: 'Close All'
+          MenuItem, 0x7cf7b2f780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:110', title: 'Save…', Disabled
+          MenuItem, 0x7cf7b2f900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:115', title: 'Save As…', Disabled
+          MenuItem, 0x7cf7b2fa80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:125', Disabled
+          MenuItem, 0x7cf7b2fc00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:126', title: 'Page Setup…', Disabled
+          MenuItem, 0x7cf7b2fd80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:131', title: 'Print…'
+      MenuBarItem, 0x7cf7b30000, {{263.0, 0.0}, {85.0, 30.0}}, title: 'Simulation'
+        Menu, 0x7cf7b30180, {{0.0, 1080.0}, {0.0, 0.0}}
+          MenuItem, 0x7cf7b30300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'togglePause:', title: 'Run'
+          MenuItem, 0x7cf7b30480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'singleStep:', title: 'Step'
+          MenuItem, 0x7cf7b30600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'restart:', title: 'Restart experiment'
+          MenuItem, 0x7cf7b30780, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b30900, {{0.0, 1080.0}, {0.0, 0.0}}, title: '2D', Disabled
+          MenuItem, 0x7cf7b30a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectExperimentMenu:', title: 'Free Play'
+          MenuItem, 0x7cf7b30c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectExperimentMenu:', title: 'Dye carried by a flow'
+          MenuItem, 0x7cf7b30d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectExperimentMenu:', title: 'Two interacting vortices'
+          MenuItem, 0x7cf7b30f00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectExperimentMenu:', title: 'Stretching dye by stirring'
+          MenuItem, 0x7cf7b31080, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b31200, {{0.0, 1080.0}, {0.0, 0.0}}, title: '3D', Disabled
+          MenuItem, 0x7cf7b31380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectExperimentMenu:', title: '3D Dye Advection'
+      MenuBarItem, 0x7cf7b31500, {{347.0, 0.0}, {44.0, 30.0}}, identifier: '_NS:136', title: 'Edit'
+        Menu, 0x7cf7b31680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:140'
+          MenuItem, 0x7cf7b31800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:144', title: 'Undo', Disabled
+          MenuItem, 0x7cf7b31980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:149', title: 'Redo', Disabled
+          MenuItem, 0x7cf7b31b00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:154', Disabled
+          MenuItem, 0x7cf7b31c80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:155', title: 'Cut', Disabled
+          MenuItem, 0x7cf7b31e00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:160', title: 'Copy', Disabled
+          MenuItem, 0x7cf7b31f80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:165', title: 'Paste', Disabled
+          MenuItem, 0x7cf7b32100, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:170', title: 'Paste and Match Style', Disabled
+          MenuItem, 0x7cf7b32280, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:175', title: 'Delete', Disabled
+          MenuItem, 0x7cf7b32400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:179', title: 'Select All', Disabled
+          MenuItem, 0x7cf7b32580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:184', Disabled
+          MenuItem, 0x7cf7b32700, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:185', title: 'Find'
+            Menu, 0x7cf7b32880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:189'
+              MenuItem, 0x7cf7b32a00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:193', title: 'Find…', Disabled
+              MenuItem, 0x7cf7b32b80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:198', title: 'Find and Replace…', Disabled
+              MenuItem, 0x7cf7b32d00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:202', title: 'Find Next', Disabled
+              MenuItem, 0x7cf7b32e80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:207', title: 'Find Previous', Disabled
+              MenuItem, 0x7cf7b33000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:212', title: 'Use Selection for Find', Disabled
+              MenuItem, 0x7cf7b33180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:217', title: 'Jump to Selection', Disabled
+          MenuItem, 0x7cf7b33300, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b33480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '__NSTextViewContextSubmenuIdentifierWritingTools', title: 'Writing Tools'
+            Menu, 0x7cf7b33600, {{0.0, 1080.0}, {0.0, 0.0}}
+              MenuItem, 0x7cf7b33780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Show Writing Tools', Disabled
+              MenuItem, 0x7cf7b33900, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b33a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Proofread', Disabled
+              MenuItem, 0x7cf7b33c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Rewrite', Disabled
+              MenuItem, 0x7cf7b33d80, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b34000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Make Friendly', Disabled
+              MenuItem, 0x7cf7b34180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Make Professional', Disabled
+              MenuItem, 0x7cf7b34300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Make Concise', Disabled
+              MenuItem, 0x7cf7b34480, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b34600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Summarize', Disabled
+              MenuItem, 0x7cf7b34780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Create Key Points', Disabled
+              MenuItem, 0x7cf7b34900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Make List', Disabled
+              MenuItem, 0x7cf7b34a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Make Table', Disabled
+              MenuItem, 0x7cf7b34c00, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b34d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'showWritingTools:', title: 'Compose…', Disabled
+          MenuItem, 0x7cf7b34f00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:222', title: 'Spelling and Grammar'
+            Menu, 0x7cf7b35080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:226'
+              MenuItem, 0x7cf7b35200, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:231', title: 'Show Spelling and Grammar'
+              MenuItem, 0x7cf7b35380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:236', title: 'Check Document Now', Disabled
+              MenuItem, 0x7cf7b35500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:241', Disabled
+              MenuItem, 0x7cf7b35680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:242', title: 'Check Spelling While Typing', Disabled
+              MenuItem, 0x7cf7b35800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:246', title: 'Check Grammar With Spelling', Disabled
+              MenuItem, 0x7cf7b35980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:250', title: 'Correct Spelling Automatically', Disabled
+          MenuItem, 0x7cf7b35b00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:254', title: 'Substitutions'
+            Menu, 0x7cf7b35c80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:258'
+              MenuItem, 0x7cf7b35e00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:262', title: 'Show Substitutions', Disabled
+              MenuItem, 0x7cf7b35f80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:266', Disabled
+              MenuItem, 0x7cf7b36100, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:267', title: 'Smart Copy/Paste', Disabled
+              MenuItem, 0x7cf7b36280, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:271', title: 'Smart Quotes', Disabled
+              MenuItem, 0x7cf7b36400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:275', title: 'Smart Dashes', Disabled
+              MenuItem, 0x7cf7b36580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:279', title: 'Smart Links', Disabled
+              MenuItem, 0x7cf7b36700, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:283', title: 'Data Detectors', Disabled
+              MenuItem, 0x7cf7b36880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:287', title: 'Text Replacement', Disabled
+          MenuItem, 0x7cf7b36a00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:291', title: 'Transformations'
+            Menu, 0x7cf7b36b80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:295'
+              MenuItem, 0x7cf7b36d00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:299', title: 'Make Upper Case', Disabled
+              MenuItem, 0x7cf7b36e80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:303', title: 'Make Lower Case', Disabled
+              MenuItem, 0x7cf7b37000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:307', title: 'Capitalize', Disabled
+          MenuItem, 0x7cf7b37180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:311', title: 'Speech'
+            Menu, 0x7cf7b37300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:315'
+              MenuItem, 0x7cf7b37480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:319', title: 'Start Speaking', Disabled
+              MenuItem, 0x7cf7b37600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:323', title: 'Stop Speaking', Disabled
+          MenuItem, 0x7cf7b37780, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b37900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NSMenuItemAutoFillIdentifier', title: 'AutoFill'
+            Menu, 0x7cf7b37a80, {{0.0, 1080.0}, {0.0, 0.0}}
+              MenuItem, 0x7cf7b37c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_handleInsertFromContactsCommand:', title: 'Contact…', Disabled
+              MenuItem, 0x7cf7b37d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_handleInsertFromPasswordsCommand:', title: 'Passwords…', Disabled
+              MenuItem, 0x7cf7b3c000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_handleInsertFromCreditCardsCommand:', title: 'Credit Card…', Disabled
+          MenuItem, 0x7cf7b3c180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'startDictation:', title: 'Start Dictation…'
+          MenuItem, 0x7cf7b3c300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'orderFrontCharacterPalette:', title: 'Emoji & Symbols'
+      MenuBarItem, 0x7cf7b3c480, {{390.0, 0.0}, {64.0, 30.0}}, identifier: '_NS:327', title: 'Format'
+        Menu, 0x7cf7b3c600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:331'
+          MenuItem, 0x7cf7b3c780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:335', title: 'Font'
+            Menu, 0x7cf7b3c900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:339'
+              MenuItem, 0x7cf7b3ca80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:343', title: 'Show Fonts'
+              MenuItem, 0x7cf7b3cc00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:348', title: 'Bold', Disabled
+              MenuItem, 0x7cf7b3cd80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:353', title: 'Italic', Disabled
+              MenuItem, 0x7cf7b3cf00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:358', title: 'Underline', Disabled
+              MenuItem, 0x7cf7b3d080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:363', Disabled
+              MenuItem, 0x7cf7b3d200, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:364', title: 'Bigger', Disabled
+              MenuItem, 0x7cf7b3d380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:369', title: 'Smaller', Disabled
+              MenuItem, 0x7cf7b3d500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:374', Disabled
+              MenuItem, 0x7cf7b3d680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:375', title: 'Kern'
+                Menu, 0x7cf7b3d800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:379'
+                  MenuItem, 0x7cf7b3d980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:383', title: 'Use Default', Disabled
+                  MenuItem, 0x7cf7b3db00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:387', title: 'Use None', Disabled
+                  MenuItem, 0x7cf7b3dc80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:391', title: 'Tighten', Disabled
+                  MenuItem, 0x7cf7b3de00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:395', title: 'Loosen', Disabled
+              MenuItem, 0x7cf7b3df80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:399', title: 'Ligatures'
+                Menu, 0x7cf7b3e100, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:403'
+                  MenuItem, 0x7cf7b3e280, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:407', title: 'Use Default', Disabled
+                  MenuItem, 0x7cf7b3e400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:410', title: 'Use None', Disabled
+                  MenuItem, 0x7cf7b3e580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:413', title: 'Use All', Disabled
+              MenuItem, 0x7cf7b3e700, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:417', title: 'Baseline'
+                Menu, 0x7cf7b3e880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:421'
+                  MenuItem, 0x7cf7b3ea00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:425', title: 'Use Default', Disabled
+                  MenuItem, 0x7cf7b3eb80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:428', title: 'Superscript', Disabled
+                  MenuItem, 0x7cf7b3ed00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:432', title: 'Subscript', Disabled
+                  MenuItem, 0x7cf7b3ee80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:436', title: 'Raise', Disabled
+                  MenuItem, 0x7cf7b3f000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:440', title: 'Lower', Disabled
+              MenuItem, 0x7cf7b3f180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:444', Disabled
+              MenuItem, 0x7cf7b3f300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:445', title: 'Show Colors'
+              MenuItem, 0x7cf7b3f480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:450', Disabled
+              MenuItem, 0x7cf7b3f600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:451', title: 'Copy Style', Disabled
+              MenuItem, 0x7cf7b3f780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:455', title: 'Paste Style', Disabled
+          MenuItem, 0x7cf7b3f900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:460', title: 'Text'
+            Menu, 0x7cf7b3fa80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:464'
+              MenuItem, 0x7cf7b3fc00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:468', title: 'Align Left', Disabled
+              MenuItem, 0x7cf7b3fd80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:473', title: 'Center', Disabled
+              MenuItem, 0x7cf7b40000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:478', title: 'Justify', Disabled
+              MenuItem, 0x7cf7b40180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:482', title: 'Align Right', Disabled
+              MenuItem, 0x7cf7b40300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:487', Disabled
+              MenuItem, 0x7cf7b40480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:488', title: 'Writing Direction'
+                Menu, 0x7cf7b40600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:492'
+                  MenuItem, 0x7cf7b40780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:496', title: 'Paragraph', Disabled
+                  MenuItem, 0x7cf7b40900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:500', title: '	Default', Disabled
+                  MenuItem, 0x7cf7b40a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:504', title: '	Left to Right', Disabled
+                  MenuItem, 0x7cf7b40c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:508', title: '	Right to Left', Disabled
+                  MenuItem, 0x7cf7b40d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:512', Disabled
+                  MenuItem, 0x7cf7b40f00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:513', title: 'Selection', Disabled
+                  MenuItem, 0x7cf7b41080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:517', title: '	Default', Disabled
+                  MenuItem, 0x7cf7b41200, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:520', title: '	Left to Right', Disabled
+                  MenuItem, 0x7cf7b41380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:523', title: '	Right to Left', Disabled
+              MenuItem, 0x7cf7b41500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:526', Disabled
+              MenuItem, 0x7cf7b41680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:527', title: 'Show Ruler', Disabled
+              MenuItem, 0x7cf7b41800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:531', title: 'Copy Ruler', Disabled
+              MenuItem, 0x7cf7b41980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:535', title: 'Paste Ruler', Disabled
+      MenuBarItem, 0x7cf7b41b00, {{453.0, 0.0}, {50.0, 30.0}}, identifier: '_NS:539', title: 'View'
+        Menu, 0x7cf7b41c80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:543'
+          MenuItem, 0x7cf7b41e00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'toggleTabBar:', title: 'Show Tab Bar'
+          MenuItem, 0x7cf7b41f80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'toggleTabOverview:', title: 'Show All Tabs', Disabled
+          MenuItem, 0x7cf7b42100, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b42280, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:547', title: 'Show Toolbar', Disabled
+          MenuItem, 0x7cf7b42400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:551', title: 'Customize Toolbar…', Disabled
+          MenuItem, 0x7cf7b42580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:555', Disabled
+          MenuItem, 0x7cf7b42700, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:556', title: 'Show Sidebar', Disabled
+          MenuItem, 0x7cf7b42880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:560', title: 'Enter Full Screen'
+          MenuItem, 0x7cf7b42a00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'toggleControlsPanel:', title: 'Hide Simulation Controls'
+      MenuBarItem, 0x7cf7b42b80, {{502.0, 0.0}, {69.0, 30.0}}, identifier: '_NS:564', title: 'Window'
+        Menu, 0x7cf7b42d00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:568'
+          MenuItem, 0x7cf7b42e80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:572', title: 'Minimize'
+          MenuItem, 0x7cf7b43000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'miniaturizeAll:', title: 'Minimize All'
+          MenuItem, 0x7cf7b43180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:577', title: 'Zoom'
+          MenuItem, 0x7cf7b43300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'zoomAll:', title: 'Zoom All'
+          MenuItem, 0x7cf7b43480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomFill:', title: 'Fill'
+          MenuItem, 0x7cf7b43600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomCenter:', title: 'Center'
+          MenuItem, 0x7cf7b43780, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b43900, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Move & Resize'
+            Menu, 0x7cf7b43a80, {{0.0, 1080.0}, {0.0, 0.0}}
+              MenuItem, 0x7cf7b43c00, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Halves', Disabled
+              MenuItem, 0x7cf7b43d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomLeft:', title: 'Left'
+              MenuItem, 0x7cf7b44000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomRight:', title: 'Right'
+              MenuItem, 0x7cf7b44180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomTop:', title: 'Top'
+              MenuItem, 0x7cf7b44300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomBottom:', title: 'Bottom'
+              MenuItem, 0x7cf7b44480, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b44600, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Quarters', Disabled
+              MenuItem, 0x7cf7b44780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomTopLeft:', title: 'Top Left'
+              MenuItem, 0x7cf7b44900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomTopRight:', title: 'Top Right'
+              MenuItem, 0x7cf7b44a80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomBottomLeft:', title: 'Bottom Left'
+              MenuItem, 0x7cf7b44c00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomBottomRight:', title: 'Bottom Right'
+              MenuItem, 0x7cf7b44d80, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b44f00, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Arrange', Disabled
+              MenuItem, 0x7cf7b45080, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomLeftAndRight:', title: 'Left & Right'
+              MenuItem, 0x7cf7b45200, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomLeftThreeUp:', title: 'Left & Quarters'
+              MenuItem, 0x7cf7b45380, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomRightAndLeft:', title: 'Right & Left'
+              MenuItem, 0x7cf7b45500, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomRightThreeUp:', title: 'Right & Quarters'
+              MenuItem, 0x7cf7b45680, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomTopAndBottom:', title: 'Top & Bottom'
+              MenuItem, 0x7cf7b45800, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomTopThreeUp:', title: 'Top & Quarters'
+              MenuItem, 0x7cf7b45980, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomBottomAndTop:', title: 'Bottom & Top'
+              MenuItem, 0x7cf7b45b00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomBottomThreeUp:', title: 'Bottom & Quarters'
+              MenuItem, 0x7cf7b45c80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomQuarters:', title: 'Quarters'
+              MenuItem, 0x7cf7b45e00, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7cf7b45f80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_zoomUntile:', title: 'Return to Previous Size', Disabled
+          MenuItem, 0x7cf7b46100, {{0.0, 1080.0}, {0.0, 0.0}}, title: 'Full Screen Tile'
+            Menu, 0x7cf7b46280, {{0.0, 1080.0}, {0.0, 0.0}}
+              MenuItem, 0x7cf7b46400, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_tileLeft:', title: 'Left of Screen'
+              MenuItem, 0x7cf7b46580, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_tileRight:', title: 'Right of Screen'
+          MenuItem, 0x7cf7b46700, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b46880, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_moveToDisplay:', title: 'Move to Built-in Retina Display'
+          MenuItem, 0x7cf7b46a00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_moveAllToDisplay:', title: 'Move All to Built-in Retina Display'
+          MenuItem, 0x7cf7b46b80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_toggleIPad:', title: 'Move to Xerxes'
+          MenuItem, 0x7cf7b46d00, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:581', Disabled
+          MenuItem, 0x7cf7b46e80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:582', title: 'Bring All to Front'
+          MenuItem, 0x7cf7b47000, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'alternateArrangeInFront:', title: 'Arrange in Front'
+          MenuItem, 0x7cf7b47180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_removeWindowFromStageManagerSet:', title: 'Remove Window from Set', Disabled
+          MenuItem, 0x7cf7b47300, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b47480, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectPreviousTab:', title: 'Show Previous Tab', Disabled
+          MenuItem, 0x7cf7b47600, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'selectNextTab:', title: 'Show Next Tab', Disabled
+          MenuItem, 0x7cf7b47780, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'moveTabToNewWindow:', title: 'Move Tab to New Window', Disabled
+          MenuItem, 0x7cf7b47900, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'mergeAllWindows:', title: 'Merge All Windows', Disabled
+          MenuItem, 0x7cf7b47a80, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b47c00, {{0.0, 1080.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7cf7b47d80, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: 'makeKeyAndOrderFront:', title: 'FluidDynamicsMetalOSX'
+      MenuBarItem, 0x7cf7b4c000, {{570.0, 0.0}, {49.0, 30.0}}, identifier: '_NS:587', title: 'Help'
+        Menu, 0x7cf7b4c180, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:591'
+          MenuItem, 0x7cf7b4c300, {{0.0, 1080.0}, {0.0, 0.0}}, identifier: '_NS:595', title: 'FluidDynamicsMetalOSX Help'
+Path to element:
+ →Application, 0x7cf7a19980, pid: 93271, title: 'FluidDynamicsMetalOSX', Disabled
+Query chain:
+ →Find: Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+  Output: {
+    Application, 0x7cf7b4c480, pid: 93271, title: 'FluidDynamicsMetalOSX', Disabled
+  }
+)
+    t =    26.87s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries]' failed (26.869 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-17 21:29:30.239.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 21:29:30.240.
+Test Suite 'HUDUITests' started at 2026-12-17 21:29:30.240.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeViewPredictionComparesWithoutStepping]' started.
+    t =     0.00s Start Test at 2026-12-17 21:29:30.241
+    t =     0.29s Set Up
+    t =     0.29s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.56s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 21:29:30.804 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 21:29:30.804 xcodebuild[92325:116038698] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.06s             Wait for accessibility to load
+    t =     1.18s             Setting up automation session
+    t =     1.19s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     1.46s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     2.49s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     2.49s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     2.61s Click "experimentSelector" PopUpButton
+    t =     2.61s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.84s     Find the "experimentSelector" PopUpButton
+    t =     2.88s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     2.89s     Synthesize event
+    t =     3.34s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.59s Click "3D Dye Advection" MenuItem
+    t =     3.59s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.83s     Find the "3D Dye Advection" MenuItem
+    t =     3.89s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     3.89s     Synthesize event
+    t =     3.92s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     3.95s         Hover menu item '3D Dye Advection'
+    t =     3.95s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.28s             Find the "_popUpItemAction:" MenuItem
+    t =     4.32s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.32s             Synthesize event
+    t =     4.56s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.77s         Find the "_popUpItemAction:" MenuItem
+    t =     6.35s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.62s Find the "experimentSelector" PopUpButton
+    t =     6.69s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =     7.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =     7.71s         Checking existence of `"Simulation Controls" Window`
+    t =     7.81s Waiting 5.0s for ScrollView (First Match) to exist
+    t =     8.84s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =     8.84s         Checking existence of `ScrollView (First Match)`
+    t =     8.85s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =     9.89s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =     9.89s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =     9.99s Find the "lab.volume.display" RadioGroup
+    t =    10.10s Find the "lab.volume.display" RadioGroup
+    t =    10.20s Find the "lab.volume.display" RadioGroup
+    t =    10.28s Find the "lab.volume.display" RadioGroup
+    t =    10.38s Find the "lab.volume.display" RadioGroup
+    t =    10.47s Find the "lab.volume.display" RadioGroup
+    t =    10.55s Find the "lab.volume.display" RadioGroup
+    t =    10.63s Find the "lab.volume.display" RadioGroup
+    t =    10.72s Find the "lab.volume.display" RadioGroup
+    t =    10.81s Find the "lab.volume.display" RadioGroup
+    t =    10.87s Find the "lab.volume.help" StaticText
+    t =    10.93s Find the "lab.volume.clip" PopUpButton
+    t =    11.00s Find the "lab.volume.tubes" CheckBox
+    t =    11.06s Checking existence of `"lab.volume.explanation" StaticText`
+    t =    11.12s Click "transport.step" Button
+    t =    11.12s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    11.34s     Find the "transport.step" Button
+    t =    11.39s     Check for interrupting elements affecting "transport.step" Button
+    t =    11.39s     Synthesize event
+    t =    11.83s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.05s Click "transport.step" Button
+    t =    12.05s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.27s     Find the "transport.step" Button
+    t =    12.32s     Check for interrupting elements affecting "transport.step" Button
+    t =    12.33s     Synthesize event
+    t =    12.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.01s Checking `Expect predicate `value == "Step 2"` for object "stepCount" StaticText`
+    t =    14.01s     Find the "stepCount" StaticText
+    t =    14.31s Waiting 5.0s for "lab.volume.predictMoved" RadioButton to exist
+    t =    15.35s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.predictMoved" RadioButton`
+    t =    15.35s         Checking existence of `"lab.volume.predictMoved" RadioButton`
+    t =    15.42s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.49s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.56s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.63s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.70s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.76s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.83s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.90s Find the "lab.volume.predictMoved" RadioButton
+    t =    15.97s Find the "lab.volume.predictMoved" RadioButton
+    t =    16.04s Find the "lab.volume.question" StaticText
+    t =    16.11s Click "lab.volume.predictMoved" RadioButton
+    t =    16.11s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.38s     Find the "lab.volume.predictMoved" RadioButton
+    t =    16.43s     Check for interrupting elements affecting "lab.volume.predictMoved" RadioButton
+    t =    16.44s     Synthesize event
+    t =    16.96s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.17s Waiting 5.0s for "lab.volume.compare" Button to exist
+    t =    18.21s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.compare" Button`
+    t =    18.21s         Checking existence of `"lab.volume.compare" Button`
+    t =    18.26s Find the "lab.volume.compare" Button
+    t =    18.33s Find the "lab.volume.compare" Button
+    t =    18.40s Find the "lab.volume.compare" Button
+    t =    18.47s Find the "lab.volume.compare" Button
+    t =    18.55s Find the "lab.volume.compare" Button
+    t =    18.62s Find the "lab.volume.compare" Button
+    t =    18.91s Find the "lab.volume.compare" Button
+    t =    18.98s Find the "lab.volume.compare" Button
+    t =    19.17s Find the "lab.volume.compare" Button
+    t =    19.35s Click "lab.volume.compare" Button
+    t =    19.35s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    19.59s     Find the "lab.volume.compare" Button
+    t =    19.64s     Check for interrupting elements affecting "lab.volume.compare" Button
+    t =    19.65s     Synthesize event
+    t =    20.18s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.39s Find the "lab.volume.help" StaticText
+    t =    20.44s Find the "stepCount" StaticText
+    t =    20.49s Checking existence of `"Run" Button`
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:1262: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeViewPredictionComparesWithoutStepping] : XCTAssertTrue failed - Comparing must keep the lesson paused
+    t =    20.86s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeViewPredictionComparesWithoutStepping]' failed (20.858 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-17 21:29:57.976.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 21:29:57.977.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-17 21:29:57.977.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 21:29:57.977.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+2026-12-17 21:30:06.219 xcodebuild[92325:116038698] [MT] IDETestOperationsObserverDebug: 133.398 elapsed -- Testing started completed.
+2026-12-17 21:30:06.219 xcodebuild[92325:116038698] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 21:30:06.219 xcodebuild[92325:116038698] [MT] IDETestOperationsObserverDebug: 133.398 sec, +133.398 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/h3-ui-new.xcresult
+
+Failing tests:
+	HUDUITests.testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn()
+	HUDUITests.testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries()
+	HUDUITests.testVolumeViewPredictionComparesWithoutStepping()
+
+** TEST FAILED **
+
+Testing started

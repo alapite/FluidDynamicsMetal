@@ -100,6 +100,24 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private let inspectionTracerHelp = NSTextField(
         wrappingLabelWithString: "Pale-cyan dots follow the flow, even while hidden."
     )
+    // H3 — volume view, clip plane, streamtubes and the disappearing-dye question.
+    private let inspectionViewStack = NSStackView()
+    private let volumeDisplayControl = NSSegmentedControl(
+        labels: ["Slice", "Volume", "Combined"], trackingMode: .selectOne, target: nil, action: nil
+    )
+    private let volumeClipPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let volumeTubesButton = NSButton(checkboxWithTitle: "Show Streamtubes", target: nil, action: nil)
+    private let volumeViewHelp = NSTextField(wrappingLabelWithString: "")
+    private let volumeQuestion = NSTextField(
+        wrappingLabelWithString: "Dye can drift out of the slice. When it does, has it disappeared?"
+    )
+    private let volumePredictGone = NSButton(radioButtonWithTitle: "Yes, it has gone", target: nil, action: nil)
+    private let volumePredictMoved = NSButton(radioButtonWithTitle: "No, it left the plane", target: nil, action: nil)
+    private let volumeCompareButton = NSButton(title: "Compare with Volume", target: nil, action: nil)
+    private let volumeExplanation = NSTextField(wrappingLabelWithString: "")
+    private enum VolumePrediction { case gone, moved }
+    private var volumePrediction: VolumePrediction?
+    private var volumeCompared = false
     private let inspectionOrbitSlider = InspectionSlider3D(frame: .zero)
     private let inspectionOrbitValue = NSTextField(labelWithString: "+25°")
     private let inspectionElevationSlider = InspectionSlider3D(frame: .zero)
@@ -458,7 +476,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         let argumentPrefix = "--fluid3d-test-failure="
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(argumentPrefix) }),
            let stage = argument.split(separator: "=", maxSplits: 1).last.map(String.init),
-           ["allocation", "pipeline", "reset", "tracer-allocation", "depth", "active-depth"].contains(stage) {
+           ["allocation", "pipeline", "reset", "tracer-allocation", "depth", "active-depth", "volume-target"].contains(stage) {
             var pendingFailure: String? = stage
             var depthPreparationCount = 0
             func inject(_ requestedStage: String) throws {
@@ -483,6 +501,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
                         } catch {
                             return nil
                         }
+                        return device.makeTexture(descriptor: descriptor)
+                    }
+                    resources.makeVolumeTarget = { device, descriptor in
+                        do { try inject("volume-target") } catch { return nil }
                         return device.makeTexture(descriptor: descriptor)
                     }
                     return try FieldVisualization3D(metal: metal, resources: resources)
@@ -712,6 +734,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         threeDBodyStack.addArrangedSubview(inspectionSliceStack)
         threeDBodyStack.addArrangedSubview(inspectionTracerStack)
         threeDBodyStack.addArrangedSubview(inspectionCameraStack)
+        threeDBodyStack.addArrangedSubview(inspectionViewStack)
         threeDBodyStack.addArrangedSubview(threeDNote)
         colourLegend.setAccessibilityElement(false)
         threeDColourLegend.setAccessibilityElement(false)
@@ -1093,10 +1116,171 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         inspectionDepthSlider.nextKeyView = inspectionCentreSliceButton
         inspectionCentreSliceButton.nextKeyView = inspectionShowTracersButton
         inspectionShowTracersButton.nextKeyView = inspectionOrbitSlider
+        configureVolumeControls()
         inspectionOrbitSlider.nextKeyView = inspectionElevationSlider
         inspectionElevationSlider.nextKeyView = inspectionZoomSlider
         inspectionZoomSlider.nextKeyView = inspectionResetCameraButton
-        inspectionResetCameraButton.nextKeyView = experimentSelector
+        inspectionResetCameraButton.nextKeyView = volumeDisplayControl
+    }
+
+    private func configureVolumeControls() {
+        inspectionViewStack.orientation = .vertical
+        inspectionViewStack.alignment = .leading
+        inspectionViewStack.spacing = 8
+        let heading = NSTextField(labelWithString: "View")
+        heading.font = .systemFont(ofSize: 13, weight: .semibold)
+
+        volumeDisplayControl.target = self
+        volumeDisplayControl.action = #selector(changeVolumeDisplay(_:))
+        volumeDisplayControl.setSelected(true, forSegment: InspectionDisplay3D.slice.rawValue)
+        volumeDisplayControl.setAccessibilityLabel("View")
+        volumeDisplayControl.setAccessibilityIdentifier("lab.volume.display")
+        volumeDisplayControl.setAccessibilityValue("Slice")
+        volumeDisplayControl.setAccessibilityHelp(
+            "Slice shows dye on one plane. Volume adds up dye along each line of sight. "
+                + "Combined shows the opaque slice with the dye in front of it."
+        )
+
+        volumeClipPopUp.target = self
+        volumeClipPopUp.action = #selector(changeVolumeClip(_:))
+        volumeClipPopUp.addItems(withTitles: ["No Clip", "Keep Z ≥ 50%", "Keep Z ≤ 50%"])
+        volumeClipPopUp.setAccessibilityLabel("Clip")
+        volumeClipPopUp.setAccessibilityIdentifier("lab.volume.clip")
+        volumeClipPopUp.setAccessibilityHelp("Hide the volume dye on one side of the selected slice plane.")
+        let clipLabel = NSTextField(labelWithString: "Clip")
+        clipLabel.setContentHuggingPriority(.required, for: .horizontal)
+        let clipRow = NSStackView(views: [clipLabel, volumeClipPopUp])
+        clipRow.orientation = .horizontal
+        clipRow.alignment = .centerY
+        clipRow.spacing = 8
+
+        volumeTubesButton.target = self
+        volumeTubesButton.action = #selector(toggleVolumeTubes(_:))
+        volumeTubesButton.setAccessibilityLabel("Show Streamtubes")
+        volumeTubesButton.setAccessibilityIdentifier("lab.volume.tubes")
+        volumeTubesButton.setAccessibilityHelp(
+            "Show 32 green tubes that follow the flow at this step, starting on the selected slice."
+        )
+        volumeViewHelp.font = .systemFont(ofSize: 11, weight: .regular)
+        volumeViewHelp.setAccessibilityIdentifier("lab.volume.help")
+
+        volumeQuestion.font = .systemFont(ofSize: 13, weight: .regular)
+        volumeQuestion.setAccessibilityIdentifier("lab.volume.question")
+        volumeQuestion.setAccessibilityLabel(volumeQuestion.stringValue)
+        for (button, identifier) in [(volumePredictGone, "lab.volume.predictGone"), (volumePredictMoved, "lab.volume.predictMoved")] {
+            button.target = self
+            button.action = #selector(chooseVolumePrediction(_:))
+            button.setAccessibilityLabel(button.title)
+            button.setAccessibilityIdentifier(identifier)
+        }
+        configureInspectionButton(volumeCompareButton, action: #selector(compareWithVolume(_:)),
+                                  identifier: "lab.volume.compare")
+        volumeCompareButton.setAccessibilityHelp("Switch to the Volume view without taking a step.")
+        volumeExplanation.font = .systemFont(ofSize: 11, weight: .regular)
+        volumeExplanation.setAccessibilityIdentifier("lab.volume.explanation")
+        volumeExplanation.isHidden = true
+
+        for view in [heading, volumeDisplayControl, clipRow, volumeTubesButton, volumeViewHelp,
+                     volumeQuestion, volumePredictGone, volumePredictMoved, volumeCompareButton, volumeExplanation] as [NSView] {
+            inspectionViewStack.addArrangedSubview(view)
+        }
+        for wrapped in [volumeViewHelp, volumeQuestion, volumeExplanation] {
+            wrapped.widthAnchor.constraint(equalTo: inspectionViewStack.widthAnchor).isActive = true
+        }
+
+        volumeDisplayControl.nextKeyView = volumeClipPopUp
+        volumeClipPopUp.nextKeyView = volumeTubesButton
+        volumeTubesButton.nextKeyView = volumePredictGone
+        volumePredictGone.nextKeyView = volumePredictMoved
+        volumePredictMoved.nextKeyView = volumeCompareButton
+        volumeCompareButton.nextKeyView = experimentSelector
+    }
+
+    @objc private func changeVolumeDisplay(_ sender: NSSegmentedControl) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D,
+              let display = InspectionDisplay3D(rawValue: sender.selectedSegment) else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.display = display
+        renderer.setInspection3D(inspection)
+        refreshInspectionControls()
+    }
+
+    @objc private func changeVolumeClip(_ sender: NSPopUpButton) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D,
+              let clip = VolumeClip3D(rawValue: sender.indexOfSelectedItem) else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.clip = clip
+        renderer.setInspection3D(inspection)
+        refreshInspectionControls()
+    }
+
+    @objc private func toggleVolumeTubes(_ sender: NSButton) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.showStreamtubes = sender.state == .on
+        renderer.setInspection3D(inspection)
+        refreshInspectionControls()
+    }
+
+    @objc private func chooseVolumePrediction(_ sender: NSButton) {
+        volumePrediction = sender === volumePredictGone ? .gone : .moved
+        refreshVolumeQuestion()
+    }
+
+    /// Shows the volume without stepping, so the same instant can be compared.
+    @objc private func compareWithVolume(_ sender: Any?) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.display = .volume
+        renderer.setInspection3D(inspection)
+        volumeCompared = true
+        refreshInspectionControls()
+        refreshVolumeQuestion()
+    }
+
+    private func refreshVolumeQuestion() {
+        volumePredictGone.state = volumePrediction == .gone ? .on : .off
+        volumePredictMoved.state = volumePrediction == .moved ? .on : .off
+        guard volumeCompared else {
+            volumeExplanation.isHidden = true
+            return
+        }
+        let verdict: String
+        switch volumePrediction {
+        case .moved: verdict = "Your prediction holds: the dye is still in the cube. "
+        case .gone: verdict = "The dye has not disappeared: it is still in the cube. "
+        case nil: verdict = ""
+        }
+        volumeExplanation.stringValue = verdict
+            + "The slice shows dye concentration on one plane only. The Volume view adds up dye along every line "
+            + "of sight, so dye that left the plane still shows. Its brightness is accumulated opacity: a stretch of "
+            + "length Δs at concentration c blocks 1 − e^(−κcΔs) of what lies behind it, with κ = 10. For example, "
+            + "c = 0.2 across a quarter of the cube blocks 1 − e^(−0.5) ≈ 39%."
+        volumeExplanation.setAccessibilityLabel(volumeExplanation.stringValue)
+        volumeExplanation.isHidden = false
+    }
+
+    private func refreshVolumeControls(_ inspection: InspectionState3D) {
+        let (_, axis) = Self.sliceLabels(for: inspection.plane)
+        let percentage = Int((inspection.depth * 100).rounded())
+        volumeDisplayControl.setSelected(true, forSegment: inspection.display.rawValue)
+        let displayName = ["Slice", "Volume", "Combined"][inspection.display.rawValue]
+        volumeDisplayControl.setAccessibilityValue(displayName)
+        volumeClipPopUp.item(at: 1)?.title = "Keep \(axis) ≥ \(percentage)%"
+        volumeClipPopUp.item(at: 2)?.title = "Keep \(axis) ≤ \(percentage)%"
+        volumeClipPopUp.selectItem(at: inspection.clip.rawValue)
+        volumeClipPopUp.isEnabled = inspection.display != .slice
+        volumeTubesButton.state = inspection.showStreamtubes ? .on : .off
+        volumeTubesButton.setAccessibilityValue(inspection.showStreamtubes ? "Selected" : "Not selected")
+        switch inspection.display {
+        case .slice:
+            volumeViewHelp.stringValue = "Clip applies to the Volume and Combined views."
+        case .volume:
+            volumeViewHelp.stringValue = "Brightness is dye added up along each line of sight, not the concentration at one point."
+        case .combined:
+            volumeViewHelp.stringValue = "The opaque slice hides dye behind it; dye in front of it glows over it."
+        }
+        volumeViewHelp.setAccessibilityLabel(volumeViewHelp.stringValue)
     }
 
     private func configureInspectionButton(_ button: NSButton, action: Selector, identifier: String) {
@@ -1185,11 +1369,19 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         let previous = displayedInspection
         guard previous != inspection else { return }
         displayedInspection = inspection
+        if previous == nil {
+            // A new 3D session asks the question afresh.
+            volumePrediction = nil
+            volumeCompared = false
+            refreshVolumeQuestion()
+        }
 
         if previous?.plane != inspection.plane || previous?.depth != inspection.depth
-            || previous?.showTracers != inspection.showTracers {
+            || previous?.showTracers != inspection.showTracers || previous?.display != inspection.display
+            || previous?.showStreamtubes != inspection.showStreamtubes {
             refreshSliceAndTracerControls(inspection)
         }
+        refreshVolumeControls(inspection)
         if previous?.camera != inspection.camera {
             refreshCameraControls(inspection.camera)
         }
@@ -1202,9 +1394,14 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         threeDSlice.stringValue = descriptor
         threeDSlice.setAccessibilityLabel("\(planeName) slice, \(depthAxis) depth \(percentage) percent")
         let tracerVisibility = inspection.showTracers ? "shown" : "hidden"
+        let view: String
+        switch inspection.display {
+        case .slice: view = "3D dye concentration, \(planeName) slice at \(depthAxis) depth \(percentage) percent. "
+        case .volume: view = "3D dye volume, accumulated along each line of sight. "
+        case .combined: view = "3D dye volume in front of the opaque \(planeName) slice at \(depthAxis) depth \(percentage) percent. "
+        }
         metalView.setAccessibilityLabel(
-            "3D dye concentration, \(planeName) slice at \(depthAxis) depth \(percentage) percent. "
-                + "Tracers \(tracerVisibility)."
+            view + "Tracers \(tracerVisibility)." + (inspection.showStreamtubes ? " Streamtubes shown." : "")
         )
         metalView.setAccessibilityHelp(
             "Drag to orbit and scroll to zoom, or use the labelled camera controls in Simulation Controls."
@@ -1559,6 +1756,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             inspectionDragActive = true
             inspectionDragLastPoint = point
             rebaseInspectionDrag = false
+            renderer.setVolumeInteraction(true)
             NSCursor.closedHand.set()
             return
         }
@@ -1725,6 +1923,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     }
 
     private func clearInspectionDrag() {
+        renderer.setVolumeInteraction(false)
         inspectionDragActive = false
         inspectionDragLastPoint = nil
         rebaseInspectionDrag = false

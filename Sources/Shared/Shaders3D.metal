@@ -1734,6 +1734,10 @@ inline float4 fluid3DMarchVolume(
     constant Fluid3DVolumeUniforms &uniforms,
     constant Fluid3DSlicePalette &palette,
     bool hardwareFiltering) {
+    // Reduced rays: one ray at the centre of each rayScale × rayScale block of the full viewport.
+    if (uniforms.march.w > 1.0f) {
+        pixel = uniforms.viewport.xy + pixel * uniforms.march.w;
+    }
     float2 ndc = float2((pixel.x - uniforms.viewport.x) / uniforms.viewport.z * 2.0f - 1.0f,
                         1.0f - (pixel.y - uniforms.viewport.y) / uniforms.viewport.w * 2.0f);
     float3 nearPoint = fluid3DUnproject(uniforms.clipToWorld, ndc, 0.0f);
@@ -1746,7 +1750,8 @@ inline float4 fluid3DMarchVolume(
     direction /= rayLength;
     float t0 = 0.0f;
     float t1 = rayLength;
-    float opaqueDepth = sceneDepth.read(uint2(pixel));
+    uint2 depthTexel = min(uint2(pixel), uint2(sceneDepth.get_width() - 1u, sceneDepth.get_height() - 1u));
+    float opaqueDepth = sceneDepth.read(depthTexel);
     if (opaqueDepth < 1.0f) {
         float3 hit = fluid3DUnproject(uniforms.clipToWorld, ndc, opaqueDepth);
         t1 = min(t1, dot(hit - nearPoint, direction));
@@ -1805,6 +1810,21 @@ fragment float4 fluid3DVolumeFragmentManual(
     constant Fluid3DVolumeUniforms &uniforms [[buffer(0)]],
     constant Fluid3DSlicePalette &palette [[buffer(1)]]) {
     return fluid3DMarchVolume(input.position.xy, dye, sceneDepth, dyeSampler, uniforms, palette, false);
+}
+
+// Must match VolumeRenderer3D.CompositeUniforms.
+struct Fluid3DVolumeCompositeUniforms {
+    float4 viewport;   // full viewport origin and size (pixels)
+    float4 scale;      // ray scale, reduced width, reduced height, 0
+};
+
+fragment float4 fluid3DVolumeComposite(
+    Fluid3DVolumeOutput input [[stage_in]],
+    texture2d<float> reduced [[texture(0)]],
+    sampler linearSampler [[sampler(0)]],
+    constant Fluid3DVolumeCompositeUniforms &uniforms [[buffer(0)]]) {
+    float2 uv = (input.position.xy - uniforms.viewport.xy) / (uniforms.scale.x * uniforms.scale.yz);
+    return reduced.sample(linearSampler, uv);
 }
 
 // Must match Streamtubes3D.TraceUniforms.

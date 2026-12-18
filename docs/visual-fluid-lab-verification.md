@@ -137,3 +137,29 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   - iPad 21/21;
   - `git diff --check` clean.
 - **NOT TESTED:** hardware, the macOS 26 runtime, real accessibility settings, the five-learner protocol.
+
+## G7 — Integrated laboratory (2026-12-18)
+
+**Result: passed (automated + simulator).** Full report: [verification/fluid-lab/G7.md](verification/fluid-lab/G7.md). The G6 report is [verification/fluid-lab/G6.md](verification/fluid-lab/G6.md); H1–H3 are in the same folder.
+
+- **Question taught:** when dye leaves the slice, has it disappeared? The slice shows concentration on one plane; the Volume view shows opacity accumulated along each line of sight.
+- **Exact reproduction:**
+  1. On Mac, choose **3D Dye Advection**.
+  2. Press **Step** a few times.
+  3. Answer the prediction question, then press **Compare with Volume**. The view switches without stepping, and the explanation gives the opacity law 1 − e^(−κcΔs), κ = 10.
+  4. Try **Combined**, **Clip** and **Show Streamtubes**.
+- **Numerical truth:**
+  - the default slice and tracer occlusion is byte-identical to G6 (16/16 images);
+  - presentation layers leave evolution bit-identical at steps 0, 1, 100 and 600;
+  - up to 6,077 sheet pixels are black on the slice but show dye in the volume.
+- **Cost at 2560×1600:**
+  - Volume adds about 2 ms per frame, and Combined + clip + tubes adds 9% to p95;
+  - 20 2D/3D cycles end 6.2 MiB above baseline.
+- **Matrix:**
+  - builds pass;
+  - Mac 99/102 (three failures that also fail on the G6 commit);
+  - integration 91/91;
+  - iPhone 21/22 (baseline landscape);
+  - iPad 22/22;
+  - `git diff --check` clean.
+- **NOT TESTED:** hardware, the macOS 26 runtime, real accessibility settings, the five-learner protocol, displayed frame pacing.

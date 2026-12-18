@@ -2,6 +2,7 @@ import Foundation
 import Metal
 import simd
 import ImageIO
+import MetalKit
 import UniformTypeIdentifiers
 
 /// Fluid Lab H1–H2: volume rendering, clip plane, combined mode and streamtubes
@@ -12,7 +13,11 @@ import UniformTypeIdentifiers
                            "tubes": { try ($0 as! VolumeCheck).tubes() },
                            "presentation": { try ($0 as! VolumeCheck).presentation() },
                            "timing": { try ($0 as! VolumeCheck).timing() },
-                           "captures": { try ($0 as! VolumeCheck).captures() }],
+                           "captures": { try ($0 as! VolumeCheck).captures() },
+                           "interactive": { try ($0 as! VolumeCheck).interactive() },
+                           "diagnostics": { try ($0 as! VolumeCheck).diagnostics() },
+                           "transitions": { try ($0 as! VolumeCheck).transitions() },
+                           "performance": { try ($0 as! VolumeCheck).performance() }],
                           make: { VolumeCheck(device: $0, library: $1) })
     }
 }
@@ -703,6 +708,271 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
             let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
             CGImageDestinationAddImage(destination, image, nil); CGImageDestinationFinalize(destination)
             note("wrote \(url.path)")
+        }
+    }
+
+    // MARK: H3 — fewer rays while dragging
+
+    func interactive() throws {
+        require(VolumeSettings3D.interactive.rayScale == 2 && VolumeSettings3D.production.rayScale == 1
+                && VolumeSettings3D.interactive.absorption == VolumeSettings3D.production.absorption
+                && VolumeSettings3D.interactive.stepLength == VolumeSettings3D.production.stepLength,
+                "Dragging changes only the ray count")
+        var allocations: [(Int, Int)] = []
+        var failNext = false
+        var resources = FieldVisualization3D.SpatialResourceAllocator.production
+        resources.makeVolumeTarget = { device, descriptor in
+            if failNext { failNext = false; return nil }
+            allocations.append((descriptor.width, descriptor.height))
+            return device.makeTexture(descriptor: descriptor)
+        }
+        let visualization = try FieldVisualization3D(metal: metal, resources: resources)
+        let simulation = try FluidSimulation3D(metal: metal), tracers = try TracerSystem3D(metal: metal)
+        var command = metal.newCommandBuffer()
+        try simulation.encodeReset(command: command); try tracers.encodeReset(command: command); finish(command)
+        for _ in 0..<48 {
+            command = metal.newCommandBuffer()
+            let status = try simulation.encodeStep(command: command)
+            try tracers.encodeAdvance(command: command, simulation: simulation, status: status); finish(command)
+        }
+        let target = renderTarget(side: 512)
+        func image(_ s: InspectionState3D, _ settings: VolumeSettings3D, width: Int = 512, height: Int = 512) throws -> [UInt8] {
+            let command = metal.newCommandBuffer()
+            try visualization.encodeInspection(command: command, simulation: simulation, tracers: tracers, destination: target,
+                                               viewport: MTLViewport(originX: 0, originY: 0, width: Double(width), height: Double(height), znear: 0, zfar: 1),
+                                               inspection: s, pointScale: 2, increaseContrast: false, volumeSettings: settings)
+            finish(command)
+            return rawPixels(target)
+        }
+        let before = try readEvolution(simulation, tracers)
+        print("| display | pixels differing | mean abs difference (codes) | max abs difference (codes) |")
+        print("|---|---|---|---|")
+        for display in [InspectionDisplay3D.volume, .combined] {
+            var s = InspectionState3D(); s.display = display; s.showTracers = false
+            let full = try image(s, .production), reduced = try image(s, .interactive)
+            var differing = 0, total = 0, maximum = 0
+            for i in 0..<full.count where i % 4 != 3 {
+                let d = abs(Int(full[i]) - Int(reduced[i])); total += d; maximum = max(maximum, d); if d > 0 { differing += 1 }
+            }
+            let mean = Double(total) / Double(full.count / 4 * 3)
+            require(differing > 0, "\(display): the reduced-ray path must actually run")
+            require(mean < 1.5, "\(display): reduced rays stay close to full quality (mean \(mean) codes)")
+            print("| \(display) | \(differing) | \(String(format: "%.3f", mean)) | \(maximum) |")
+            // Release restores exactly the full-quality image.
+            let again = try image(s, .production)
+            require(again == full, "\(display): full quality returns bit-identically after dragging")
+        }
+        require(allocations.count == 1 && allocations[0] == (256, 256), "One 256 × 256 reduced target for a 512 × 512 view (\(allocations))")
+        var volume = InspectionState3D(); volume.display = .volume
+        _ = try image(volume, .interactive, width: 301, height: 199)
+        require(allocations.count == 2 && allocations[1] == (151, 100), "Reduced target follows the viewport, rounded up (\(allocations))")
+        _ = try image(volume, .interactive, width: 301, height: 199)
+        require(allocations.count == 2, "The reduced target is reused while the viewport is unchanged")
+        note("reduced targets: \(allocations.map { "\($0.0)×\($0.1)" }); slice mode never allocates one")
+
+        // An allocation failure is reported, not hidden, and leaves the simulation untouched.
+        var other = volume; other.camera.setYawDegrees(-90)
+        failNext = true
+        var failed = false
+        command = metal.newCommandBuffer()
+        do {
+            try visualization.encodeInspection(command: command, simulation: simulation, tracers: tracers, destination: target,
+                                               viewport: MTLViewport(originX: 0, originY: 0, width: 400, height: 300, znear: 0, zfar: 1),
+                                               inspection: other, pointScale: 2, increaseContrast: false, volumeSettings: .interactive)
+        } catch VolumeRenderer3DError.reducedTargetAllocationFailed(let width, let height) {
+            failed = width == 200 && height == 150
+        }
+        finish(command)
+        require(failed, "A reduced-target allocation failure throws its own error")
+        let after = try readEvolution(simulation, tracers)
+        require(after == before, "Presentation at either quality leaves evolution and tracers bit-identical")
+        note("allocation failure: reducedTargetAllocationFailed(200, 150); evolution unchanged")
+
+        // Renderer flag: quarter rays while dragging, solver grid fixed.
+        let (renderer, _) = { () -> (Renderer, MTKView) in
+            let view = MTKView(frame: CGRect(x: 0, y: 0, width: 320, height: 240), device: device)
+            return (Renderer(metalView: view, metal: metal), view)
+        }()
+        renderer.selectMode(.dyeAdvection3D)
+        require(renderer.state.mode == .dyeAdvection3D && renderer.volumeRayScale == 1, "3D starts at full quality")
+        renderer.setVolumeInteraction(true)
+        require(renderer.volumeRayScale == 2 && renderer.simulation3D?.configuration == .production, "Dragging lowers ray count only")
+        renderer.setVolumeInteraction(false)
+        require(renderer.volumeRayScale == 1, "Release restores full quality")
+        note("renderer: ray scale 1 → 2 while dragging → 1 on release; solver stays 64³")
+    }
+
+    // MARK: G7 — integrated checks
+
+    /// Read-only layers on/off at steps 0, 1, 100 and 600, and slice concentration versus volume opacity.
+    func diagnostics() throws {
+        let checkpoints = [0, 1, 100, 600]
+        var layered: [InspectionState3D] = []
+        var a = InspectionState3D(); a.display = .combined; a.showStreamtubes = true; a.clip = .keepAbove; layered.append(a)
+        var b = InspectionState3D(); b.display = .volume; b.plane = .yz; b.showTracers = false; layered.append(b)
+        var c = InspectionState3D(); c.showStreamtubes = true; c.plane = .xz; c.setDepth(0.3); layered.append(c)
+        let target = renderTarget(side: 512)
+        let viewport = MTLViewport(originX: 0, originY: 0, width: 512, height: 512, znear: 0, zfar: 1)
+        func run(present: Bool) throws -> [Int: ([[UInt32]], [SIMD4<Float>])] {
+            let simulation = try FluidSimulation3D(metal: metal), tracers = try TracerSystem3D(metal: metal)
+            let visualization = try FieldVisualization3D(metal: metal)
+            var command = metal.newCommandBuffer()
+            try simulation.encodeReset(command: command); try tracers.encodeReset(command: command); finish(command)
+            var snapshots: [Int: ([[UInt32]], [SIMD4<Float>])] = [0: try readEvolution(simulation, tracers)]
+            for step in 1...600 {
+                command = metal.newCommandBuffer()
+                let status = try simulation.encodeStep(command: command)
+                try tracers.encodeAdvance(command: command, simulation: simulation, status: status)
+                if present {
+                    try visualization.encodeInspection(command: command, simulation: simulation, tracers: tracers, destination: target,
+                                                       viewport: viewport, inspection: layered[step % 3], pointScale: 2,
+                                                       increaseContrast: false, volumeSettings: step % 2 == 0 ? .production : .interactive)
+                }
+                finish(command)
+                if checkpoints.contains(step) { snapshots[step] = try readEvolution(simulation, tracers) }
+            }
+            return snapshots
+        }
+        let off = try run(present: false), on = try run(present: true)
+        for step in checkpoints {
+            require(off[step]! == on[step]!, "Step \(step): volume, clip, tubes and reduced rays leave evolution and tracers bit-identical")
+        }
+        note("layers on/off: u/v/w/dye (both generations) and 512 tracers bit-identical at steps \(checkpoints)")
+
+        // Concentration on the slice versus opacity along the line of sight.
+        let simulation = try FluidSimulation3D(metal: metal), tracers = try TracerSystem3D(metal: metal)
+        let visualization = try FieldVisualization3D(metal: metal)
+        var command = metal.newCommandBuffer()
+        try simulation.encodeReset(command: command); try tracers.encodeReset(command: command); finish(command)
+        print("| step | sheet pixels | black on the slice but dye in the volume | dye on the slice |")
+        print("|---|---|---|---|")
+        var current = 0, maximumHidden = 0
+        for step in [0, 100, 300, 600, 1200] {
+            while current < step {
+                command = metal.newCommandBuffer()
+                let status = try simulation.encodeStep(command: command)
+                try tracers.encodeAdvance(command: command, simulation: simulation, status: status); finish(command)
+                current += 1
+            }
+            var sliceState = InspectionState3D(); sliceState.showTracers = false
+            var volumeState = sliceState; volumeState.display = .volume
+            func image(_ s: InspectionState3D) throws -> [UInt8] {
+                let command = metal.newCommandBuffer()
+                try visualization.encodeInspection(command: command, simulation: simulation, tracers: tracers, destination: target,
+                                                   viewport: viewport, inspection: s, pointScale: 2, increaseContrast: false)
+                finish(command); return rawPixels(target)
+            }
+            let slice = try image(sliceState), volume = try image(volumeState)
+            let frame = try Camera3D.frame(state: sliceState.camera, viewportSize: CGSize(width: 512, height: 512))
+            let corners: [SIMD2<Double>] = [(0, 0), (1, 0), (1, 1), (0, 1)].map { x, y in
+                let clip = frame.worldToClip * SIMD4<Float>(Float(x), Float(y), 0.5, 1)
+                return [Double((clip.x / clip.w + 1) * 256), Double((1 - clip.y / clip.w) * 256)]
+            }
+            var sheet = 0, hidden = 0, onSlice = 0
+            for y in 0..<512 { for x in 0..<512 {
+                let p = SIMD2<Double>(Double(x) + 0.5, Double(y) + 0.5)
+                var sign = 0.0, inside = true
+                for i in 0..<4 {
+                    let a = corners[i], e = corners[(i + 1) % 4] - a
+                    let d = (e.x * (p.y - a.y) - e.y * (p.x - a.x)) / simd_length(e)
+                    if sign == 0 { sign = d >= 0 ? 1 : -1 }
+                    if d * sign < 3 { inside = false }
+                }
+                guard inside else { continue }
+                sheet += 1
+                let i = 4 * (y * 512 + x)
+                let sliceDye = Int(slice[i + 2]) > 8, volumeDye = Int(volume[i + 2]) > 8
+                if sliceDye { onSlice += 1 } else if volumeDye { hidden += 1 }
+            } }
+            maximumHidden = max(maximumHidden, hidden)
+            print("| \(step) | \(sheet) | \(hidden) | \(onSlice) |")
+        }
+        require(maximumHidden > 1000, "Dye off the slice plane is visible in the volume while the slice is black there")
+        note("educational distinction: up to \(maximumHidden) sheet pixels are black on the slice (no dye on that plane) but show dye in the volume")
+    }
+
+    /// Repeated 2D/3D transitions through the production renderer.
+    func transitions() throws {
+        let view = MTKView(frame: CGRect(x: 0, y: 0, width: 320, height: 240), device: device)
+        let renderer = Renderer(metalView: view, metal: metal)
+        let twoD: [SimulationMode] = [.freePlay, .experiment(.advection), .experiment(.interactingVortices), .experiment(.dyeStretching)]
+        renderer.selectMode(.dyeAdvection3D); renderer.selectMode(.freePlay); drainGPU()
+        let baseline = device.currentAllocatedSize
+        var peak = baseline
+        var perCycle: [Int] = []
+        for cycle in 0..<20 { try autoreleasepool {
+            renderer.selectMode(.dyeAdvection3D)
+            require(renderer.state.mode == .dyeAdvection3D && renderer.state.stepCount == 0 && renderer.state.userPaused,
+                    "Cycle \(cycle): 3D entry is paused at step 0")
+            require(renderer.state.inspection3D == InspectionState3D() && renderer.volumeRayScale == 1,
+                    "Cycle \(cycle): 3D entry restores inspection defaults and full quality")
+            var s = renderer.state.inspection3D
+            s.display = InspectionDisplay3D(rawValue: cycle % 3)!; s.showStreamtubes = cycle % 2 == 0
+            s.clip = VolumeClip3D(rawValue: cycle % 3)!; s.plane = InspectionPlane3D(rawValue: (cycle / 3) % 3)!
+            renderer.setInspection3D(s)
+            renderer.setVolumeInteraction(cycle % 2 == 1)
+            step(renderer, view, 3)
+            require(renderer.state.stepCount == 3 && renderer.state.inspection3D == s, "Cycle \(cycle): 3D steps keep the inspection")
+            renderer.restartCurrentSimulation(); drainGPU()
+            require(renderer.state.stepCount == 0 && renderer.state.inspection3D == s, "Cycle \(cycle): Restart keeps the inspection")
+            let mode = twoD[cycle % twoD.count]
+            renderer.selectMode(mode)
+            require(renderer.state.mode == mode && renderer.simulation3D == nil && renderer.volumeRayScale == 1,
+                    "Cycle \(cycle): 2D releases 3D resources and drag quality")
+            if case .experiment = mode { step(renderer, view, 2) } else { renderer.draw(in: view); renderer.draw(in: view) }
+            drainGPU()
+            peak = max(peak, device.currentAllocatedSize)
+            perCycle.append((Int(device.currentAllocatedSize) - Int(baseline)) / 1024)
+        } }
+        print("allocation growth after each cycle (KiB): \(perCycle)")
+        let growth = Int(device.currentAllocatedSize) - Int(baseline)
+        require(growth < 16 << 20, "20 transitions do not leak GPU memory (growth \(growth) bytes)")
+        note("20 cycles of 3D (all displays, clips, planes, tubes, drag quality) ↔ 2D: final allocation growth \(growth / 1024) KiB, peak \(peak / (1 << 20)) MiB")
+    }
+
+    /// §4 performance: one warm-up then three matched 600-step runs per display, p95 GPU time per frame (step + present).
+    func performance() throws {
+        let large = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 2560, height: 1600, mipmapped: false)
+        large.usage = [.renderTarget]; large.storageMode = .private
+        let target = device.makeTexture(descriptor: large)!
+        let viewport = MTLViewport(originX: 0, originY: 0, width: 2560, height: 1600, znear: 0, zfar: 1)
+        var configurations: [(String, InspectionState3D?)] = [("no presentation", nil)]
+        var s = InspectionState3D(); configurations.append(("Slice (baseline)", s))
+        s.showStreamtubes = true; configurations.append(("Slice + tubes", s))
+        s = InspectionState3D(); s.display = .volume; configurations.append(("Volume", s))
+        s.display = .combined; configurations.append(("Combined", s))
+        s.showStreamtubes = true; s.clip = .keepAbove; configurations.append(("Combined + clip + tubes", s))
+        print("| display | median of run p95 GPU ms | median of run medians | ratio to Slice | peak allocation MiB |")
+        print("|---|---|---|---|---|")
+        var sliceP95 = 0.0
+        for (name, state) in configurations {
+            var p95s: [Double] = [], medians: [Double] = [], peak = 0
+            for run in 0..<4 {
+                let simulation = try FluidSimulation3D(metal: metal), tracers = try TracerSystem3D(metal: metal)
+                let visualization = try FieldVisualization3D(metal: metal)
+                var command = metal.newCommandBuffer()
+                try simulation.encodeReset(command: command); try tracers.encodeReset(command: command); finish(command)
+                var times: [Double] = []
+                for _ in 0..<600 {
+                    command = metal.newCommandBuffer()
+                    let status = try simulation.encodeStep(command: command)
+                    try tracers.encodeAdvance(command: command, simulation: simulation, status: status)
+                    if let state {
+                        try visualization.encodeInspection(command: command, simulation: simulation, tracers: tracers, destination: target,
+                                                           viewport: viewport, inspection: state, pointScale: 2, increaseContrast: false)
+                    }
+                    finish(command)
+                    times.append((command.gpuEndTime - command.gpuStartTime) * 1000)
+                    peak = max(peak, device.currentAllocatedSize)
+                }
+                guard run > 0 else { continue }   // warm-up
+                times.sort()
+                p95s.append(times[Int(Double(times.count) * 0.95)]); medians.append(times[times.count / 2])
+            }
+            p95s.sort(); medians.sort()
+            if name == "Slice (baseline)" { sliceP95 = p95s[1] }
+            let ratio = sliceP95 > 0 && state != nil ? String(format: "%.2f×", p95s[1] / sliceP95) : "—"
+            print("| \(name) | \(String(format: "%.2f", p95s[1])) | \(String(format: "%.2f", medians[1])) | \(ratio) | \(peak / (1 << 20)) |")
         }
     }
 }

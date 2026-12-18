@@ -29,6 +29,18 @@ class LabVolumeTests(LabHarnessTestCase):
         self.run_mode("timing", timeout=600, validation=False)
 
 
+    def test_h3_fewer_rays_while_dragging(self):
+        self.run_mode("interactive", timeout=600)
+
+    def test_g7_layers_on_off_and_concentration_versus_opacity(self):
+        self.run_mode("diagnostics", timeout=1800)
+
+    def test_g7_repeated_two_d_three_d_transitions(self):
+        self.run_mode("transitions", timeout=900)
+
+    def test_g7_performance_600_step_runs(self):
+        self.run_mode("performance", timeout=3600, validation=False)
+
     def test_review_captures(self):
         # Writes PNGs to $VOLUME_CAPTURES, or .build/fluid-lab-evidence by default.
         self.run_mode("captures", timeout=600)

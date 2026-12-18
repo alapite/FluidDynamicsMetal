@@ -1,0 +1,28 @@
+test_g7_layers_on_off_and_concentration_versus_opacity (Tests.Integration.test_lab_volume.LabVolumeTests.test_g7_layers_on_off_and_concentration_versus_opacity) ... ok
+test_g7_performance_600_step_runs (Tests.Integration.test_lab_volume.LabVolumeTests.test_g7_performance_600_step_runs) ... ok
+test_g7_repeated_two_d_three_d_transitions (Tests.Integration.test_lab_volume.LabVolumeTests.test_g7_repeated_two_d_three_d_transitions) ... FAIL
+test_h1_h2_gpu_timing (Tests.Integration.test_lab_volume.LabVolumeTests.test_h1_h2_gpu_timing) ... ok
+test_h1_h2_production_presentation (Tests.Integration.test_lab_volume.LabVolumeTests.test_h1_h2_production_presentation) ... ok
+test_h1_volume_reference (Tests.Integration.test_lab_volume.LabVolumeTests.test_h1_volume_reference) ... ok
+test_h2_streamtubes (Tests.Integration.test_lab_volume.LabVolumeTests.test_h2_streamtubes) ... ok
+test_h3_fewer_rays_while_dragging (Tests.Integration.test_lab_volume.LabVolumeTests.test_h3_fewer_rays_while_dragging) ... ok
+test_review_captures (Tests.Integration.test_lab_volume.LabVolumeTests.test_review_captures) ... ok
+
+======================================================================
+FAIL: test_g7_repeated_two_d_three_d_transitions (Tests.Integration.test_lab_volume.LabVolumeTests.test_g7_repeated_two_d_three_d_transitions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/Integration/test_lab_volume.py", line 39, in test_g7_repeated_two_d_three_d_transitions
+    self.run_mode("transitions", timeout=900)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/Integration/lab_harness.py", line 59, in run_mode
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 2026-12-17 22:54:44.472 lab-volume[52706:116269751] Metal API Validation Enabled
+FAIL: 20 transitions do not leak GPU memory (growth 474152960 bytes)
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 616.637s
+
+FAILED (failures=1)

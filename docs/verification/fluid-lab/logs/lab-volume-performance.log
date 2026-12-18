@@ -1,0 +1,9 @@
+| display | median of run p95 GPU ms | median of run medians | ratio to Slice | peak allocation MiB |
+|---|---|---|---|---|
+| no presentation | 26.32 | 18.91 | — | 90 |
+| Slice (baseline) | 26.22 | 19.06 | 1.00× | 140 |
+| Slice + tubes | 28.17 | 21.45 | 1.07× | 174 |
+| Volume | 27.71 | 21.11 | 1.06× | 208 |
+| Combined | 27.57 | 20.74 | 1.05× | 242 |
+| Combined + clip + tubes | 28.49 | 21.88 | 1.09× | 276 |
+PASS: performance

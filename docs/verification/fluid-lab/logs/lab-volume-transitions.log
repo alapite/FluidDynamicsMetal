@@ -1,0 +1,4 @@
+allocation growth after each cycle (KiB): [23648, 25712, 25056, 25680, 25824, 25712, 25056, 26336, 25824, 25056, 25056, 26336, 25824, 25712, 25056, 25680, 25824, 25712, 25056, 26336]
+20 cycles of 3D (all displays, clips, planes, tubes, drag quality) ↔ 2D: final allocation growth 6320 KiB, peak 44 MiB
+PASS: transitions
+2026-12-17 22:55:39.186 lab-volume[53516:116272897] Metal API Validation Enabled

@@ -1206,6 +1206,251 @@ final class HUDUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Run"].exists)
     }
 
+    // MARK: H3 — volume view, clip, streamtubes and the disappearing-dye question
+
+    private func enterThreeDVolumePanel() -> (selector: XCUIElement, panel: XCUIElement, scrollView: XCUIElement) {
+        let selector = app.popUpButtons["experimentSelector"]
+        XCTAssertTrue(selector.waitForExistence(timeout: 10))
+        selector.click()
+        selector.menuItems["3D Dye Advection"].click()
+        XCTAssertEqual(selector.value as? String, "3D Dye Advection")
+        let panel = app.windows["Simulation Controls"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        let scrollView = panel.scrollViews.firstMatch
+        XCTAssertTrue(scrollView.waitForExistence(timeout: 5))
+        return (selector, panel, scrollView)
+    }
+
+    private func reveal(_ element: XCUIElement, in scrollView: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
+        for _ in 0..<8 where !element.isHittable { scrollView.swipeUp() }
+        for _ in 0..<16 where !element.isHittable { scrollView.swipeDown() }
+        XCTAssertTrue(element.isHittable, "Could not scroll to \(element)")
+    }
+
+    private static let sliceHelp = "Clip applies to the Volume and Combined views."
+    private static let volumeHelp = "Brightness is dye added up along each line of sight, not the concentration at one point."
+    private static let combinedHelp = "The opaque slice hides dye behind it; dye in front of it glows over it."
+
+    func testVolumeViewPredictionComparesWithoutStepping() throws {
+        let (_, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        let clip = app.popUpButtons["lab.volume.clip"]
+        let tubes = app.checkBoxes["lab.volume.tubes"]
+        let help = app.staticTexts["lab.volume.help"]
+        reveal(display, in: scrollView)
+        XCTAssertEqual(display.label, "View")
+        XCTAssertEqual(help.value as? String, Self.sliceHelp, "Slice stays the default view")
+        XCTAssertFalse(clip.isEnabled, "Clip applies only to the volume views")
+        XCTAssertEqual(tubes.value as? String, "Not selected")
+        XCTAssertFalse(app.staticTexts["lab.volume.explanation"].exists, "The explanation appears only after comparing")
+
+        let step = app.staticTexts["stepCount"]
+        for _ in 0..<2 { app.buttons["transport.step"].click() }
+        expectation(for: NSPredicate(format: "value == %@", "Step 2"), evaluatedWith: step)
+        waitForExpectations(timeout: 5)
+
+        let moved = app.radioButtons["lab.volume.predictMoved"]
+        reveal(moved, in: scrollView)
+        XCTAssertEqual(app.staticTexts["lab.volume.question"].value as? String,
+                       "Dye can drift out of the slice. When it does, has it disappeared?")
+        moved.click()
+        let compare = app.buttons["lab.volume.compare"]
+        reveal(compare, in: scrollView)
+        compare.click()
+        XCTAssertEqual(help.value as? String, Self.volumeHelp)
+        XCTAssertEqual(step.value as? String, "Step 2", "Comparing must not take a step")
+        XCTAssertNotEqual(app.buttons["transport.pause"].title, "Pause", "Comparing must keep the lesson paused")
+        let explanation = app.staticTexts["lab.volume.explanation"]
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        let text = explanation.value as? String ?? ""
+        XCTAssertTrue(text.hasPrefix("Your prediction holds: the dye is still in the cube."), text)
+        XCTAssertTrue(text.contains("1 − e^(−κcΔs)") && text.contains("≈ 39%"), text)
+        let volumeShot = XCTAttachment(screenshot: app.screenshot())
+        volumeShot.name = "H3 Volume view after comparing"; volumeShot.lifetime = .keepAlways; add(volumeShot)
+
+        reveal(display, in: scrollView)
+        display.radioButtons["Combined"].click()
+        XCTAssertEqual(help.value as? String, Self.combinedHelp)
+        XCTAssertTrue(clip.isEnabled)
+        clip.click()
+        clip.menuItems["Keep Z ≥ 50%"].click()
+        XCTAssertEqual(clip.value as? String, "Keep Z ≥ 50%")
+        reveal(tubes, in: scrollView)
+        tubes.click()
+        XCTAssertEqual(tubes.value as? String, "Selected")
+        XCTAssertEqual(step.value as? String, "Step 2", "View changes never step the solver")
+        let combinedShot = XCTAttachment(screenshot: app.screenshot())
+        combinedShot.name = "H3 Combined view, clip and streamtubes"; combinedShot.lifetime = .keepAlways; add(combinedShot)
+    }
+
+    func testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn() throws {
+        let (selector, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        let clip = app.popUpButtons["lab.volume.clip"]
+        let tubes = app.checkBoxes["lab.volume.tubes"]
+        let help = app.staticTexts["lab.volume.help"]
+        reveal(display, in: scrollView)
+        display.radioButtons["Combined"].click()
+        clip.click(); clip.menuItems["Keep Z ≥ 50%"].click()
+        reveal(tubes, in: scrollView)
+        tubes.click()
+
+        func assertChoicesKept(_ context: String, axis: String = "Z") {
+            XCTAssertEqual(help.value as? String, Self.combinedHelp, "Combined kept after \(context)")
+            XCTAssertEqual(clip.value as? String, "Keep \(axis) ≥ 50%", "Clip kept after \(context)")
+            XCTAssertEqual(tubes.value as? String, "Selected", "Streamtubes kept after \(context)")
+        }
+
+        // Plane swap: the clip follows the selected plane.
+        let plane = app.radioGroups["inspection3d.plane"]
+        reveal(plane, in: scrollView)
+        plane.radioButtons["YZ"].click()
+        XCTAssertEqual(app.staticTexts["lesson3d.slice"].value as? String, "YZ slice · X depth: 50%")
+        assertChoicesKept("plane swap", axis: "X")
+
+        let resetCamera = app.buttons["inspection3d.resetCamera"]
+        reveal(resetCamera, in: scrollView)
+        resetCamera.click()
+        assertChoicesKept("Reset Camera", axis: "X")
+
+        // Orbit by dragging the canvas (fewer rays while dragging), then resize the window.
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        let centre = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        centre.click()   // make the canvas window key so the drag reaches it
+        centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 80, dy: 20)),
+                     withVelocity: .slow, thenHoldForDuration: 1)
+        XCTAssertFalse(app.dialogs.firstMatch.exists, "Dragging in Combined must not fail")
+        let oldFrame = canvas.frame
+        let corner = canvas.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.2, thenDragTo: corner.withOffset(CGVector(dx: -80, dy: -50)))
+        XCTAssertNotEqual(canvas.frame.size, oldFrame.size, "Resize must change the canvas")
+        assertChoicesKept("orbit and resize", axis: "X")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+
+        // Restart resets evolution but keeps inspection choices.
+        app.buttons["transport.step"].click()
+        expectation(for: NSPredicate(format: "value == %@", "Step 1"), evaluatedWith: app.staticTexts["stepCount"])
+        waitForExpectations(timeout: 5)
+        app.buttons["transport.restart"].click()
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        assertChoicesKept("Restart", axis: "X")
+
+        // Return to 2D, then choose 3D again: inspection defaults return.
+        command("1")
+        assertSelectorValue("Free Play", in: selector)
+        XCTAssertFalse(display.exists && display.isHittable, "3D view controls are hidden in 2D")
+        selector.click()
+        selector.menuItems["3D Dye Advection"].click()
+        reveal(display, in: scrollView)
+        XCTAssertEqual(help.value as? String, Self.sliceHelp, "Re-entering 3D restores the Slice view")
+        XCTAssertEqual(tubes.value as? String, "Not selected")
+        XCTAssertEqual(clip.value as? String, "No Clip")
+        XCTAssertFalse(app.staticTexts["lab.volume.explanation"].exists, "A new 3D session asks the question afresh")
+    }
+
+    func testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries() throws {
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["--fluid3d-test-failure=volume-target"]
+        app.launch()
+        let (selector, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        reveal(display, in: scrollView)
+        display.radioButtons["Volume"].click()
+
+        // The first drag casts fewer rays into a reduced target, whose allocation is made to fail once.
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        let centre = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        centre.click()   // make the canvas window key so the drag reaches it
+        if !app.dialogs.firstMatch.exists {
+            centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 120, dy: 30)),
+                         withVelocity: .slow, thenHoldForDuration: 1)
+        }
+        let alert = app.dialogs.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "Missing reduced-target failure alert: \(app.debugDescription)")
+        XCTAssertEqual(alert.staticTexts.firstMatch.value as? String, "Couldn’t continue 3D Dye Advection")
+        XCTAssertEqual(
+            alert.staticTexts.element(boundBy: 1).value as? String,
+            "The 3D view could not be updated. Free Play has been restored. Continue in 2D, or choose 3D Dye Advection again to retry."
+        )
+        XCTAssertEqual(selector.value as? String, "Free Play", "Usable Free Play must be committed before the alert")
+        XCTAssertTrue(alert.buttons["Continue in 2D"].exists)
+        XCTAssertTrue(app.buttons["transport.pause"].label.contains("Pause"))
+        // Dismiss by keyboard, as the active-depth test does: clicking the alert button times out
+        // in XCTest's interruption scan on this host (the baseline alert tests fail the same way).
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+
+        selector.click()
+        selector.menuItems["3D Dye Advection"].click()
+        XCTAssertEqual(selector.value as? String, "3D Dye Advection", "3D must be retryable after the failure")
+        reveal(display, in: scrollView)
+        display.radioButtons["Volume"].click()
+        centre.click()   // make the canvas window key so the drag reaches it
+        if !app.dialogs.firstMatch.exists {
+            centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 120, dy: 30)),
+                         withVelocity: .slow, thenHoldForDuration: 1)
+        }
+        XCTAssertFalse(app.dialogs.firstMatch.waitForExistence(timeout: 2), "The retried session drags without failing")
+        XCTAssertEqual(selector.value as? String, "3D Dye Advection")
+    }
+
+    // MARK: G7 — integrated laboratory
+
+    func testThreeDCombinedViewWithStreamtubesRunsTheFull1200StepPreview() throws {
+        let (_, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        reveal(display, in: scrollView)
+        display.radioButtons["Combined"].click()
+        let tubes = app.checkBoxes["lab.volume.tubes"]
+        reveal(tubes, in: scrollView)
+        tubes.click()
+        let counter = app.staticTexts["stepCount"]
+        app.buttons["transport.pause"].click()
+        let completion = NSPredicate(format: "value == %@", "Experiment complete. Restart to compare.")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: completion, object: counter)], timeout: 600),
+                       .completed, "The 1,200-step preview did not complete in Combined view; counter was \(String(describing: counter.value))")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "G7 Combined view with streamtubes at step 1200"; shot.lifetime = .keepAlways; add(shot)
+        XCTAssertFalse(app.buttons["transport.step"].isEnabled)
+        command("r")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Step 0"), object: counter)],
+                                      timeout: 10), .completed)
+        XCTAssertEqual(app.staticTexts["lab.volume.help"].value as? String, Self.combinedHelp, "Restart keeps the Combined view")
+        XCTAssertEqual(tubes.value as? String, "Selected", "Restart keeps the streamtubes")
+    }
+
+    func testRepeatedTwoDThreeDTransitionsKeepEveryModeUsable() throws {
+        let selector = app.popUpButtons["experimentSelector"]
+        XCTAssertTrue(selector.waitForExistence(timeout: 10))
+        let panel = app.windows["Simulation Controls"]
+        let counter = app.staticTexts["stepCount"]
+        for (cycle, key) in ["1", "2", "3", "4", "1"].enumerated() {
+            selector.click()
+            selector.menuItems["3D Dye Advection"].click()
+            assertSelectorValue("3D Dye Advection", in: selector)
+            XCTAssertEqual(counter.value as? String, "Step 0", "Cycle \(cycle): 3D starts at step 0")
+            let scrollView = panel.scrollViews.firstMatch
+            let display = app.radioGroups["lab.volume.display"]
+            reveal(display, in: scrollView)
+            XCTAssertEqual(app.staticTexts["lab.volume.help"].value as? String, Self.sliceHelp, "Cycle \(cycle): Slice on entry")
+            display.radioButtons[["Volume", "Combined", "Slice"][cycle % 3]].click()
+            app.buttons["transport.step"].click()
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Step 1"), object: counter)],
+                                          timeout: 10), .completed, "Cycle \(cycle): 3D steps")
+            command(key)
+            XCTAssertNotEqual(selector.value as? String, "3D Dye Advection", "Cycle \(cycle): Command-\(key) leaves 3D")
+            XCTAssertFalse(app.dialogs.firstMatch.exists, "Cycle \(cycle): no failure alert")
+            if key == "1" {
+                XCTAssertTrue(app.buttons["transport.pause"].label.contains("Pause"), "Cycle \(cycle): Free Play runs")
+            } else {
+                app.buttons["transport.step"].click()
+                XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Step 1"), object: counter)],
+                                              timeout: 10), .completed, "Cycle \(cycle): the 2D lesson steps")
+            }
+        }
+    }
+
     func testLessonCompletion() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("2"); command("p")

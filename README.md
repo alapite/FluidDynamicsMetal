@@ -179,7 +179,21 @@ Dots do not deposit dye or exert force and have no trails/speed colours. The sli
 
 In 3D, 2D-only field views, overlays, and tuning controls are hidden and restored on return to 2D. **S** does nothing and canvas-focused **Space** toggles Run/Pause; focused native controls keep their normal keyboard actions. Space on a focused checkbox/button operates that control once, not transport as well. Panel-originated drag/scroll never orbits/zooms the canvas; camera gestures never activate transport or inject dye/force. The corner guide is noninteractive and passes pointer input through to the canvas. If preparation or an active 3D resource update fails, a native message offers **Continue in 2D** and retry after safe recovery. Returning to 2D restores the existing controls; returning to Free Play creates a fresh running canvas with this session's Free Play preferences.
 
-This is the scoped spatial-inspection preview. **3D speed comparison, the complete teaching/completion contract (including reconciling the 3D lesson length with LES-05's 600 steps) and all-speed repeatability qualification remain Phase 9 work; transparent volume rendering and integrated performance qualification remain Phase 10 work.** iPhone and iPad remain 2D-only with their established controls/input. Human review is not implied by tests or screenshots: the [Phase 8 verification report](docs/3d-phase8-verification.md) retains the mandatory unchecked visual/accessibility/input checklist. The historical [Phase 7 verification report](docs/3d-phase7-verification.md) and its six pending user-facing requirements are unchanged.
+#### Volume, clip plane and streamtubes
+
+Below the camera controls, the **View** section offers three ways to look at the same dye:
+
+| Control | Effect |
+|---|---|
+| **View: Slice / Volume / Combined** | **Slice** (the default) shows concentration on one plane only. **Volume** adds dye up along every line of sight: brightness is accumulated opacity, not the concentration at one point. **Combined** draws the opaque slice inside the volume: dye behind the slice is hidden; dye in front of it glows over it. |
+| **Clip** | In Volume and Combined, hide the half of the cube on one side of the selected plane at its current depth (for example **Keep Z ≥ 50%**). It follows plane and depth changes and is disabled in Slice. |
+| **Show Streamtubes** | Draw 32 green tubes traced through the current velocity from a lattice on the selected sheet. They are recomputed on every displayed frame and never change the simulation. |
+
+Opacity follows Beer–Lambert absorption: a stretch of length Δs (in cube widths) at concentration c blocks 1 − e^(−κcΔs) of what lies behind it, with κ = 10. For example, c = 0.2 across a quarter of the cube blocks 1 − e^(−0.5) ≈ 39%. While you drag the canvas in Volume or Combined, the view casts one ray per 2×2 pixel block and returns to full quality when you release.
+
+To reproduce the teaching question: choose **3D Dye Advection**, press **Step** a few times, and answer the question **"Dye can drift out of the slice. When it does, has it disappeared?"**. Then press **Compare with Volume**. The view switches to Volume without stepping, and the explanation shows that the dye only left the plane. Restart keeps the view, clip and streamtube choices; re-selecting the 3D lesson resets them to Slice, no clip and no tubes. The full contract is [docs/3d-volume-contract.md](docs/3d-volume-contract.md); run its checks after a Mac Debug build with `python3 -m unittest discover -s Tests/Integration -p test_lab_volume.py`.
+
+This is the scoped spatial-inspection preview. **3D speed comparison, the complete teaching/completion contract (including reconciling the 3D lesson length with LES-05's 600 steps) and all-speed repeatability qualification remain Phase 9 work.** Transparent volume rendering was added in Fluid Lab H1–H3, and its integrated performance measurements are in [docs/verification/fluid-lab/G7.md](docs/verification/fluid-lab/G7.md). iPhone and iPad remain 2D-only with their established controls/input. Human review is not implied by tests or screenshots: the [Phase 8 verification report](docs/3d-phase8-verification.md) retains the mandatory unchecked visual/accessibility/input checklist. The historical [Phase 7 verification report](docs/3d-phase7-verification.md) and its six pending user-facing requirements are unchanged.
 
 After a fresh Mac Debug build, run the 3D reference/production checks and baseline with:
 

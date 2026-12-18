@@ -224,6 +224,16 @@ final class Renderer: NSObject, MTKViewDelegate {
         requestInspectionRedraw()
         stateDidChange?()
     }
+    /// True while the camera is being dragged: the volume casts a quarter of its
+    /// rays (`VolumeSettings3D.interactive`) and returns to full quality on release.
+    /// It never changes the solver grid, step or tracers.
+    private(set) var volumeInteractionActive = false
+    var volumeRayScale: Int { volumeInteractionActive ? VolumeSettings3D.interactive.rayScale : VolumeSettings3D.production.rayScale }
+    func setVolumeInteraction(_ active: Bool) {
+        guard volumeInteractionActive != active else { return }
+        volumeInteractionActive = active
+        if state.mode.is3D, state.inspection3D.display != .slice { requestInspectionRedraw() }
+    }
     func resetCamera3D() {
         var inspection = state.inspection3D
         inspection.resetCamera()
@@ -252,6 +262,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.tuning.setPosition(position, for: control)
     }
     func selectMode(_ mode: SimulationMode) {
+        volumeInteractionActive = false   // a new mode never inherits a drag in progress
         if mode.is3D {
             transitionTo3D(mode, intent: .selection)
             return
@@ -626,7 +637,8 @@ final class Renderer: NSObject, MTKViewDelegate {
                     viewport: spatialViewport.viewport,
                     inspection: state.inspection3D,
                     pointScale: spatialViewport.pointScale,
-                    increaseContrast: false
+                    increaseContrast: false,
+                    volumeSettings: volumeInteractionActive ? .interactive : .production
                 )
             } catch {
                 throw RendererModeFailure(
