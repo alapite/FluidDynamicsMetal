@@ -1,0 +1,1188 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testPhysicalExperimentJourney"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-12-18 15:21:10.143.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-18 15:21:10.144.
+Test Suite 'HUDUITests' started at 2026-12-18 15:21:10.144.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPhysicalExperimentJourney]' started.
+    t =     0.00s Start Test at 2026-12-18 15:21:10.144
+    t =     0.10s Set Up
+    t =     0.11s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.17s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-18 15:21:10.460 xcodebuild[17160:118631895] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-18 15:21:10.460 xcodebuild[17160:118631895] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.92s             Wait for accessibility to load
+    t =     1.01s             Setting up automation session
+    t =     1.03s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     1.09s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     2.12s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     2.12s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     2.28s Waiting 5.0s for "lab.physical.show" CheckBox to exist
+    t =     3.30s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.physical.show" CheckBox`
+    t =     3.30s         Checking existence of `"lab.physical.show" CheckBox`
+    t =     3.42s Click "lab.physical.show" CheckBox
+    t =     3.42s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.48s     Find the "lab.physical.show" CheckBox
+    t =     3.54s     Check for interrupting elements affecting "lab.physical.show" CheckBox
+    t =     3.56s     Synthesize event
+    t =     4.16s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.22s Find the "stepCount" StaticText
+    t =     5.32s Checking `Expect predicate `value CONTAINS "ν = 0.1 L²/T"` for object "lab.physical.units" StaticText`
+    t =     5.32s     Find the "lab.physical.units" StaticText
+    t =     6.50s Checking `Expect predicate `value CONTAINS "t = 0.000 T · 0 steps"` for object "lab.physical.readout" StaticText`
+    t =     6.51s     Find the "lab.physical.readout" StaticText
+    t =     6.66s Click "lab.physical.predict.0" Button
+    t =     6.67s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.78s     Find the "lab.physical.predict.0" Button
+    t =     6.84s     Check for interrupting elements affecting "lab.physical.predict.0" Button
+    t =     6.85s     Synthesize event
+    t =     7.43s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.49s Click "lab.physical.step" Button
+    t =     7.49s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.60s     Find the "lab.physical.step" Button
+    t =     7.66s     Check for interrupting elements affecting "lab.physical.step" Button
+    t =     7.66s     Synthesize event
+    t =     8.19s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.28s Checking `Expect predicate `value CONTAINS "1 step ·"` for object "lab.physical.readout" StaticText`
+    t =     9.28s     Find the "lab.physical.readout" StaticText
+    t =     9.44s Click "lab.physical.run" Button
+    t =     9.44s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.55s     Find the "lab.physical.run" Button
+    t =     9.61s     Check for interrupting elements affecting "lab.physical.run" Button
+    t =     9.61s     Synthesize event
+    t =    10.19s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    11.28s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    11.28s     Find the "lab.physical.readout" StaticText
+    t =    12.48s Checking `Expect predicate `value CONTAINS "Consistent with the run"` for object "lab.physical.feedback" StaticText`
+    t =    12.48s     Find the "lab.physical.feedback" StaticText
+    t =    13.68s Checking `Expect predicate `value CONTAINS "t = 1.000 T"` for object "lab.physical.readout" StaticText`
+    t =    13.68s     Find the "lab.physical.readout" StaticText
+    t =    13.83s Checking existence of `"lab.physical.plot" Any`
+    t =    13.89s Checking existence of `"FluidDynamicsMetalOSX" Window`
+    t =    13.94s Find the "FluidDynamicsMetalOSX" Window
+    t =    14.04s Added attachment named 'Mac-lab-physical-swirl-finished-FluidDynamicsMetalOSX'
+    t =    14.04s Checking existence of `"Simulation Controls" Window`
+    t =    14.10s Find the "Simulation Controls" Window
+    t =    14.21s Added attachment named 'Mac-lab-physical-swirl-finished-Simulation Controls'
+    t =    14.21s Click "Channel flow" RadioButton
+    t =    14.21s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.26s     Find the "Channel flow" RadioButton
+    t =    14.32s     Check for interrupting elements affecting "Channel flow" RadioButton
+    t =    14.32s     Synthesize event
+    t =    14.53s         Scroll element to visible
+    t =    14.54s             Scroll ScrollView (Identity Binding) by dx: 15.25, dy: 530.00
+    t =    14.54s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.58s                 Find the ScrollView (Identity Binding)
+    t =    14.63s                 Check for interrupting elements affecting ScrollView
+    t =    14.64s                 Synthesize event
+    t =    15.01s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    15.06s         Find the "Channel flow" RadioButton
+    t =    15.69s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.79s Checking `Expect predicate `value CONTAINS "g = 0.8 L/T²"` for object "lab.physical.units" StaticText`
+    t =    16.79s     Find the "lab.physical.units" StaticText
+    t =    16.91s Click "lab.physical.run" Button
+    t =    16.91s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.01s     Find the "lab.physical.run" Button
+    t =    17.06s     Check for interrupting elements affecting "lab.physical.run" Button
+    t =    17.07s     Synthesize event
+    t =    17.46s         Scroll element to visible
+    t =    17.46s             Scroll ScrollView (Identity Binding) by dx: 144.25, dy: -351.00
+    t =    17.46s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.50s                 Find the ScrollView (Identity Binding)
+    t =    17.53s                 Check for interrupting elements affecting ScrollView
+    t =    17.54s                 Synthesize event
+    t =    17.89s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.93s         Find the "lab.physical.run" Button
+    t =    18.48s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    19.57s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    19.57s     Find the "lab.physical.readout" StaticText
+    t =    19.72s     Capturing element debug description
+    t =    19.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    19.83s         Find: Descendants matching type StaticText
+    t =    19.83s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    19.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    19.84s Using snapshot previously cached by application
+    t =    19.84s         Find: Descendants matching type StaticText
+    t =    19.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    19.84s Using snapshot previously cached by application
+    t =    20.57s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    20.57s     Find the "lab.physical.readout" StaticText
+    t =    20.71s     Capturing element debug description
+    t =    20.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    20.81s         Find: Descendants matching type StaticText
+    t =    20.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    20.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    20.82s Using snapshot previously cached by application
+    t =    20.82s         Find: Descendants matching type StaticText
+    t =    20.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    20.83s Using snapshot previously cached by application
+    t =    21.55s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    21.55s     Find the "lab.physical.readout" StaticText
+    t =    21.69s     Capturing element debug description
+    t =    21.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    21.80s         Find: Descendants matching type StaticText
+    t =    21.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    21.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    21.81s Using snapshot previously cached by application
+    t =    21.81s         Find: Descendants matching type StaticText
+    t =    21.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    21.81s Using snapshot previously cached by application
+    t =    22.55s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    22.55s     Find the "lab.physical.readout" StaticText
+    t =    22.69s     Capturing element debug description
+    t =    22.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    22.81s         Find: Descendants matching type StaticText
+    t =    22.81s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    22.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    22.82s Using snapshot previously cached by application
+    t =    22.82s         Find: Descendants matching type StaticText
+    t =    22.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    22.82s Using snapshot previously cached by application
+    t =    23.55s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    23.55s     Find the "lab.physical.readout" StaticText
+    t =    23.70s     Capturing element debug description
+    t =    23.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    23.83s         Find: Descendants matching type StaticText
+    t =    23.84s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    23.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    23.84s Using snapshot previously cached by application
+    t =    23.84s         Find: Descendants matching type StaticText
+    t =    23.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    23.85s Using snapshot previously cached by application
+    t =    24.58s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    24.58s     Find the "lab.physical.readout" StaticText
+    t =    24.71s     Capturing element debug description
+    t =    24.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    24.81s         Find: Descendants matching type StaticText
+    t =    24.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    24.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    24.82s Using snapshot previously cached by application
+    t =    24.82s         Find: Descendants matching type StaticText
+    t =    24.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    24.83s Using snapshot previously cached by application
+    t =    25.55s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    25.55s     Find the "lab.physical.readout" StaticText
+    t =    25.69s     Capturing element debug description
+    t =    25.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    25.79s         Find: Descendants matching type StaticText
+    t =    25.79s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    25.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    25.79s Using snapshot previously cached by application
+    t =    25.79s         Find: Descendants matching type StaticText
+    t =    25.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    25.80s Using snapshot previously cached by application
+    t =    26.54s Checking `Expect predicate `value CONTAINS "Finished at the verified end time"` for object "lab.physical.readout" StaticText`
+    t =    26.54s     Find the "lab.physical.readout" StaticText
+    t =    27.70s Checking `Expect predicate `value CONTAINS "centre u = 0.99"` for object "lab.physical.readout" StaticText`
+    t =    27.70s     Find the "lab.physical.readout" StaticText
+    t =    27.86s Checking existence of `"FluidDynamicsMetalOSX" Window`
+    t =    27.92s Find the "FluidDynamicsMetalOSX" Window
+    t =    28.02s Added attachment named 'Mac-lab-physical-channel-finished-FluidDynamicsMetalOSX'
+    t =    28.02s Checking existence of `"Simulation Controls" Window`
+    t =    28.07s Find the "Simulation Controls" Window
+    t =    28.17s Added attachment named 'Mac-lab-physical-channel-finished-Simulation Controls'
+    t =    28.17s Click "Flow past a cylinder" RadioButton
+    t =    28.17s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    28.21s     Find the "Flow past a cylinder" RadioButton
+    t =    28.26s     Check for interrupting elements affecting "Flow past a cylinder" RadioButton
+    t =    28.27s     Synthesize event
+    t =    28.67s         Scroll element to visible
+    t =    28.67s             Scroll ScrollView (Identity Binding) by dx: -101.25, dy: 361.00
+    t =    28.68s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    28.70s                 Find the ScrollView (Identity Binding)
+    t =    28.74s                 Check for interrupting elements affecting ScrollView
+    t =    28.75s                 Synthesize event
+    t =    29.07s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    29.13s         Find the "Flow past a cylinder" RadioButton
+    t =    29.74s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.82s Checking `Expect predicate `value CONTAINS "Re = UD/ν = 100"` for object "lab.physical.units" StaticText`
+    t =    30.82s     Find the "lab.physical.units" StaticText
+    t =    30.97s Click "lab.physical.run" Button
+    t =    30.97s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.08s     Find the "lab.physical.run" Button
+    t =    31.14s     Check for interrupting elements affecting "lab.physical.run" Button
+    t =    31.14s     Synthesize event
+    t =    31.45s         Scroll element to visible
+    t =    31.45s             Scroll ScrollView (Identity Binding) by dx: 144.25, dy: -371.00
+    t =    31.45s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.50s                 Find the ScrollView (Identity Binding)
+    t =    31.54s                 Check for interrupting elements affecting ScrollView
+    t =    31.54s                 Synthesize event
+    t =    31.87s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.92s         Find the "lab.physical.run" Button
+    t =    32.48s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    33.57s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    33.57s     Find the "lab.physical.readout" StaticText
+    t =    33.71s     Capturing element debug description
+    t =    33.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    33.82s         Find: Descendants matching type StaticText
+    t =    33.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    33.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    33.83s Using snapshot previously cached by application
+    t =    33.83s         Find: Descendants matching type StaticText
+    t =    33.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    33.84s Using snapshot previously cached by application
+    t =    34.56s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    34.56s     Find the "lab.physical.readout" StaticText
+    t =    34.70s     Capturing element debug description
+    t =    34.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    34.81s         Find: Descendants matching type StaticText
+    t =    34.81s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    34.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    34.82s Using snapshot previously cached by application
+    t =    34.82s         Find: Descendants matching type StaticText
+    t =    34.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    34.82s Using snapshot previously cached by application
+    t =    35.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    35.55s     Find the "lab.physical.readout" StaticText
+    t =    35.70s     Capturing element debug description
+    t =    35.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    35.82s         Find: Descendants matching type StaticText
+    t =    35.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    35.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    35.83s Using snapshot previously cached by application
+    t =    35.83s         Find: Descendants matching type StaticText
+    t =    35.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    35.83s Using snapshot previously cached by application
+    t =    36.56s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    36.56s     Find the "lab.physical.readout" StaticText
+    t =    36.70s     Capturing element debug description
+    t =    36.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    36.82s         Find: Descendants matching type StaticText
+    t =    36.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    36.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    36.82s Using snapshot previously cached by application
+    t =    36.83s         Find: Descendants matching type StaticText
+    t =    36.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    36.83s Using snapshot previously cached by application
+    t =    37.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    37.55s     Find the "lab.physical.readout" StaticText
+    t =    37.69s     Capturing element debug description
+    t =    37.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    37.82s         Find: Descendants matching type StaticText
+    t =    37.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    37.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    37.83s Using snapshot previously cached by application
+    t =    37.83s         Find: Descendants matching type StaticText
+    t =    37.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    37.83s Using snapshot previously cached by application
+    t =    38.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    38.56s     Find the "lab.physical.readout" StaticText
+    t =    38.70s     Capturing element debug description
+    t =    38.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    38.84s         Find: Descendants matching type StaticText
+    t =    38.84s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    38.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    38.85s Using snapshot previously cached by application
+    t =    38.85s         Find: Descendants matching type StaticText
+    t =    38.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    38.86s Using snapshot previously cached by application
+    t =    39.59s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    39.59s     Find the "lab.physical.readout" StaticText
+    t =    39.74s     Capturing element debug description
+    t =    39.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    39.85s         Find: Descendants matching type StaticText
+    t =    39.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    39.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    39.86s Using snapshot previously cached by application
+    t =    39.86s         Find: Descendants matching type StaticText
+    t =    39.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    39.86s Using snapshot previously cached by application
+    t =    40.59s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    40.59s     Find the "lab.physical.readout" StaticText
+    t =    40.74s     Capturing element debug description
+    t =    40.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    40.86s         Find: Descendants matching type StaticText
+    t =    40.86s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    40.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    40.86s Using snapshot previously cached by application
+    t =    40.86s         Find: Descendants matching type StaticText
+    t =    40.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    40.87s Using snapshot previously cached by application
+    t =    41.60s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    41.60s     Find the "lab.physical.readout" StaticText
+    t =    41.75s     Capturing element debug description
+    t =    41.78s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    41.86s         Find: Descendants matching type StaticText
+    t =    41.87s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    41.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    41.87s Using snapshot previously cached by application
+    t =    41.87s         Find: Descendants matching type StaticText
+    t =    41.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    41.88s Using snapshot previously cached by application
+    t =    42.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    42.61s     Find the "lab.physical.readout" StaticText
+    t =    42.75s     Capturing element debug description
+    t =    42.78s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    42.87s         Find: Descendants matching type StaticText
+    t =    42.87s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    42.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    42.87s Using snapshot previously cached by application
+    t =    42.87s         Find: Descendants matching type StaticText
+    t =    42.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    42.88s Using snapshot previously cached by application
+    t =    43.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    43.61s     Find the "lab.physical.readout" StaticText
+    t =    43.76s     Capturing element debug description
+    t =    43.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    43.88s         Find: Descendants matching type StaticText
+    t =    43.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    43.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    43.89s Using snapshot previously cached by application
+    t =    43.89s         Find: Descendants matching type StaticText
+    t =    43.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    43.89s Using snapshot previously cached by application
+    t =    44.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    44.61s     Find the "lab.physical.readout" StaticText
+    t =    44.77s     Capturing element debug description
+    t =    44.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    44.90s         Find: Descendants matching type StaticText
+    t =    44.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    44.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    44.90s Using snapshot previously cached by application
+    t =    44.90s         Find: Descendants matching type StaticText
+    t =    44.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    44.91s Using snapshot previously cached by application
+    t =    45.53s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    45.53s     Find the "lab.physical.readout" StaticText
+    t =    45.68s     Capturing element debug description
+    t =    45.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    45.81s         Find: Descendants matching type StaticText
+    t =    45.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    45.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    45.82s Using snapshot previously cached by application
+    t =    45.82s         Find: Descendants matching type StaticText
+    t =    45.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    45.83s Using snapshot previously cached by application
+    t =    46.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    46.55s     Find the "lab.physical.readout" StaticText
+    t =    46.70s     Capturing element debug description
+    t =    46.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    46.82s         Find: Descendants matching type StaticText
+    t =    46.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    46.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    46.82s Using snapshot previously cached by application
+    t =    46.83s         Find: Descendants matching type StaticText
+    t =    46.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    46.83s Using snapshot previously cached by application
+    t =    47.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    47.55s     Find the "lab.physical.readout" StaticText
+    t =    47.69s     Capturing element debug description
+    t =    47.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    47.80s         Find: Descendants matching type StaticText
+    t =    47.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    47.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    47.80s Using snapshot previously cached by application
+    t =    47.80s         Find: Descendants matching type StaticText
+    t =    47.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    47.81s Using snapshot previously cached by application
+    t =    48.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    48.63s     Find the "lab.physical.readout" StaticText
+    t =    48.79s     Capturing element debug description
+    t =    48.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    48.89s         Find: Descendants matching type StaticText
+    t =    48.89s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    48.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    48.90s Using snapshot previously cached by application
+    t =    48.90s         Find: Descendants matching type StaticText
+    t =    48.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    48.90s Using snapshot previously cached by application
+    t =    49.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    49.54s     Find the "lab.physical.readout" StaticText
+    t =    49.67s     Capturing element debug description
+    t =    49.70s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    49.79s         Find: Descendants matching type StaticText
+    t =    49.79s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    49.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    49.80s Using snapshot previously cached by application
+    t =    49.80s         Find: Descendants matching type StaticText
+    t =    49.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    49.81s Using snapshot previously cached by application
+    t =    50.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    50.63s     Find the "lab.physical.readout" StaticText
+    t =    50.77s     Capturing element debug description
+    t =    50.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    50.88s         Find: Descendants matching type StaticText
+    t =    50.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    50.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    50.89s Using snapshot previously cached by application
+    t =    50.89s         Find: Descendants matching type StaticText
+    t =    50.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    50.89s Using snapshot previously cached by application
+    t =    51.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    51.62s     Find the "lab.physical.readout" StaticText
+    t =    51.77s     Capturing element debug description
+    t =    51.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    51.89s         Find: Descendants matching type StaticText
+    t =    51.89s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    51.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    51.89s Using snapshot previously cached by application
+    t =    51.89s         Find: Descendants matching type StaticText
+    t =    51.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    51.90s Using snapshot previously cached by application
+    t =    52.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    52.63s     Find the "lab.physical.readout" StaticText
+    t =    52.77s     Capturing element debug description
+    t =    52.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    52.89s         Find: Descendants matching type StaticText
+    t =    52.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    52.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    52.90s Using snapshot previously cached by application
+    t =    52.90s         Find: Descendants matching type StaticText
+    t =    52.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    52.91s Using snapshot previously cached by application
+    t =    53.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    53.63s     Find the "lab.physical.readout" StaticText
+    t =    53.77s     Capturing element debug description
+    t =    53.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    53.90s         Find: Descendants matching type StaticText
+    t =    53.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    53.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    53.90s Using snapshot previously cached by application
+    t =    53.90s         Find: Descendants matching type StaticText
+    t =    53.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    53.91s Using snapshot previously cached by application
+    t =    54.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    54.54s     Find the "lab.physical.readout" StaticText
+    t =    54.67s     Capturing element debug description
+    t =    54.69s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    54.78s         Find: Descendants matching type StaticText
+    t =    54.78s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    54.78s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    54.78s Using snapshot previously cached by application
+    t =    54.78s         Find: Descendants matching type StaticText
+    t =    54.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    54.79s Using snapshot previously cached by application
+    t =    55.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    55.61s     Find the "lab.physical.readout" StaticText
+    t =    55.76s     Capturing element debug description
+    t =    55.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    55.86s         Find: Descendants matching type StaticText
+    t =    55.86s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    55.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    55.87s Using snapshot previously cached by application
+    t =    55.87s         Find: Descendants matching type StaticText
+    t =    55.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    55.87s Using snapshot previously cached by application
+    t =    56.60s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    56.60s     Find the "lab.physical.readout" StaticText
+    t =    56.74s     Capturing element debug description
+    t =    56.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    56.86s         Find: Descendants matching type StaticText
+    t =    56.86s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    56.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    56.86s Using snapshot previously cached by application
+    t =    56.86s         Find: Descendants matching type StaticText
+    t =    56.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    56.87s Using snapshot previously cached by application
+    t =    57.60s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    57.60s     Find the "lab.physical.readout" StaticText
+    t =    57.75s     Capturing element debug description
+    t =    57.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    57.86s         Find: Descendants matching type StaticText
+    t =    57.86s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    57.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    57.86s Using snapshot previously cached by application
+    t =    57.87s         Find: Descendants matching type StaticText
+    t =    57.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    57.87s Using snapshot previously cached by application
+    t =    58.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    58.58s     Find the "lab.physical.readout" StaticText
+    t =    58.73s     Capturing element debug description
+    t =    58.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    58.85s         Find: Descendants matching type StaticText
+    t =    58.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    58.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    58.85s Using snapshot previously cached by application
+    t =    58.85s         Find: Descendants matching type StaticText
+    t =    58.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    58.86s Using snapshot previously cached by application
+    t =    59.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    59.58s     Find the "lab.physical.readout" StaticText
+    t =    59.73s     Capturing element debug description
+    t =    59.76s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    59.85s         Find: Descendants matching type StaticText
+    t =    59.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    59.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    59.85s Using snapshot previously cached by application
+    t =    59.85s         Find: Descendants matching type StaticText
+    t =    59.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    59.86s Using snapshot previously cached by application
+    t =    60.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    60.58s     Find the "lab.physical.readout" StaticText
+    t =    60.72s     Capturing element debug description
+    t =    60.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    60.83s         Find: Descendants matching type StaticText
+    t =    60.83s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    60.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    60.83s Using snapshot previously cached by application
+    t =    60.83s         Find: Descendants matching type StaticText
+    t =    60.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    60.84s Using snapshot previously cached by application
+    t =    61.56s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    61.56s     Find the "lab.physical.readout" StaticText
+    t =    61.72s     Capturing element debug description
+    t =    61.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    61.83s         Find: Descendants matching type StaticText
+    t =    61.83s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    61.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    61.84s Using snapshot previously cached by application
+    t =    61.84s         Find: Descendants matching type StaticText
+    t =    61.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    61.84s Using snapshot previously cached by application
+    t =    62.56s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    62.56s     Find the "lab.physical.readout" StaticText
+    t =    62.72s     Capturing element debug description
+    t =    62.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    62.85s         Find: Descendants matching type StaticText
+    t =    62.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    62.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    62.85s Using snapshot previously cached by application
+    t =    62.85s         Find: Descendants matching type StaticText
+    t =    62.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    62.86s Using snapshot previously cached by application
+    t =    63.59s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    63.59s     Find the "lab.physical.readout" StaticText
+    t =    63.74s     Capturing element debug description
+    t =    63.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    63.85s         Find: Descendants matching type StaticText
+    t =    63.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    63.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    63.85s Using snapshot previously cached by application
+    t =    63.85s         Find: Descendants matching type StaticText
+    t =    63.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    63.86s Using snapshot previously cached by application
+    t =    64.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    64.58s     Find the "lab.physical.readout" StaticText
+    t =    64.72s     Capturing element debug description
+    t =    64.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    64.83s         Find: Descendants matching type StaticText
+    t =    64.83s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    64.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    64.83s Using snapshot previously cached by application
+    t =    64.83s         Find: Descendants matching type StaticText
+    t =    64.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    64.84s Using snapshot previously cached by application
+    t =    65.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    65.56s     Find the "lab.physical.readout" StaticText
+    t =    65.68s     Capturing element debug description
+    t =    65.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    65.79s         Find: Descendants matching type StaticText
+    t =    65.79s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    65.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    65.80s Using snapshot previously cached by application
+    t =    65.80s         Find: Descendants matching type StaticText
+    t =    65.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    65.80s Using snapshot previously cached by application
+    t =    66.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    66.63s     Find the "lab.physical.readout" StaticText
+    t =    66.77s     Capturing element debug description
+    t =    66.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    66.88s         Find: Descendants matching type StaticText
+    t =    66.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    66.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    66.89s Using snapshot previously cached by application
+    t =    66.89s         Find: Descendants matching type StaticText
+    t =    66.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    66.89s Using snapshot previously cached by application
+    t =    67.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    67.62s     Find the "lab.physical.readout" StaticText
+    t =    67.76s     Capturing element debug description
+    t =    67.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    67.88s         Find: Descendants matching type StaticText
+    t =    67.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    67.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    67.89s Using snapshot previously cached by application
+    t =    67.89s         Find: Descendants matching type StaticText
+    t =    67.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    67.89s Using snapshot previously cached by application
+    t =    68.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    68.62s     Find the "lab.physical.readout" StaticText
+    t =    68.77s     Capturing element debug description
+    t =    68.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    68.88s         Find: Descendants matching type StaticText
+    t =    68.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    68.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    68.89s Using snapshot previously cached by application
+    t =    68.89s         Find: Descendants matching type StaticText
+    t =    68.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    68.89s Using snapshot previously cached by application
+    t =    69.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    69.62s     Find the "lab.physical.readout" StaticText
+    t =    69.77s     Capturing element debug description
+    t =    69.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    69.90s         Find: Descendants matching type StaticText
+    t =    69.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    69.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    69.91s Using snapshot previously cached by application
+    t =    69.91s         Find: Descendants matching type StaticText
+    t =    69.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    69.91s Using snapshot previously cached by application
+    t =    70.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    70.63s     Find the "lab.physical.readout" StaticText
+    t =    70.77s     Capturing element debug description
+    t =    70.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    70.88s         Find: Descendants matching type StaticText
+    t =    70.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    70.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    70.89s Using snapshot previously cached by application
+    t =    70.89s         Find: Descendants matching type StaticText
+    t =    70.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    70.89s Using snapshot previously cached by application
+    t =    71.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    71.61s     Find the "lab.physical.readout" StaticText
+    t =    71.76s     Capturing element debug description
+    t =    71.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    71.87s         Find: Descendants matching type StaticText
+    t =    71.87s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    71.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    71.88s Using snapshot previously cached by application
+    t =    71.88s         Find: Descendants matching type StaticText
+    t =    71.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    71.88s Using snapshot previously cached by application
+    t =    72.60s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    72.60s     Find the "lab.physical.readout" StaticText
+    t =    72.74s     Capturing element debug description
+    t =    72.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    72.85s         Find: Descendants matching type StaticText
+    t =    72.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    72.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    72.85s Using snapshot previously cached by application
+    t =    72.85s         Find: Descendants matching type StaticText
+    t =    72.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    72.86s Using snapshot previously cached by application
+    t =    73.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    73.58s     Find the "lab.physical.readout" StaticText
+    t =    73.71s     Capturing element debug description
+    t =    73.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    73.81s         Find: Descendants matching type StaticText
+    t =    73.81s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    73.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    73.82s Using snapshot previously cached by application
+    t =    73.82s         Find: Descendants matching type StaticText
+    t =    73.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    73.82s Using snapshot previously cached by application
+    t =    74.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    74.54s     Find the "lab.physical.readout" StaticText
+    t =    74.66s     Capturing element debug description
+    t =    74.69s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    74.78s         Find: Descendants matching type StaticText
+    t =    74.78s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    74.78s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    74.78s Using snapshot previously cached by application
+    t =    74.78s         Find: Descendants matching type StaticText
+    t =    74.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    74.79s Using snapshot previously cached by application
+    t =    75.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    75.61s     Find the "lab.physical.readout" StaticText
+    t =    75.77s     Capturing element debug description
+    t =    75.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    75.89s         Find: Descendants matching type StaticText
+    t =    75.89s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    75.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    75.90s Using snapshot previously cached by application
+    t =    75.90s         Find: Descendants matching type StaticText
+    t =    75.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    75.90s Using snapshot previously cached by application
+    t =    76.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    76.63s     Find the "lab.physical.readout" StaticText
+    t =    76.78s     Capturing element debug description
+    t =    76.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    76.90s         Find: Descendants matching type StaticText
+    t =    76.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    76.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    76.90s Using snapshot previously cached by application
+    t =    76.91s         Find: Descendants matching type StaticText
+    t =    76.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    76.91s Using snapshot previously cached by application
+    t =    77.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    77.63s     Find the "lab.physical.readout" StaticText
+    t =    77.78s     Capturing element debug description
+    t =    77.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    77.89s         Find: Descendants matching type StaticText
+    t =    77.89s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    77.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    77.90s Using snapshot previously cached by application
+    t =    77.90s         Find: Descendants matching type StaticText
+    t =    77.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    77.90s Using snapshot previously cached by application
+    t =    78.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    78.62s     Find the "lab.physical.readout" StaticText
+    t =    78.76s     Capturing element debug description
+    t =    78.78s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    78.87s         Find: Descendants matching type StaticText
+    t =    78.87s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    78.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    78.88s Using snapshot previously cached by application
+    t =    78.88s         Find: Descendants matching type StaticText
+    t =    78.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    78.88s Using snapshot previously cached by application
+    t =    79.59s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    79.60s     Find the "lab.physical.readout" StaticText
+    t =    79.74s     Capturing element debug description
+    t =    79.76s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    79.85s         Find: Descendants matching type StaticText
+    t =    79.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    79.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    79.85s Using snapshot previously cached by application
+    t =    79.85s         Find: Descendants matching type StaticText
+    t =    79.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    79.86s Using snapshot previously cached by application
+    t =    80.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    80.58s     Find the "lab.physical.readout" StaticText
+    t =    80.74s     Capturing element debug description
+    t =    80.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    80.85s         Find: Descendants matching type StaticText
+    t =    80.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    80.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    80.86s Using snapshot previously cached by application
+    t =    80.86s         Find: Descendants matching type StaticText
+    t =    80.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    80.86s Using snapshot previously cached by application
+    t =    81.59s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    81.59s     Find the "lab.physical.readout" StaticText
+    t =    81.72s     Capturing element debug description
+    t =    81.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    81.82s         Find: Descendants matching type StaticText
+    t =    81.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    81.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    81.83s Using snapshot previously cached by application
+    t =    81.83s         Find: Descendants matching type StaticText
+    t =    81.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    81.83s Using snapshot previously cached by application
+    t =    82.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    82.55s     Find the "lab.physical.readout" StaticText
+    t =    82.69s     Capturing element debug description
+    t =    82.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    82.80s         Find: Descendants matching type StaticText
+    t =    82.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    82.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    82.81s Using snapshot previously cached by application
+    t =    82.81s         Find: Descendants matching type StaticText
+    t =    82.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    82.81s Using snapshot previously cached by application
+    t =    83.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    83.63s     Find the "lab.physical.readout" StaticText
+    t =    83.78s     Capturing element debug description
+    t =    83.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    83.90s         Find: Descendants matching type StaticText
+    t =    83.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    83.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    83.91s Using snapshot previously cached by application
+    t =    83.91s         Find: Descendants matching type StaticText
+    t =    83.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    83.91s Using snapshot previously cached by application
+    t =    84.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    84.54s     Find the "lab.physical.readout" StaticText
+    t =    84.68s     Capturing element debug description
+    t =    84.70s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    84.78s         Find: Descendants matching type StaticText
+    t =    84.78s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    84.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    84.79s Using snapshot previously cached by application
+    t =    84.79s         Find: Descendants matching type StaticText
+    t =    84.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    84.79s Using snapshot previously cached by application
+    t =    85.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    85.62s     Find the "lab.physical.readout" StaticText
+    t =    85.77s     Capturing element debug description
+    t =    85.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    85.88s         Find: Descendants matching type StaticText
+    t =    85.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    85.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    85.89s Using snapshot previously cached by application
+    t =    85.89s         Find: Descendants matching type StaticText
+    t =    85.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    85.89s Using snapshot previously cached by application
+    t =    86.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    86.62s     Find the "lab.physical.readout" StaticText
+    t =    86.75s     Capturing element debug description
+    t =    86.78s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    86.86s         Find: Descendants matching type StaticText
+    t =    86.86s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    86.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    86.86s Using snapshot previously cached by application
+    t =    86.86s         Find: Descendants matching type StaticText
+    t =    86.87s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    86.87s Using snapshot previously cached by application
+    t =    87.59s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    87.60s     Find the "lab.physical.readout" StaticText
+    t =    87.74s     Capturing element debug description
+    t =    87.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    87.85s         Find: Descendants matching type StaticText
+    t =    87.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    87.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    87.86s Using snapshot previously cached by application
+    t =    87.86s         Find: Descendants matching type StaticText
+    t =    87.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    87.87s Using snapshot previously cached by application
+    t =    88.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    88.58s     Find the "lab.physical.readout" StaticText
+    t =    88.73s     Capturing element debug description
+    t =    88.76s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    88.85s         Find: Descendants matching type StaticText
+    t =    88.85s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    88.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    88.86s Using snapshot previously cached by application
+    t =    88.86s         Find: Descendants matching type StaticText
+    t =    88.86s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    88.86s Using snapshot previously cached by application
+    t =    89.58s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    89.58s     Find the "lab.physical.readout" StaticText
+    t =    89.73s     Capturing element debug description
+    t =    89.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    89.83s         Find: Descendants matching type StaticText
+    t =    89.84s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    89.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    89.84s Using snapshot previously cached by application
+    t =    89.84s         Find: Descendants matching type StaticText
+    t =    89.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    89.85s Using snapshot previously cached by application
+    t =    90.57s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    90.57s     Find the "lab.physical.readout" StaticText
+    t =    90.71s     Capturing element debug description
+    t =    90.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    90.83s         Find: Descendants matching type StaticText
+    t =    90.83s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    90.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    90.83s Using snapshot previously cached by application
+    t =    90.83s         Find: Descendants matching type StaticText
+    t =    90.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    90.84s Using snapshot previously cached by application
+    t =    91.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    91.56s     Find the "lab.physical.readout" StaticText
+    t =    91.70s     Capturing element debug description
+    t =    91.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    91.81s         Find: Descendants matching type StaticText
+    t =    91.81s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    91.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    91.82s Using snapshot previously cached by application
+    t =    91.82s         Find: Descendants matching type StaticText
+    t =    91.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    91.82s Using snapshot previously cached by application
+    t =    92.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    92.54s     Find the "lab.physical.readout" StaticText
+    t =    92.69s     Capturing element debug description
+    t =    92.73s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    92.82s         Find: Descendants matching type StaticText
+    t =    92.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    92.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    92.82s Using snapshot previously cached by application
+    t =    92.82s         Find: Descendants matching type StaticText
+    t =    92.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    92.83s Using snapshot previously cached by application
+    t =    93.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    93.55s     Find the "lab.physical.readout" StaticText
+    t =    93.70s     Capturing element debug description
+    t =    93.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    93.81s         Find: Descendants matching type StaticText
+    t =    93.81s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    93.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    93.81s Using snapshot previously cached by application
+    t =    93.82s         Find: Descendants matching type StaticText
+    t =    93.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    93.82s Using snapshot previously cached by application
+    t =    94.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    94.55s     Find the "lab.physical.readout" StaticText
+    t =    94.69s     Capturing element debug description
+    t =    94.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    94.80s         Find: Descendants matching type StaticText
+    t =    94.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    94.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    94.80s Using snapshot previously cached by application
+    t =    94.80s         Find: Descendants matching type StaticText
+    t =    94.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    94.81s Using snapshot previously cached by application
+    t =    95.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    95.54s     Find the "lab.physical.readout" StaticText
+    t =    95.67s     Capturing element debug description
+    t =    95.70s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    95.78s         Find: Descendants matching type StaticText
+    t =    95.78s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    95.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    95.79s Using snapshot previously cached by application
+    t =    95.79s         Find: Descendants matching type StaticText
+    t =    95.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    95.79s Using snapshot previously cached by application
+    t =    96.60s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    96.61s     Find the "lab.physical.readout" StaticText
+    t =    96.76s     Capturing element debug description
+    t =    96.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    96.87s         Find: Descendants matching type StaticText
+    t =    96.87s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    96.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    96.88s Using snapshot previously cached by application
+    t =    96.88s         Find: Descendants matching type StaticText
+    t =    96.88s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    96.88s Using snapshot previously cached by application
+    t =    97.60s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    97.60s     Find the "lab.physical.readout" StaticText
+    t =    97.74s     Capturing element debug description
+    t =    97.77s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    97.84s         Find: Descendants matching type StaticText
+    t =    97.84s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    97.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    97.84s Using snapshot previously cached by application
+    t =    97.84s         Find: Descendants matching type StaticText
+    t =    97.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    97.85s Using snapshot previously cached by application
+    t =    98.57s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    98.57s     Find the "lab.physical.readout" StaticText
+    t =    98.71s     Capturing element debug description
+    t =    98.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    98.83s         Find: Descendants matching type StaticText
+    t =    98.84s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    98.84s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    98.84s Using snapshot previously cached by application
+    t =    98.84s         Find: Descendants matching type StaticText
+    t =    98.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    98.85s Using snapshot previously cached by application
+    t =    99.57s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =    99.57s     Find the "lab.physical.readout" StaticText
+    t =    99.72s     Capturing element debug description
+    t =    99.75s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    99.84s         Find: Descendants matching type StaticText
+    t =    99.84s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =    99.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    99.85s Using snapshot previously cached by application
+    t =    99.85s         Find: Descendants matching type StaticText
+    t =    99.85s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =    99.85s Using snapshot previously cached by application
+    t =   100.57s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   100.57s     Find the "lab.physical.readout" StaticText
+    t =   100.71s     Capturing element debug description
+    t =   100.74s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   100.82s         Find: Descendants matching type StaticText
+    t =   100.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   100.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   100.82s Using snapshot previously cached by application
+    t =   100.82s         Find: Descendants matching type StaticText
+    t =   100.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   100.83s Using snapshot previously cached by application
+    t =   101.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   101.55s     Find the "lab.physical.readout" StaticText
+    t =   101.69s     Capturing element debug description
+    t =   101.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   101.79s         Find: Descendants matching type StaticText
+    t =   101.79s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   101.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   101.80s Using snapshot previously cached by application
+    t =   101.80s         Find: Descendants matching type StaticText
+    t =   101.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   101.80s Using snapshot previously cached by application
+    t =   102.63s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   102.63s     Find the "lab.physical.readout" StaticText
+    t =   102.78s     Capturing element debug description
+    t =   102.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   102.89s         Find: Descendants matching type StaticText
+    t =   102.90s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   102.90s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   102.90s Using snapshot previously cached by application
+    t =   102.90s         Find: Descendants matching type StaticText
+    t =   102.91s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   102.91s Using snapshot previously cached by application
+    t =   103.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   103.54s     Find the "lab.physical.readout" StaticText
+    t =   103.69s     Capturing element debug description
+    t =   103.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   103.80s         Find: Descendants matching type StaticText
+    t =   103.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   103.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   103.81s Using snapshot previously cached by application
+    t =   103.81s         Find: Descendants matching type StaticText
+    t =   103.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   103.81s Using snapshot previously cached by application
+    t =   104.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   104.54s     Find the "lab.physical.readout" StaticText
+    t =   104.69s     Capturing element debug description
+    t =   104.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   104.80s         Find: Descendants matching type StaticText
+    t =   104.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   104.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   104.81s Using snapshot previously cached by application
+    t =   104.81s         Find: Descendants matching type StaticText
+    t =   104.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   104.81s Using snapshot previously cached by application
+    t =   105.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   105.54s     Find the "lab.physical.readout" StaticText
+    t =   105.70s     Capturing element debug description
+    t =   105.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   105.80s         Find: Descendants matching type StaticText
+    t =   105.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   105.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   105.81s Using snapshot previously cached by application
+    t =   105.81s         Find: Descendants matching type StaticText
+    t =   105.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   105.81s Using snapshot previously cached by application
+    t =   106.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   106.54s     Find the "lab.physical.readout" StaticText
+    t =   106.68s     Capturing element debug description
+    t =   106.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   106.82s         Find: Descendants matching type StaticText
+    t =   106.82s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   106.82s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   106.82s Using snapshot previously cached by application
+    t =   106.82s         Find: Descendants matching type StaticText
+    t =   106.83s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   106.83s Using snapshot previously cached by application
+    t =   107.55s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   107.55s     Find the "lab.physical.readout" StaticText
+    t =   107.70s     Capturing element debug description
+    t =   107.72s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   107.80s         Find: Descendants matching type StaticText
+    t =   107.80s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   107.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   107.81s Using snapshot previously cached by application
+    t =   107.81s         Find: Descendants matching type StaticText
+    t =   107.81s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   107.81s Using snapshot previously cached by application
+    t =   108.54s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   108.54s     Find the "lab.physical.readout" StaticText
+    t =   108.68s     Capturing element debug description
+    t =   108.71s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   108.79s         Find: Descendants matching type StaticText
+    t =   108.79s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   108.79s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   108.79s Using snapshot previously cached by application
+    t =   108.79s         Find: Descendants matching type StaticText
+    t =   108.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   108.80s Using snapshot previously cached by application
+    t =   109.62s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   109.62s     Find the "lab.physical.readout" StaticText
+    t =   109.78s     Capturing element debug description
+    t =   109.80s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   109.88s         Find: Descendants matching type StaticText
+    t =   109.88s         Find: Elements matching predicate '"lab.physical.readout" IN identifiers'
+    t =   109.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   109.89s Using snapshot previously cached by application
+    t =   109.89s         Find: Descendants matching type StaticText
+    t =   109.89s         Requesting snapshot of accessibility hierarchy for app with pid 17230
+    t =   109.89s Using snapshot previously cached by application
+    t =   110.61s Checking `Expect predicate `value CONTAINS "t = 6."` for object "lab.physical.readout" StaticText`
+    t =   110.61s     Find the "lab.physical.readout" StaticText
+    t =   110.76s Click "lab.physical.pause" Button
+    t =   110.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   110.87s     Find the "lab.physical.pause" Button
+    t =   110.94s     Check for interrupting elements affecting "lab.physical.pause" Button
+    t =   110.95s     Synthesize event
+    t =   111.56s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   111.62s Waiting 5.0s for "lab.physical.run" Button to exist
+    t =   112.64s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.physical.run" Button`
+    t =   112.65s         Checking existence of `"lab.physical.run" Button`
+    t =   112.75s Checking existence of `"FluidDynamicsMetalOSX" Window`
+    t =   112.79s Find the "FluidDynamicsMetalOSX" Window
+    t =   112.94s Added attachment named 'Mac-lab-physical-cylinder-re100-FluidDynamicsMetalOSX'
+    t =   112.94s Checking existence of `"Simulation Controls" Window`
+    t =   113.00s Find the "Simulation Controls" Window
+    t =   113.12s Added attachment named 'Mac-lab-physical-cylinder-re100-Simulation Controls'
+    t =   113.12s Click "lab.physical.calculation" CheckBox
+    t =   113.12s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   113.16s     Find the "lab.physical.calculation" CheckBox
+    t =   113.21s     Check for interrupting elements affecting "lab.physical.calculation" CheckBox
+    t =   113.22s     Synthesize event
+    t =   113.79s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   114.87s Checking `Expect predicate `value CONTAINS "St = fD/U"` for object "lab.physical.calculationText" StaticText`
+    t =   114.87s     Find the "lab.physical.calculationText" StaticText
+    t =   115.02s Click "lab.physical.legacy" CheckBox
+    t =   115.02s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   115.13s     Find the "lab.physical.legacy" CheckBox
+    t =   115.19s     Check for interrupting elements affecting "lab.physical.legacy" CheckBox
+    t =   115.19s     Synthesize event
+    t =   115.78s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   116.87s Checking `Expect predicate `value CONTAINS "not viscosity"` for object "lab.physical.legacyText" StaticText`
+    t =   116.87s     Find the "lab.physical.legacyText" StaticText
+    t =   117.03s Click "Re 20" RadioButton
+    t =   117.03s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   117.15s     Find the "Re 20" RadioButton
+    t =   117.20s     Check for interrupting elements affecting "Re 20" RadioButton
+    t =   117.21s     Synthesize event
+    t =   117.67s         Scroll element to visible
+    t =   117.67s             Scroll ScrollView (Identity Binding) by dx: 85.00, dy: 479.00
+    t =   117.67s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   117.71s                 Find the ScrollView (Identity Binding)
+    t =   117.76s                 Check for interrupting elements affecting ScrollView
+    t =   117.77s                 Synthesize event
+    t =   118.12s                 Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   118.16s         Find the "Re 20" RadioButton
+    t =   118.70s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   119.77s Checking `Expect predicate `value CONTAINS "Re = UD/ν = 20"` for object "lab.physical.units" StaticText`
+    t =   119.77s     Find the "lab.physical.units" StaticText
+    t =   120.94s Checking `Expect predicate `value CONTAINS "0 steps"` for object "lab.physical.readout" StaticText`
+    t =   120.95s     Find the "lab.physical.readout" StaticText
+    t =   121.10s Click "lab.physical.run" Button
+    t =   121.10s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   121.21s     Find the "lab.physical.run" Button
+    t =   121.27s     Check for interrupting elements affecting "lab.physical.run" Button
+    t =   121.28s     Synthesize event
+    t =   121.86s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   122.93s Checking `Expect predicate `value CONTAINS "t = 0."` for object "lab.physical.readout" StaticText`
+    t =   122.93s     Find the "lab.physical.readout" StaticText
+    t =   123.09s Click "lab.physical.restart" Button
+    t =   123.09s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   123.20s     Find the "lab.physical.restart" Button
+    t =   123.26s     Check for interrupting elements affecting "lab.physical.restart" Button
+    t =   123.26s     Synthesize event
+    t =   123.80s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   124.88s Checking `Expect predicate `value CONTAINS "t = 0.000 T · 0 steps"` for object "lab.physical.readout" StaticText`
+    t =   124.88s     Find the "lab.physical.readout" StaticText
+    t =   125.02s Click "lab.physical.show" CheckBox
+    t =   125.02s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   125.13s     Find the "lab.physical.show" CheckBox
+    t =   125.19s     Check for interrupting elements affecting "lab.physical.show" CheckBox
+    t =   125.19s     Synthesize event
+    t =   125.74s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =   125.79s Checking existence of `"lab.physical.run" Button`
+    t =   125.85s Find the "stepCount" StaticText
+    t =   125.89s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testPhysicalExperimentJourney]' passed (125.895 seconds).
+Test Suite 'HUDUITests' passed at 2026-12-18 15:23:16.039.
+	 Executed 1 test, with 0 failures (0 unexpected) in 125.895 (125.896) seconds
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-18 15:23:16.040.
+	 Executed 1 test, with 0 failures (0 unexpected) in 125.895 (125.896) seconds
+Test Suite 'Selected tests' passed at 2026-12-18 15:23:16.040.
+	 Executed 1 test, with 0 failures (0 unexpected) in 125.895 (125.897) seconds
+2026-12-18 15:23:16.350 xcodebuild[17160:118631895] [MT] IDETestOperationsObserverDebug: 126.536 elapsed -- Testing started completed.
+2026-12-18 15:23:16.350 xcodebuild[17160:118631895] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 15:23:16.350 xcodebuild[17160:118631895] [MT] IDETestOperationsObserverDebug: 126.536 sec, +126.536 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Logs/Test/Test-FluidDynamicsMetalOSX-2026.12.18_15-21-09-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

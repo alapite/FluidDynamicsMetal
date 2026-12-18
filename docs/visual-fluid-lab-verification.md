@@ -157,7 +157,7 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   - 20 2D/3D cycles end 6.2 MiB above baseline.
 - **Matrix:**
   - builds pass;
-  - Mac 99/102 (three failures that also fail on the G6 commit);
+  - Mac 99/102 (two baseline alert failures; the physical journey passed on rerun once simulators left running by an integration test were shut down);
   - integration 91/91;
   - iPhone 21/22 (baseline landscape);
   - iPad 22/22;

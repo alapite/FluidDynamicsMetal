@@ -61,9 +61,12 @@ class Phase02BundleTests(unittest.TestCase):
                 udid = device["udid"]
                 if device["state"] != "Booted":
                     run("xcrun", "simctl", "boot", udid)
+                    # Shut down what this test booted, so a running app does not load later GPU tests.
+                    self.addCleanup(subprocess.run, ["xcrun", "simctl", "shutdown", udid], capture_output=True)
                 run("xcrun", "simctl", "bootstatus", udid, "-b")
                 run("xcrun", "simctl", "install", udid, str(self.app))
                 result = run("xcrun", "simctl", "launch", udid, BUNDLE_ID)
+                subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE_ID], capture_output=True)
                 self.assertIn(BUNDLE_ID + ":", result)
 
 
