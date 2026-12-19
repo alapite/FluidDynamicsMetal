@@ -815,7 +815,9 @@ final class SimulationStateTests: XCTestCase {
         if case .reading = ProbeMath.reading(from: invalid, id: id, cell: SIMD2(5, 5), grid: labGrid) { XCTFail("Invalid result") }
         var nonFinite = raw; nonFinite.curl = .nan
         if case .reading = ProbeMath.reading(from: nonFinite, id: id, cell: SIMD2(5, 5), grid: labGrid) { XCTFail("Non-finite result") }
-        XCTAssertEqual(MemoryLayout<ProbeRawSample>.stride, 56)
+        XCTAssertEqual(MemoryLayout<ProbeRawSample>.stride, 152)
+        XCTAssertEqual(MemoryLayout<ProbeRawSample>.offset(of: \.before), 144)
+        XCTAssertEqual(MemoryLayout<ProbeRawSample>.offset(of: \.pressureMean), 104)
         XCTAssertEqual(MemoryLayout<ProbeRawSample>.offset(of: \.curl), 40)
         XCTAssertEqual(MemoryLayout<ProbeRawSample>.offset(of: \.valid), 52)
         XCTAssertEqual(ProbeMath.rotationDescription(0.1), "Anticlockwise spin")

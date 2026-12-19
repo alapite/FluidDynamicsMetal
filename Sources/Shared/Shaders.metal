@@ -578,16 +578,21 @@ fragment float4 startingOutlineFragment(StartingOutlineOut in [[stage_in]]) {
 
 // GPU ABI: matches ProbeRequestData in ProbeSampler.swift.
 struct ProbeRequestData { uint2 cell; uint slot; uint padding; };
-// GPU ABI: matches ProbeRawSample in LabInspection.swift (56-byte stride). Storage components:
+// GPU ABI: matches ProbeRawSample in LabInspection.swift. Storage components:
 // +x right, +y down; `top` is row − 1. Edge neighbours are clamped and rejected on the CPU.
 struct ProbeResult {
     float2 centre; float2 left; float2 right; float2 top; float2 bottom;
     float curl; float speedMaximum; float curlExtent; uint valid;
+    float2 nw, ne, sw, se;
+    float2 pressureLR, pressureTB, pressureMean;
+    float2 previous, transported, forced, confined, before;
 };
 
 // Reads cell centres exactly from the current velocity and the matching final curl.
 kernel void sampleProbe(texture2d<float, access::read> velocity [[texture(0)]],
                         texture2d<float, access::read> curl [[texture(1)]],
+                        texture2d<float, access::read> pressure [[texture(2)]],
+                        texture2d<float, access::read> stages [[texture(3)]],
                         device const float4 &statistics [[buffer(0)]],
                         device ProbeResult *results [[buffer(1)]],
                         constant ProbeRequestData &request [[buffer(2)]],
@@ -595,7 +600,23 @@ kernel void sampleProbe(texture2d<float, access::read> velocity [[texture(0)]],
     if (gid != 0) return;
     uint2 size(velocity.get_width(), velocity.get_height());
     uint2 c = min(request.cell, size - 1);
-    ProbeResult result;
+    ProbeResult result = {};
+    if (all(c > 0u) && all(c + 1u < size)) {
+        result.nw = velocity.read(c - 1u).xy;
+        result.ne = velocity.read(uint2(c.x + 1, c.y - 1)).xy;
+        result.sw = velocity.read(uint2(c.x - 1, c.y + 1)).xy;
+        result.se = velocity.read(c + 1u).xy;
+        result.pressureLR = float2(pressure.read(c - uint2(1,0)).x, pressure.read(c + uint2(1,0)).x);
+        result.pressureTB = float2(pressure.read(c - uint2(0,1)).x, pressure.read(c + uint2(0,1)).x);
+    }
+    result.pressureMean = float2(pressure.read(c).x, statistics.x);
+    if (request.padding != 0) {
+        result.previous = stages.read(uint2(0,0)).xy;
+        result.transported = stages.read(uint2(1,0)).xy;
+        result.forced = stages.read(uint2(2,0)).xy;
+        result.confined = stages.read(uint2(3,0)).xy;
+        result.before = float2(stages.read(uint2(4,0)).x, 1);
+    }
     result.centre = velocity.read(c).xy;
     result.left = velocity.read(uint2(c.x > 0 ? c.x - 1 : 0, c.y)).xy;
     result.right = velocity.read(uint2(min(c.x + 1, size.x - 1), c.y)).xy;

@@ -61,6 +61,7 @@ final class ProbeSampler {
     /// request as pending, when no slot is free.
     @discardableResult
     func encode(_ request: ProbeRequest, command: MTLCommandBuffer, velocity: MTLTexture, curl: MTLTexture,
+                pressure: MTLTexture? = nil, stages: MTLTexture? = nil,
                 statistics: MTLBuffer, deliver: @escaping @MainActor (ProbeOutcome) -> Void) -> Bool {
         guard ProbeMath.contains(cell: request.cell, grid: request.grid),
               velocity.width == Int(request.grid.x), velocity.height == Int(request.grid.y) else {
@@ -83,6 +84,9 @@ final class ProbeSampler {
         encoder.setComputePipelineState(pipeline)
         encoder.setTexture(velocity, index: 0)
         encoder.setTexture(curl, index: 1)
+        encoder.setTexture(pressure ?? curl, index: 2)
+        encoder.setTexture(stages ?? curl, index: 3)
+        data.padding = stages == nil ? 0 : 1
         encoder.setBuffer(statistics, offset: 0, index: 0)
         encoder.setBuffer(storage.buffer, offset: 0, index: 1)
         encoder.setBytes(&data, length: MemoryLayout<ProbeRequestData>.stride, index: 2)
@@ -91,11 +95,13 @@ final class ProbeSampler {
         let forcedFailure = failNextCompletionForTesting
         failNextCompletionForTesting = false
         let storage = storage
+        let hasPressure = pressure != nil
         command.addCompletedHandler { [weak self] completed in
             // Copy immutable values here; publish on the main actor only.
             let succeeded = completed.status == .completed && !forcedFailure
             let raw = succeeded ? storage.read(slot: slot) : nil
-            let outcome = raw.map { ProbeMath.reading(from: $0, id: request.id, cell: request.cell, grid: request.grid) }
+            let outcome = raw.map { ProbeMath.reading(from: $0, id: request.id, cell: request.cell, grid: request.grid,
+                                                      hasPressure: hasPressure) }
                 ?? .failed(request.id)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {

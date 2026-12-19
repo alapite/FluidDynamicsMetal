@@ -20,6 +20,21 @@ struct ProbeStencil: Equatable, Sendable {
     let right: SIMD2<Float>
     let bottom: SIMD2<Float>
     let top: SIMD2<Float>
+    var dx: SIMD2<Float> { (right - left) / 2 }
+    var dy: SIMD2<Float> { (top - bottom) / 2 }
+    var divergence: Float { dx.x + dy.y }
+    var shear: Float { (dx.y + dy.x) / 2 }
+    var deviator: Float { (dx.x - dy.y) / 2 }
+    var stretch: Float { hypot(deviator, shear) }
+    var axis: Float? { stretch == 0 ? nil : atan2(shear, deviator) / 2 }
+    var interval: Float {
+        let rate = max(abs(divergence)/2, stretch)
+        return rate > 0 ? min(32, 0.4 / rate) : 32
+    }
+    func radii(shape: Bool) -> SIMD2<Float> {
+        if shape { return SIMD2(exp(interval * stretch), exp(-interval * stretch)) }
+        return SIMD2(repeating: exp(interval * divergence / 2))
+    }
 }
 
 struct ProbeReading: Equatable, Sendable {
@@ -33,12 +48,133 @@ struct ProbeReading: Equatable, Sendable {
     let curl: Float?
     /// Neighbour velocities used by the displayed stencil; nil at the edge.
     let stencil: ProbeStencil?
+    var neighbourhood: [SIMD2<Float>] = []
+    var relativePressure: Float?
+    var pressureGradient: SIMD2<Float>?
+    var pressureNeighbours: [Float] = []
+    var stages: OperatorStages?
+    var convective: SIMD2<Float>? { stencil.map { $0.dx * velocity.x + $0.dy * velocity.y } }
+    var localChange: SIMD2<Float>? { stages.map { velocity - $0.previous } }
+    var material: SIMD2<Float>? {
+        guard let localChange, let convective else { return nil }
+        return localChange + convective
+    }
 
     var spin: Float? { curl.map { $0 / 2 } }
     var speed: Float { simd_length(velocity) }
     /// Curl recomputed independently from the returned neighbour components.
     var stencilCurl: Float? {
         stencil.map { ProbeMath.referenceCurl(left: $0.left, right: $0.right, bottom: $0.bottom, top: $0.top) }
+    }
+}
+
+extension ProbeReading {
+    static func number(_ f: Float) -> String { String(format: "%.5g", f) }
+    static func pair(_ v: SIMD2<Float>) -> String { "(\(number(v.x)), \(number(v.y)))" }
+
+    var operatorText: String {
+        let f = Self.number, pair = Self.pair
+        var lines = ["Step \(id.step) · (u,v) cells/step · y up",
+                     relativePressure.map { "p − mean = \(f($0)) cells²/step²" } ?? "Pressure unavailable: no projection yet"]
+        guard let s = stencil, let curl, let stencilCurl else {
+            return (lines + ["Centre \(pair(velocity)). Edge: missing neighbours; move inward for centred differences."]).joined(separator: "\n")
+        }
+        for (row, title) in ["Top", "Middle", "Bottom"].enumerated() {
+            lines.append(title + ": " + neighbourhood.dropFirst(row*3).prefix(3).map(pair).joined(separator: " "))
+        }
+        lines += ["Columns J (per step):",
+                  "x: [\(pair(s.right)) − \(pair(s.left))]/2 = \(pair(s.dx))",
+                  "y: [\(pair(s.top)) − \(pair(s.bottom))]/2 = \(pair(s.dy))",
+                  "Area rate tr J = \(f(s.dx.x)) + \(f(s.dy.y)) = \(f(s.divergence))",
+                  "ω = \(f(s.dx.y)) − \(f(s.dy.x)) = \(f(stencilCurl)); stored \(f(curl)) (half precision)",
+                  "Strain S = [\(f(s.dx.x)), \(f(s.shear)); \(f(s.shear)), \(f(s.dy.y))] per step"]
+        if let g = pressureGradient {
+            lines += ["Relative p (L R T B): " + pressureNeighbours.map(f).joined(separator: " "),
+                      "∇p = ((R−L)/2, (T−B)/2) = \(pair(g)) cells/step²"]
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// Shared drawing coordinates are y-up. The text directly below supplies the numeric alternative.
+struct OperatorDiagram: Equatable, Sendable {
+    let reading: ProbeReading?
+    let glyph: Int
+    var caption: String {
+        guard let reading, let s = reading.stencil else { return "Centred stencil required" }
+        let f = ProbeReading.number
+        if glyph == 3 { return "Left: removed u* − u. Right: corrected u. Shared arrow scale. Divergence bars: before above, after below; right is positive." }
+        if glyph == 2 {
+            guard let g = reading.pressureGradient else { return "Unavailable: no projection yet" }
+            return "Upper ∇p points uphill. Lower −∇p = \(ProbeReading.pair(-g)) cells/step of correction (unit density, one step). Equal scale; dots mean zero."
+        }
+        let radii = s.radii(shape: glyph == 1)
+        let explanation = glyph == 0 ? "Area only: radius × exp(τ tr J/2)." :
+            "Shape only: remove tr J/2 from S’s diagonal. Rates ±\(f(s.stretch))/step; area stays fixed. " +
+            (s.axis == nil ? "No preferred axis." : "Major axis \(f(s.axis!)) rad.")
+        return "\(explanation) Dashed: original. Exaggerated τ = \(f(s.interval)) steps; radii ×\(ProbeReading.pair(radii)). Local illustration, not a forecast."
+    }
+
+    func draw(_ c: CGContext, in rect: CGRect) {
+        guard let reading, reading.neighbourhood.count == 9 else { return }
+        c.saveGState()
+        defer { c.restoreGState() }
+        c.translateBy(x: rect.midX, y: rect.midY)
+        let scale = min(rect.width / 300, rect.height / 150)
+        c.scaleBy(x: scale, y: scale)
+        c.setStrokeColor(CGColor(gray: 0.55, alpha: 1))
+        if glyph == 3 {
+            guard let t = reading.stages, let s = reading.stencil else { return }
+            let removed = t.confined - reading.velocity
+            let speed = max(simd_length(removed), reading.speed)
+            arrow(c, -75, 24, removed, speed, 40)
+            arrow(c, 75, 24, reading.velocity, speed, 40)
+            let extent = max(abs(t.before), abs(s.divergence))
+            c.setLineWidth(4)
+            for (y, d) in [(-36, t.before), (-56, s.divergence)] {
+                let w = extent > 0 ? CGFloat(d / extent)*130 : 0
+                c.move(to: CGPoint(x: 0, y: CGFloat(y)))
+                c.addLine(to: CGPoint(x: w, y: CGFloat(y)))
+                c.strokePath()
+            }
+            return
+        }
+        let peak = reading.neighbourhood.map(simd_length).max() ?? 0
+        for (i, v) in reading.neighbourhood.enumerated() {
+            let x = CGFloat(i % 3 - 1)*46 - 75, y = CGFloat(1 - i/3)*46
+            c.setLineWidth(i == 4 ? 3 : 1)
+            c.stroke(CGRect(x: x-21, y: y-21, width: 42, height: 42))
+            arrow(c, x, y, v, peak, 16)
+        }
+        if glyph == 2 {
+            guard let g = reading.pressureGradient else { return }
+            arrow(c, 75, 34, g, simd_length(g), 30)
+            arrow(c, 75, -34, -g, simd_length(g), 30)
+        } else if let s = reading.stencil {
+            c.translateBy(x: 75, y: 0)
+            c.setLineDash(phase: 0, lengths: [4, 3])
+            c.strokeEllipse(in: CGRect(x: -42,y: -42,width: 84,height: 84))
+            c.setLineDash(phase: 0, lengths: [])
+            if glyph == 1, let angle = s.axis { c.rotate(by: CGFloat(angle)) }
+            let radii = s.radii(shape: glyph == 1)
+            let a = 42 * CGFloat(radii.x), b = 42 * CGFloat(radii.y)
+            c.setStrokeColor(CGColor(red: 0.1, green: 0.65, blue: 0.85, alpha: 1))
+            c.setLineWidth(2)
+            c.strokeEllipse(in: CGRect(x: -a,y: -b,width: 2*a,height: 2*b))
+        }
+    }
+
+    func arrow(_ c: CGContext, _ x: CGFloat, _ y: CGFloat, _ v: SIMD2<Float>, _ peak: Float, _ radius: CGFloat) {
+        guard peak > 0, simd_length(v) > 0 else { c.strokeEllipse(in: CGRect(x: x-1,y: y-1,width: 2,height: 2)); return }
+        c.saveGState()
+        defer { c.restoreGState() }
+        c.translateBy(x: x, y: y)
+        c.rotate(by: CGFloat(atan2(v.y, v.x)))
+        let r = radius * CGFloat(simd_length(v) / peak), h = min(5,r)
+        c.setLineWidth(2)
+        c.move(to: CGPoint(x: -r,y: 0)); c.addLine(to: CGPoint(x: r,y: 0))
+        c.addLine(to: CGPoint(x: r-h,y: h)); c.move(to: CGPoint(x: r,y: 0)); c.addLine(to: CGPoint(x: r-h,y: -h))
+        c.strokePath()
     }
 }
 
@@ -62,7 +198,7 @@ enum ProbeOutcome: Sendable {
     }
 }
 
-/// Raw GPU result. GPU ABI: matches ProbeResult in Shaders.metal (56-byte stride, 8-byte alignment).
+/// Raw GPU result. GPU ABI: matches ProbeResult in Shaders.metal (8-byte alignment).
 /// Vectors are storage components: +x right, +y down. `top` is the row above (row − 1).
 struct ProbeRawSample: Equatable, Sendable {
     var centre: SIMD2<Float>
@@ -74,6 +210,10 @@ struct ProbeRawSample: Equatable, Sendable {
     var speedMaximum: Float
     var curlExtent: Float
     var valid: UInt32
+    var nw = SIMD2<Float>.zero, ne = SIMD2<Float>.zero, sw = SIMD2<Float>.zero, se = SIMD2<Float>.zero
+    var pressureLR = SIMD2<Float>.zero, pressureTB = SIMD2<Float>.zero, pressureMean = SIMD2<Float>.zero
+    var previous = SIMD2<Float>.zero, transported = SIMD2<Float>.zero, forced = SIMD2<Float>.zero
+    var confined = SIMD2<Float>.zero, before = SIMD2<Float>.zero
 }
 
 // MARK: - Mathematical conventions
@@ -97,7 +237,7 @@ enum ProbeMath {
     }
 
     static func reading(from raw: ProbeRawSample, id: LabSnapshotID, cell: SIMD2<Int32>,
-                        grid: SIMD2<Int32>) -> ProbeOutcome {
+                        grid: SIMD2<Int32>, hasPressure: Bool = false) -> ProbeOutcome {
         let values = [raw.centre.x, raw.centre.y, raw.left.x, raw.left.y, raw.right.x, raw.right.y,
                       raw.top.x, raw.top.y, raw.bottom.x, raw.bottom.y, raw.curl, raw.speedMaximum, raw.curlExtent]
         guard raw.valid == 1, values.allSatisfy(\.isFinite), contains(cell: cell, grid: grid) else { return .failed(id) }
@@ -106,8 +246,34 @@ enum ProbeMath {
                                               right: mathVector(fromStorage: raw.right),
                                               bottom: mathVector(fromStorage: raw.bottom),
                                               top: mathVector(fromStorage: raw.top)) : nil
-        let reading = ProbeReading(id: id, cell: cell, velocity: mathVector(fromStorage: raw.centre),
+        var reading = ProbeReading(id: id, cell: cell, velocity: mathVector(fromStorage: raw.centre),
                                    curl: interior ? mathCurl(fromStorage: raw.curl) : nil, stencil: stencil)
+        if interior {
+            reading.neighbourhood = [raw.nw, raw.top, raw.ne, raw.left, raw.centre, raw.right, raw.sw, raw.bottom, raw.se]
+                .map(mathVector(fromStorage:))
+            guard reading.neighbourhood.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return .failed(id) }
+        }
+        if raw.before.y == 1 && id.step > 0 {
+            guard [raw.previous, raw.transported, raw.forced, raw.confined, raw.before]
+                .allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return .failed(id) }
+            reading.stages = OperatorStages(previous: mathVector(fromStorage: raw.previous),
+                                            transported: mathVector(fromStorage: raw.transported),
+                                            forced: mathVector(fromStorage: raw.forced),
+                                            confined: mathVector(fromStorage: raw.confined), before: raw.before.x)
+        }
+        if hasPressure && id.step > 0 {
+            let mean = raw.pressureMean.y
+            reading.relativePressure = raw.pressureMean.x - mean
+            guard reading.relativePressure?.isFinite == true else { return .failed(id) }
+            if interior {
+                let lr = raw.pressureLR, tb = raw.pressureTB
+                let gradient = SIMD2(lr.y - lr.x, tb.x - tb.y) / 2
+                reading.pressureNeighbours = [lr.x, lr.y, tb.x, tb.y].map { $0 - mean }
+                guard gradient.x.isFinite, gradient.y.isFinite, reading.pressureNeighbours.allSatisfy(\.isFinite)
+                    else { return .failed(id) }
+                reading.pressureGradient = gradient
+            }
+        }
         return .reading(reading, ProbeStatistics(id: id, speedMaximum: raw.speedMaximum, curlExtent: raw.curlExtent))
     }
 

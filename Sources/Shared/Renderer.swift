@@ -1344,6 +1344,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         probeNeedsSample = false
         let request = ProbeRequest(id: state.lab.snapshotID(step: state.stepCount), cell: cell, grid: grid)
         sampler.encode(request, command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
+                       pressure: simulation.pressure.ping,
                        statistics: visualization.statistics) { [weak self] outcome in
             self?.receiveProbe(outcome)
         }

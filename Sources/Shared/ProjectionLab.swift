@@ -6,6 +6,39 @@ import Foundation
 // Value types of the projection trace, kept free of Metal so state-only checks can compile them.
 
 /// Stages of one accepted 2D step, in the order the solver applies them.
+struct OperatorStages: Equatable, Sendable {
+    let previous, transported, forced, confined: SIMD2<Float>
+    let before: Float
+}
+
+enum OperatorTerm: Int, CaseIterable, Sendable {
+    case acceleration, transport, input, enhancement, correction, viscosity
+    var title: String {
+        ["Material acceleration", "Transport", "Input", "Swirl enhancement", "Pressure correction", "Viscosity"][rawValue]
+    }
+
+    func describe(_ r: ProbeReading) -> String {
+        let pair = ProbeReading.pair, f = ProbeReading.number
+        if self == .viscosity { return "Unavailable: legacy damping is not viscosity. See ν∇²u on staggered faces in the physical lab." }
+        guard let s = r.stencil else { return "Unavailable: boundary override" }
+        guard let t = r.stages else { return "Need one more step" }
+        func change(_ b: SIMD2<Float>, _ a: SIMD2<Float>) -> String {
+            "\(pair(b)) − \(pair(a)) = \(pair(b-a)) cells/step"
+        }
+        switch self {
+        case .acceleration:
+            guard let local = r.localChange, let convective = r.convective, let sum = r.material else { return "Need one more step" }
+            return "Fixed cell Δu/1 + travel J u = \(pair(local)) + \(pair(convective)) = \(pair(sum)) cells/step². First-order estimate."
+        case .transport: return "Transported − previous: \(change(t.transported, t.previous)). Includes numerical damping and interpolation."
+        case .input: return "Forced − transported: " + change(t.forced, t.transported)
+        case .enhancement: return "Confined − forced: " + change(t.confined, t.forced)
+        case .correction:
+            return "Removed u* − u: \(change(t.confined, r.velocity)); corrected u: \(pair(r.velocity)) cells/step. Half rounding affects subtraction. Divergence before → after: \(f(t.before)) → \(f(s.divergence)) per step."
+        case .viscosity: return "Unavailable"
+        }
+    }
+}
+
 enum ProjectionStage: Int, CaseIterable, Sendable {
     case startVelocity, transportedDye, transportedVelocity, forcedVelocity, confinedVelocity,
          divergenceBefore, pressure, correctedVelocity, divergenceAfter
