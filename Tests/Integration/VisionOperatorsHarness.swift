@@ -12,6 +12,8 @@ struct VisionOperatorsHarness {
 
 @MainActor
 final class OperatorCheck: LabCheck {
+    private var largestError = [String: Double]()
+
     func steps() {
         // Compare the two batched blits to independent full stage snapshots, including a force.
         let sim = FluidSimulation(width: n, height: n, metal: metal)
@@ -103,10 +105,14 @@ final class OperatorCheck: LabCheck {
         check(viscous.x, expected); check(viscous.y, 0)
         require(expected < 0, "wall opposes flow")
         note("20 trace cycles, growth \(sizes.last! - sizes[1]) B; wall \(viscous) vs \(expected)")
+        note("Maximum absolute component errors: \(largestError)")
     }
     func check(_ value: Float, _ reference: Double, half: Bool = false) {
         let ulp = half ? Double(Float16(reference).ulp) : Double(Float(reference).ulp)
-        require(value.isFinite && abs(Double(value) - reference) <= 1e-5 + 2 * ulp, "\(value) vs \(reference)")
+        let error = abs(Double(value) - reference)
+        require(value.isFinite && reference.isFinite && error <= 1e-5 + 2 * ulp, "\(value) vs \(reference)")
+        let key = half ? "Float16" : "Float32"
+        largestError[key] = max(largestError[key, default: 0], error)
     }
 
     func stencils() throws {
@@ -183,5 +189,6 @@ final class OperatorCheck: LabCheck {
             }
         }
         note("18 affine cases")
+        note("Maximum absolute component errors: \(largestError)")
     }
 }
