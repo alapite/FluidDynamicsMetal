@@ -3,7 +3,7 @@
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
 - **Authorized endpoint:** **V1** (assignment “V0 through V1”). Stop after V1 and hand off V2.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
-- **HEAD:** `648a2fd` on `master`. Nothing is committed: there are no per-gate commits, because none were authorized.
+- **HEAD:** base `648a2fd` on `master`. At the user's request, V0–V1 was committed as `69ad7e4` on branch `vision-v0-v1` and pushed to `origin` (2026-12-19). `master` is unchanged.
 - **Host:** Apple M3 Pro, macOS 27.2.1, Xcode 27.3, Swift 6.4.4
 - **Simulators:**
   - iPhone 17 Pro (iOS 26.4), `8393A81F-69D4-439E-AF8E-ED7665022800`
