@@ -131,6 +131,9 @@ final class WorkspaceCheck: LabCheck {
     func showAll(_ renderer: Renderer) {
         renderer.setGridShown(true); renderer.setStreamlineShown(true); renderer.setTrailShown(true)
         renderer.setLoopShown(true); renderer.setInspecting(true)
+        renderer.setWorkspaceView(.investigate)
+        renderer.setMagnifying(true)
+        require(renderer.selectProbeCell(SIMD2(32,32)), "operator probe selection")
         let s = renderer.state
         require(s.showsGrid && s.showsPaths && s.showsLoop && s.showsProbe, "every tool must show together in \(s.mode)")
     }
@@ -469,6 +472,8 @@ final class WorkspaceCheck: LabCheck {
         func run(_ config: Config, withTools: Bool) -> (median: Double, p95: Double, busy: Double, peak: Int) {
             let simulation = FluidSimulation(width: config.width, height: config.height, metal: metal)
             let visualization = FieldVisualization(metal: metal)
+            let local = withTools ? OperatorTrace(device: device)! : nil
+            let sampler = withTools ? try! ProbeSampler(metal: metal) : nil
             let reset = metal.newCommandBuffer()
             simulation.encodeReset(command: reset, mode: config.mode, adjustment: config.adjustment)
             let geometry = simulation.geometry
@@ -486,14 +491,26 @@ final class WorkspaceCheck: LabCheck {
                 let angle = Float(step) * 0.15, size = geometry.size
                 let contacts = config.mode == .freePlay && step % 120 < 60
                     ? [FluidContact(position: size / 2 + 0.25 * min(size.x, size.y) * SIMD2(cos(angle), sin(angle)), impulse: SIMD2(3, -2))] : []
+                let request = ProbeRequest(id: .init(generation: 1, step: step+1, selection: 1), cell: SIMD2(32,32),
+                                           grid: SIMD2(Int32(config.width),Int32(config.height)))
+                local?.begin(id: request.id, cell: request.cell)
                 simulation.encodeStep(command: command, tuning: config.mode == .freePlay ? SimulationTuning() : .lesson, contacts: contacts,
-                                      mode: config.mode, adjustment: config.adjustment, step: step)
+                                      mode: config.mode, adjustment: config.adjustment, step: step, local: local)
                 visualization.encodePresentation(command: command, simulation: simulation, destination: target, viewport: viewport,
                                                  pointSize: SIMD2(512, 512), mode: config.mode, field: .density, options: DisplayOptions(),
                                                  style: .plain, lic: nil, contourExtent: 0) {}
                 if withTools {
                     // One measurement per accepted step and every overlay, as the renderer does with all tools shown.
-                    visualization.encodeStatistics(command: command, simulation: simulation)
+                    // encodePresentation → encodeField already reduced these fields, exactly as in
+                    // Renderer.draw's statisticsEncoded: true path. Share that one reduction.
+                    if let sampler {
+                        spin(until: { sampler.inFlightCount < ProbeSampler.slotCount }, "probe slot")
+                        require(sampler.encode(request, command: command, velocity: simulation.velocity.ping,
+                                               curl: simulation.finalCurl.ping, pressure: simulation.pressure.ping,
+                                               stages: local?.result(for: request), statistics: visualization.statistics) { outcome in
+                            guard case let .reading(r, _) = outcome, r.stages != nil else { fatalError("timed probe") }
+                        }, "timed probe")
+                    }
                     tools.circulation.encode(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
                                              statistics: visualization.statistics, loops: [circle], resolution: .fine, to: readback, offset: 0)
                     simulation.materialGrid!.encodeCopy(command: command, to: readback, offset: 4096)
