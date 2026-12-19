@@ -41,6 +41,113 @@ struct LabResultSlot<Value: Equatable & Sendable>: Equatable, Sendable {
     }
 }
 
+// MARK: - Single-scene diagnostics
+
+enum HistoryMetric: Int, CaseIterable, Sendable {
+    case energy, enstrophy, dye, speed, meanDivergence, maxDivergence, area, uniformity
+    var title: String {
+        ["Energy", "Enstrophy", "Total dye", "Peak speed", "Mean |div|", "Peak |div|", "Cell area ratio", "Uniformity"][rawValue]
+    }
+    var units: String {
+        ["cells⁴/step²","cells²/step²","dye × cells²","cells/step","per step","per step","A/A₀","dimensionless"][rawValue]
+    }
+}
+
+struct FlowValues: Equatable, Sendable {
+    let energy, enstrophy, dye, speed, meanDivergence, maxDivergence, variance: Double
+    var area: Double?
+    var uniformity: Double?
+
+    subscript(metric: HistoryMetric) -> Double? {
+        switch metric {
+        case .energy: energy
+        case .enstrophy: enstrophy
+        case .dye: dye
+        case .speed: speed
+        case .meanDivergence: meanDivergence
+        case .maxDivergence: maxDivergence
+        case .area: area
+        case .uniformity: uniformity
+        }
+    }
+}
+
+/// Reserve in solver order. A completion fills its own slot, never appends.
+struct FlowHistory: Equatable, Sendable {
+    struct Entry: Equatable, Sendable {
+        let id: LabSnapshotID
+        let grid: SIMD2<Int32>
+        let areaRevision: UInt64
+        let baseline: Double?
+        var pending = true
+        var values: FlowValues?
+    }
+    static let capacity = 2048
+    private var slots: [Entry] = []
+    private var head = 0
+    private(set) var revision: UInt64 = 0
+    private(set) var areaRevision: UInt64 = 0
+    private(set) var recording = false
+    private(set) var failure = false
+    private(set) var baseline: Double?
+    private(set) var cursor: Int?
+    var metric = HistoryMetric.energy
+    var entries: [Entry] { head == 0 ? slots : Array(slots[head...] + slots[..<head]) }
+    var latest: Entry? { slots.isEmpty ? nil : slots[(head+slots.count-1)%slots.count] }
+    mutating func reset() {
+        slots.removeAll(keepingCapacity: true); head = 0; revision &+= 1
+        cursor = nil; baseline = nil
+    }
+    mutating func configure(_ on: Bool, failed: Bool = false) {
+        if recording != on { reset() }
+        recording = on; failure = failed
+    }
+    mutating func changeCell() { areaRevision &+= 1 }
+    mutating func moveCursor(_ delta: Int?) {
+        guard let delta, let first = slots.isEmpty ? nil : slots[head].id.step, let end = latest?.id.step
+            else { cursor = nil; return }
+        cursor = min(end,max(first,(cursor ?? end)+delta))
+    }
+    mutating func setBaseline(step: Int) {
+        guard let last = latest, last.id.step == step, let variance = last.values?.variance, variance > 0 else { return }
+        baseline = variance
+        slots[(head+slots.count-1)%slots.count].values?.uniformity = 0
+    }
+    mutating func reserve(generation: UInt64, step: Int, grid: SIMD2<Int32>, injected: Bool) -> Entry? {
+        guard recording, step > (latest?.id.step ?? -1) else { return nil }
+        if injected { baseline = nil }
+        let entry = Entry(id: .init(generation: generation, step: step, selection: revision),
+                          grid: grid, areaRevision: areaRevision, baseline: baseline)
+        if slots.count == Self.capacity {
+            slots[head] = entry
+            head = (head+1)%Self.capacity
+            if let cursor, cursor < slots[head].id.step { self.cursor = slots[head].id.step }
+        } else { slots.append(entry) }
+        return entry
+    }
+    @discardableResult mutating func finish(_ entry: Entry, _ values: FlowValues?) -> Bool {
+        guard recording, !slots.isEmpty, entry.id.selection == revision else { return false }
+        let offset = entry.id.step - slots[head].id.step
+        guard offset >= 0 else { return false }
+        var i = (head + offset) % slots.count
+        if slots[i].id != entry.id {
+            guard let index = slots.firstIndex(where: { $0.id == entry.id }) else { return false }
+            i = index
+        }
+        guard slots[i].pending, slots[i].grid == entry.grid else { return false }
+        slots[i].pending = false
+        slots[i].values = values
+        if let variance = values?.variance, let initial = entry.baseline {
+            slots[i].values?.uniformity = 1 - variance/initial
+        }
+        return true
+    }
+    func value(_ entry: Entry) -> Double? {
+        if metric == .area && entry.areaRevision != areaRevision { return nil }
+        return entry.values?[metric]
+    }
+}
+
 // MARK: - Display styles
 
 enum DisplayStyle: Int, CaseIterable, Sendable {

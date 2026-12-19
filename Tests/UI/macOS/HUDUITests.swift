@@ -1774,6 +1774,19 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Restart keeps the grid shown")
     }
 
+    func testHistoryCursorTracksAcceptedSteps() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        app.checkBoxes["vision.history.show"].click()
+        step(2)
+        waitForText("vision.history.readout", containing: "Step 2:")
+        app.buttons["vision.history.previous"].click()
+        waitForText("vision.history.readout", containing: "Step 1:")
+        XCTAssertEqual(readout("stepCount"),"Step 2")
+        command("r")
+        waitForText("vision.history.readout", containing: "Step to begin")
+    }
+
     func testStreamlineAndTrailShareASeedAndRestartTogether() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("2")

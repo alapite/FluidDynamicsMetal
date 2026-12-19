@@ -5,6 +5,33 @@ import simd
 /// Visual-mathematics plan V1: geometry, the allocation seam, the capability table, one input owner and
 /// release without reset. Pure state; the GPU side is checked by Tests/Integration/test_vision_workspace.py.
 final class VisionWorkspaceTests: XCTestCase {
+    func testHistoryReservesInOrderAndCannotResurrectOverwrittenSteps() {
+        var h = FlowHistory()
+        h.configure(true)
+        func reserve(_ step: Int, injected: Bool = false) -> FlowHistory.Entry? {
+            h.reserve(generation: 3, step: step, grid: .init(64,128), injected: injected)
+        }
+        let a = reserve(1)!, b = reserve(2)!
+        let v = FlowValues(energy: 1,enstrophy: 2,dye: 3,speed: 4,meanDivergence: 0,maxDivergence: 0,variance: 0.5)
+        XCTAssertTrue(h.finish(b,v)); XCTAssertTrue(h.finish(a,nil))
+        XCTAssertFalse(h.finish(a,v)); XCTAssertNil(reserve(2))
+        h.setBaseline(step: 2)
+        let c = reserve(3)!
+        XCTAssertTrue(h.finish(c,v)); XCTAssertEqual(h.latest?.values?.uniformity,0)
+        _ = reserve(4,injected: true)
+        XCTAssertNil(h.baseline)
+        for i in 5...2100 { _ = reserve(i) }
+        XCTAssertEqual(h.entries.count,2048)
+        XCTAssertEqual(h.entries.first?.id.step,53)
+        XCTAssertFalse(h.finish(a,v))
+        let last = h.latest!
+        h.reset()
+        XCTAssertFalse(h.finish(last,v))
+        XCTAssertTrue(h.entries.isEmpty)
+        let plot = LabPlotLayout(series: [LabPlotSeries(name:"test",values:[0,1,nil,4],coordinates:[0,1,2,10])])
+        XCTAssertNil(plot.lines[0][0]); XCTAssertNil(plot.lines[0][2])
+        XCTAssertEqual(plot.lines[0][1]!.x,0.1,accuracy:1e-8)
+    }
     func testPolygonRejectsCrossingAndOutOfBoundsEdits() {
         var loop = PolygonLoop()
         loop.edit(.stroke([.init(10,10),.init(90,90),.init(90,10),.init(10,90)]), in: .lesson)
@@ -331,7 +358,7 @@ final class VisionWorkspaceTests: XCTestCase {
         state.setWorkspaceView(.learn)
         XCTAssertEqual(ids(), ["vision.input", "vision.learn"])
         state.setWorkspaceView(.investigate)
-        XCTAssertEqual(ids(), ["vision.input", "lab.grid", "lab.paths", "lab.loop", "lab.physical", "lab.style"])
+        XCTAssertEqual(ids(), ["vision.input", "lab.grid", "lab.paths", "lab.loop", "vision.history", "lab.physical", "lab.style"])
         state.setPanelsHidden(true)
         XCTAssertEqual(ids(), [], "Hide panels hides every instrument panel")
         state.setPanelsHidden(false); state.setWorkspaceView(.explore)

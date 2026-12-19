@@ -574,6 +574,45 @@ fragment float4 startingOutlineFragment(StartingOutlineOut in [[stage_in]]) {
     return float4(float3(mix(0.06f, 0.83f, core)), alpha * 0.65f);
 }
 
+// 64 partial reductions. Shift dye by one stored sample before squaring so
+// a uniform field has exactly zero variance even after Float accumulation.
+kernel void historyMoments(texture2d<float,access::read> velocity [[texture(0)]],
+                           texture2d<float,access::read> curl [[texture(1)]],
+                           texture2d<float,access::read> dye [[texture(2)]],
+                           device float4 *out [[buffer(0)]], device const float4 *nodes [[buffer(1)]],
+                           constant uint *indices [[buffer(2)]], constant uint2 &params [[buffer(3)]],
+                           uint tid [[thread_index_in_threadgroup]], uint g [[threadgroup_position_in_grid]]) {
+    threadgroup float4 sums[256], extra[256];
+    uint w=velocity.get_width(), h=velocity.get_height();
+    float4 a=0, b=0;
+    float origin=dye.read(uint2(0)).x;
+    for (uint k=g*256+tid; k<w*h; k+=params.x*256) {
+        uint2 c=uint2(k%w,k/w);
+        float2 v=velocity.read(c).xy;
+        float omega=curl.read(c).x, d=dye.read(c).x, shifted=d-origin;
+        float speed2=dot(v,v);
+        float div=0;
+        if (c.x && c.y && c.x+1<w && c.y+1<h)
+            div=abs(velocity.read(c+uint2(1,0)).x-velocity.read(c-uint2(1,0)).x
+                    +velocity.read(c+uint2(0,1)).y-velocity.read(c-uint2(0,1)).y)*0.5f;
+        a+=float4(speed2,omega*omega,d,div);
+        b.xy=max(b.xy,float2(speed2,div));
+        b.zw+=float2(shifted,shifted*shifted);
+    }
+    sums[tid]=a; extra[tid]=b;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride=128; stride; stride/=2) {
+        if (tid<stride) {
+            sums[tid]+=sums[tid+stride];
+            extra[tid].xy=max(extra[tid].xy,extra[tid+stride].xy);
+            extra[tid].zw+=extra[tid+stride].zw;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (tid==0) { out[2*g]=sums[0]; out[2*g+1]=extra[0]; }
+    if (g==0 && tid<params.y) out[2*params.x+tid]=nodes[indices[tid]];
+}
+
 // MARK: Fluid Lab probe
 
 // GPU ABI: matches ProbeRequestData in ProbeSampler.swift.

@@ -192,6 +192,18 @@ struct SimulationState {
     /// Releases 2 and 3: material grid, streamline/trail and circulation loop. Observation only.
     private(set) var shape = ShapeLab()
     private(set) var paths = PathLab()
+    private(set) var history = FlowHistory()
+    mutating func configureHistory(_ enabled: Bool, failed: Bool = false) { history.configure(enabled, failed: failed) }
+    mutating func selectMetric(_ metric: HistoryMetric) { history.metric = metric }
+    mutating func moveHistoryCursor(_ delta: Int?) { history.moveCursor(delta) }
+    mutating func setDyeBaseline() { history.setBaseline(step: stepCount) }
+    mutating func reserveHistory(injected: Bool) -> FlowHistory.Entry? {
+        history.reserve(generation: lab.snapshotGeneration, step: stepCount, grid: grid.grid, injected: injected)
+    }
+    mutating func finishHistory(_ entry: FlowHistory.Entry, _ values: FlowValues?) -> Bool {
+        guard lab.snapshotGeneration == entry.id.generation, entry.grid == grid.grid else { return false }
+        return history.finish(entry,values)
+    }
     private(set) var loop = LoopLab()
     /// Release 4: Equation Explorer. Observation only: its trace copies one step's stages.
     private(set) var projection = ProjectionLab()
@@ -325,6 +337,7 @@ struct SimulationState {
     }
     /// The lattice was released at `step` (reset, first show in Free Play, explicit release or resize).
     mutating func noteGridReleased(step: Int, layout: MaterialLatticeLayout) {
+        history.changeCell()
         shape.releaseStep = step
         shape.initialCellArea = Double(layout.cellSize * layout.cellSize)
         shape.result.clear()
@@ -333,7 +346,12 @@ struct SimulationState {
         guard offersGrid, shape.showsGrid || !value else { return }
         if value { setInputOwner(.gridCell) } else if inputOwner == .gridCell { setInputOwner(.brush) }
     }
-    @discardableResult mutating func selectGridCell(_ cell: SIMD2<Int32>) -> Bool { offersGrid && !resetting && shape.select(cell) }
+    @discardableResult mutating func selectGridCell(_ cell: SIMD2<Int32>) -> Bool {
+        let previous = shape.cell
+        guard offersGrid && !resetting && shape.select(cell) else { return false }
+        if cell != previous { history.changeCell() }
+        return true
+    }
     mutating func predictShape(_ value: ShapePrediction) { guard gridHasLesson else { return }; shape.prediction = value }
     mutating func setShapeWhy(_ value: Bool) { shape.showsWhy = value && shape.prediction != nil }
     mutating func setShapeCalculation(_ value: Bool) { shape.showsCalculation = value }
@@ -421,6 +439,7 @@ struct SimulationState {
                 comparison.variable = ComparisonVariable.offered(for: lesson)[0]
             }
             comparison.shows = true; comparison.failure = nil
+            history.configure(false)
             lab.setInspecting(false); setInputOwner(.brush)
             loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
             projection = ProjectionLab()
@@ -521,6 +540,7 @@ struct SimulationState {
         guard geometry != grid else { return false }
         let toolsShown = showsGrid || showsPaths || showsLoop || showsProbe
         adoptGrid(geometry)
+        history.reset()
         if loop.polygon != nil { loop.polygon = PolygonLoop() }
         noteStreakReset()
         lab.invalidateSnapshots(grid: geometry.grid)
@@ -597,6 +617,7 @@ struct SimulationState {
         tuning = mode == .freePlay ? SimulationTuning() : .lesson
     }
     mutating func beginReset() {
+        history.reset()
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
         lab.invalidateSnapshots(grid: nil)
         operatorPrediction = nil
@@ -616,6 +637,7 @@ struct SimulationState {
         self.mode = mode
         startingOutlineEnabled = false
         lab.resetForModeChange()
+        history = FlowHistory()
         inputOwner = .brush; toolFailures = [:]
         // Free Play opens uncluttered; lessons keep every panel they had (Investigate).
         workspaceView = mode == .freePlay ? .explore : .investigate

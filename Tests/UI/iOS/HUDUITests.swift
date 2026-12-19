@@ -338,6 +338,17 @@ final class HUDUITests: XCTestCase {
         waitForLabel("lab.grid.whyText", containing: "within a few percent")
     }
 
+    func testHistoryCursorTracksAcceptedSteps() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["vision.history.show"])
+        steps(2)
+        waitForLabel("vision.history.readout", containing: "Step 2:")
+        tap(app.buttons["vision.history.previous"])
+        waitForLabel("vision.history.readout", containing: "Step 1:")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 2")
+    }
+
     func testStreamlineAndTrailJourney() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         chooseLesson("Dye carried by a flow")

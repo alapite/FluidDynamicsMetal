@@ -6,6 +6,7 @@ import simd
 struct VisionInstrumentsHarness {
     static func main() throws {
         try runLabHarness(["emissions": { ($0 as! InstrumentsCheck).emissions() },
+                           "histories": { ($0 as! InstrumentsCheck).histories() },
                            "polygons": { try ($0 as! InstrumentsCheck).polygons() }],
                           make: { InstrumentsCheck(device: $0, library: $1) })
     }
@@ -13,6 +14,78 @@ struct VisionInstrumentsHarness {
 
 @MainActor
 final class InstrumentsCheck: LabCheck {
+    func histories() {
+        let w = 37, h = 23, count = w*h
+        let simulation = FluidSimulation(width: w,height: h,metal: metal)
+        let sampler = HistorySampler(metal: metal)!
+        var worst = 0.0
+        func check(_ value: Double, _ exact: Double) {
+            let error = abs(value-exact)
+            require(value.isFinite && error <= 1e-6+1e-4*abs(exact), "\(value) vs \(exact)")
+            worst = max(worst,error)
+        }
+        for k in 0..<3 {
+            let velocity: [SIMD2<Float16>] = (0..<count).map { i in
+                if k == 0 { return .zero }
+                if k == 1 { return SIMD2(2,-1) }
+                return SIMD2(Float16(i%w)/32,Float16(i/w)/64)
+            }
+            let concentration = (0..<count).map { k == 2 ? Float16($0%7)/8 : Float16(k)/2 }
+            let omega: Float16 = k == 2 ? 0.125 : 0
+            let command = metal.newCommandBuffer()
+            let blit = command.makeBlitCommandEncoder()!
+            for (texture, field) in [(simulation.velocity.ping!,velocity),
+                                     (simulation.density.ping!,concentration.map { SIMD2($0,0) }),
+                                     (simulation.finalCurl.ping!,Array(repeating: SIMD2(omega,0),count: count))] {
+                let buffer = field.withUnsafeBytes { device.makeBuffer(bytes:$0.baseAddress!,length:$0.count,options:.storageModeShared)! }
+                blit.copy(from: buffer, sourceOffset: 0, sourceBytesPerRow: w*4, sourceBytesPerImage: count*4,
+                          sourceSize: MTLSize(width:w,height:h,depth:1), to:texture,destinationSlice:0,
+                          destinationLevel:0,destinationOrigin:MTLOrigin())
+            }
+            blit.endEncoding()
+            var measured: FlowValues?
+            sampler.encode(command: command,simulation: simulation,cell: .zero) { measured = $0 }
+            finish(command); spin(until: { measured != nil }, "moments")
+            let m = measured!, c = concentration.map(Double.init)
+            let speeds = velocity.map { simd_length_squared(SIMD2<Double>($0)) }
+            let total = c.reduce(0,+), mean = total/Double(count)
+            check(m.energy,speeds.reduce(0,+)/2); check(m.speed,sqrt(speeds.max()!))
+            check(m.dye,total); check(m.enstrophy,Double(omega*omega)*Double(count)/2)
+            check(m.meanDivergence,k == 2 ? 3.0/64 : 0); check(m.maxDivergence,m.meanDivergence)
+            check(m.variance,c.reduce(0) { $0+($1-mean)*($1-mean) }/Double(count))
+        }
+        let (r,view) = lessonRenderer(.dyeStretching)
+        let before = read(r.simulation!.velocity.ping)
+        r.allocationPolicy.failNextAllocationForTesting(.histories)
+        r.setHistoryShown(true)
+        require(r.state.history.failure && !r.state.history.recording && r.state.stepCount == 0, "refusal")
+        require(before == read(r.simulation!.velocity.ping), "refusal changed velocity")
+        r.setHistoryShown(true)
+        step(r,view,1)
+        spin(until: { r.state.history.latest?.values != nil }, "recorded")
+        let initial = r.state.history.latest!.values!
+        require(initial.area != nil && initial.variance > 0 && initial.uniformity == nil, "material and dye")
+        r.markDyeBaseline()
+        step(r,view,1)
+        spin(until: { r.state.history.latest?.values != nil }, "second sample")
+        let second = r.state.history.latest!.values!
+        check(second.uniformity!,1-second.variance/initial.variance)
+        r.draw(in:view); drainGPU()
+        require(r.state.history.entries.count == 2, "redraw")
+        r.historySampler!.readback.failNextCompletionForTesting = true
+        step(r,view,1)
+        spin(until: { r.state.history.latest?.pending == false }, "failure")
+        require(r.state.history.latest?.values == nil && r.state.history.entries.count == 3, "gap")
+        r.restartCurrentSimulation()
+        require(r.state.history.entries.isEmpty && r.state.history.baseline == nil, "reset")
+        step(r,view,600)
+        spin(until: { r.historySampler!.readback.inFlightCount == 0 }, "drained")
+        let all = r.state.history.entries
+        require(all.map(\.id.step) == Array(1...600) && all.allSatisfy { !$0.pending && $0.values != nil }, "complete history: \(all.filter { $0.values == nil }.count) gaps")
+        r.setHistoryShown(false)
+        require(r.historySampler == nil, "retained history")
+        note("600 accepted samples; maximum fixture error \(worst)")
+    }
     func polygons() throws {
         let measurement = try CirculationMeasurement(metal: metal)
         let stats = device.makeBuffer(length: 16, options: .storageModeShared)!

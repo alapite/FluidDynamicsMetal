@@ -866,12 +866,12 @@ final class SimulationStateTests: XCTestCase {
         XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.physical", "lab.style"],
                        "Free Play opens uncluttered in Explore: the physical experiments (F5) and style, as before")
         state.setWorkspaceView(.investigate)
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.loop", "lab.physical", "lab.style"],
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.loop", "vision.history", "lab.physical", "lab.style"],
                        "Free Play offers no Equation Explorer or comparison; Investigate adds every canvas tool")
         for lesson in ExperimentID.allCases {
             state.selectMode(.experiment(lesson))
             XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id),
-                           ["lab.grid", "lab.paths", "lab.loop", "lab.projection", "lab.compare", "lab.style"], "\(lesson)")
+                           ["lab.grid", "lab.paths", "lab.loop", "vision.history", "lab.projection", "lab.compare", "lab.style"], "\(lesson)")
         }
     }
 

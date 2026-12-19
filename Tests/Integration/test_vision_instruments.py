@@ -14,3 +14,6 @@ class VisionInstrumentsTests(LabHarnessTestCase):
 
     def test_polygons(self):
         self.assertIn("vortex cancellation", self.run_mode("polygons"))
+
+    def test_histories(self):
+        self.assertIn("600 accepted samples", self.run_mode("histories"))

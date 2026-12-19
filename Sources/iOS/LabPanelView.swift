@@ -192,7 +192,7 @@ final class LabPlotView: UIStackView {
         let layout = LabPlotLayout(series: series)
         title.text = text
         let styles = series.map { "\($0.dashed ? "dashed" : "solid") \($0.name)" }.joined(separator: ", ")
-        legend.text = "\(styles). Points at \(xLabels.joined(separator: ", ")), evenly spaced; vertical range \(layout.range)."
+        legend.text = "\(styles). Horizontal: \(xLabels.joined(separator: ", ")); vertical range \(layout.range)."
         canvas.series = series; canvas.layout = layout; canvas.setNeedsDisplay()
         accessibilityLabel = text; accessibilityValue = summary
     }

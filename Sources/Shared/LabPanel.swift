@@ -18,6 +18,8 @@ struct LabPlotSeries: Equatable, Sendable {
     var dashed = false
     /// A plot whose series include a linear one uses a linear vertical axis (signed values, profiles).
     var linear = false
+    var coordinates: [Double]?
+    var cursor: Double?
 }
 
 enum LabPanelItem: Equatable, Sendable {
@@ -96,6 +98,7 @@ struct LabPanelModel: Equatable, Sendable {
         if state.offersGrid { sections.append(Self.grid(state, enabled: lessonActive)) }
         if state.offersPaths { sections.append(Self.paths(state, enabled: lessonActive)) }
         if state.offersLoop { sections.append(Self.loop(state, enabled: lessonActive)) }
+        if state.supports(.probe) && state.workspaceView == .investigate { sections.append(Self.history(state)) }
         if state.offersProjection { sections.append(Self.projection(state, enabled: lessonActive)) }
         if state.offersComparison { sections.append(Self.comparison(state, enabled: lessonActive)) }
         if state.offersPhysical { sections.append(Self.physical(state)) }
@@ -108,6 +111,50 @@ struct LabPanelModel: Equatable, Sendable {
             ]))
         }
         self.sections = sections.filter { Self.visible($0.id, in: state) }
+    }
+
+    private static func history(_ state: SimulationState) -> LabPanelSection {
+        let h = state.history, metric = h.metric
+        var items: [LabPanelItem] = [.toggle(id: "vision.history.show", title: "Record flow histories", on: h.recording, enabled: true)]
+        if h.failure { items.append(.text(id: "vision.history.failure", text: "Unavailable: history allocation failed. Toggle to retry.", prominent: false)) }
+        if h.recording {
+            let entries = h.entries, values = entries.map { h.value($0) }, valid = values.compactMap { $0 }
+            let cursor = h.cursor ?? h.latest?.id.step
+            let selected = entries.first { $0.id.step == cursor }
+            func number(_ x: Double?) -> String { x.map(PhysicalFormat.number) ?? "gap" }
+            func read(_ entry: FlowHistory.Entry?) -> String {
+                guard let entry else { return "Step to begin" }
+                return entry.pending ? "Pending" : number(h.value(entry))
+            }
+            let summary = "Step \(cursor.map(String.init) ?? "—"): \(read(selected)) \(metric.units). Min \(number(valid.min())) · latest \(read(h.latest)) · max \(number(valid.max()))."
+            items += [
+                .text(id: "vision.history.question", text: "Will spin fade faster than motion? Predict, then step and compare enstrophy (½Σω²) with energy (½Σ|u|²). Each cell has unit area.", prominent: true),
+                .choice(id: "vision.history.metric", label: "Quantity", titles: HistoryMetric.allCases.map(\.title), selected: metric.rawValue, compact: false),
+                .plot(id: "vision.history.plot", title: "\(metric.title) · \(metric.units)",
+                      xLabels: ["Step \(entries.first?.id.step ?? 0)", "\(entries.last?.id.step ?? 0)"],
+                      series: [LabPlotSeries(name: metric.title, values: values, linear: true,
+                                             coordinates: entries.map { Double($0.id.step) }, cursor: cursor.map(Double.init))], summary: summary),
+                .text(id: "vision.history.readout", text: summary, prominent: true),
+                .buttons(id: "vision.history.actions", [
+                    LabPanelButton(id: "vision.history.previous", title: "Previous", enabled: cursor != entries.first?.id.step),
+                    LabPanelButton(id: "vision.history.next", title: "Next", enabled: cursor != h.latest?.id.step),
+                    LabPanelButton(id: "vision.history.latest", title: "Latest", enabled: h.cursor != nil)
+                ])
+            ]
+            var help = "Last 2,048 steps. Gaps mean no reliable sample. Turning recording off clears the plot."
+            if metric == .area { help += " Show the grid and choose a cell. A new selection or release starts a new area series." }
+            if metric == .meanDivergence || metric == .maxDivergence { help += " Corrected velocity, centred interior cells only." }
+            if metric == .uniformity {
+                let validBaseline = h.latest?.id.step == state.stepCount && (h.latest?.values?.variance ?? 0) > 0
+                items.append(.buttons(id: "vision.history.reference", [
+                    LabPanelButton(id: "vision.history.baseline", title: "Set dye baseline", enabled: validBaseline && state.userPaused)
+                ]))
+                help += " Pause on nonuniform dye. 1 − Var(c)/Var(c₀): halving variance scores 0.5. Numerical smoothing and dye loss also raise it. Injection or reset invalidates the baseline."
+                help += h.baseline == nil ? " No baseline." : " Baseline variance \(number(h.baseline))."
+            }
+            items.append(.text(id: "vision.history.help", text: help, prominent: false))
+        }
+        return LabPanelSection(id: "vision.history", items: items)
     }
 
     private static func operators(_ state: SimulationState) -> LabPanelSection {
@@ -423,8 +470,8 @@ extension LabPanelModel {
         if !feedback.isEmpty { items.append(.text(id: "lab.projection.feedback", text: feedback, prominent: false)) }
         items.append(.plot(id: "lab.projection.plot", title: "Pressure iterations (logarithmic scale)",
                            xLabels: ProjectionTrace.iterations.map(String.init), series: [
-                               LabPlotSeries(name: "Poisson residual RMS", values: diagnostics.residual.map { $0.all.rms }),
-                               LabPlotSeries(name: "Divergence RMS inside the grid", values: diagnostics.divergenceAfter.map { $0.interior.rms }, dashed: true)
+                               LabPlotSeries(name: "Poisson residual RMS", values: diagnostics.residual.map { $0.all.rms }, coordinates: ProjectionTrace.iterations.map(Double.init)),
+                               LabPlotSeries(name: "Divergence RMS inside the grid", values: diagnostics.divergenceAfter.map { $0.interior.rms }, dashed: true, coordinates: ProjectionTrace.iterations.map(Double.init))
                            ], summary: ProjectionCopy.plotSummary(diagnostics)))
         items.append(.choice(id: "lab.projection.stage", label: "Stage on the canvas", titles: ["Live field"] + ProjectionStage.allCases.map(\.title),
                              selected: (projection.stage?.rawValue ?? -1) + 1, compact: false))
@@ -508,7 +555,8 @@ extension LabPanelModel {
             let measured = trace.map { $0.energyRatio as Double? }
             let exact = trace.map { exp(-4 * lab.nu * $0.time) as Double? }
             let summary = trace.last.map { "At t = \(String(format: "%.3f", $0.time)) T, measured E/E₀ = \(String(format: "%.4f", $0.energyRatio)), exact \(String(format: "%.4f", exp(-4 * lab.nu * $0.time)))." } ?? "No samples yet."
-            return (["t = 0", span], [LabPlotSeries(name: "measured E/E₀", values: measured), LabPlotSeries(name: "exact e^(−4νt)", values: exact, dashed: true)], summary)
+            return (["t = 0", span], [LabPlotSeries(name: "measured E/E₀", values: measured, coordinates: trace.map(\.time)),
+                                      LabPlotSeries(name: "exact e^(−4νt)", values: exact, dashed: true, coordinates: trace.map(\.time))], summary)
         case .channel:
             let profile = lab.latest?.profile ?? []
             let n = profile.count, t = lab.latest?.time ?? 0
@@ -519,7 +567,7 @@ extension LabPanelModel {
         case .cylinder:
             let values = trace.map { $0.probeV as Double? }
             let summary = trace.last.map { "Wake v at (0.5, 0.2) L at \(trace.count) evenly spaced times to t = \(String(format: "%.2f", $0.time)) T; latest \(String(format: "%+.4f", $0.probeV)) L/T, range \(String(format: "%+.3f", trace.map(\.probeV).min() ?? 0)) to \(String(format: "%+.3f", trace.map(\.probeV).max() ?? 0)) L/T." } ?? "No samples yet."
-            return (["t = 0", span], [LabPlotSeries(name: "wake v", values: values, linear: true)], summary)
+            return (["t = 0", span], [LabPlotSeries(name: "wake v", values: values, linear: true, coordinates: trace.map(\.time))], summary)
         }
     }
 
@@ -578,8 +626,9 @@ extension ComparisonCopy {
     /// Every 25th step and the latest, so the plot stays legible; the summary lists every 100th.
     static func plotSeries(_ history: [ComparisonSample], _ value: (ComparisonSample) -> SIMD2<Double>) -> [LabPlotSeries] {
         let picked = history.filter { $0.step % 25 == 0 } + (history.last.map { $0.step % 25 == 0 ? [] : [$0] } ?? [])
-        return [LabPlotSeries(name: "A", values: picked.map { value($0).x }),
-                LabPlotSeries(name: "B", values: picked.map { value($0).y }, dashed: true)]
+        let steps = picked.map { Double($0.step) }
+        return [LabPlotSeries(name: "A", values: picked.map { value($0).x }, coordinates: steps),
+                LabPlotSeries(name: "B", values: picked.map { value($0).y }, dashed: true, coordinates: steps)]
     }
 }
 
@@ -595,6 +644,7 @@ extension Renderer {
         case .toggle(let id, let on):
             switch id {
             case "vision.operators.show": setMagnifying(on)
+            case "vision.history.show": setHistoryShown(on)
             case "lab.grid.show": setGridShown(on)
             case "lab.grid.select": setSelectingCell(on)
             case "lab.grid.why": setShapeWhy(on)
@@ -625,6 +675,7 @@ extension Renderer {
         case .choose(let id, let index):
             switch id {
             case "vision.operators.glyph": selectGlyph(index)
+            case "vision.history.metric": if let metric = HistoryMetric(rawValue: index) { chooseHistory(metric) }
             case "vision.operators.term": selectOperatorTerm(index)
             case "vision.operators.predict": predictOperator(index)
             case "lab.style.choice": if let value = DisplayStyle(rawValue: index) { setDisplayStyle(value) }
@@ -692,6 +743,10 @@ extension Renderer {
             case "lab.loop.smaller": resizeLoop(by: -LabPanelModel.loopResize)
             case "lab.loop.larger": resizeLoop(by: LabPanelModel.loopResize)
             case "vision.input.brush": setInputOwner(.brush)
+            case "vision.history.previous": moveHistory(-1)
+            case "vision.history.next": moveHistory(1)
+            case "vision.history.latest": moveHistory(nil)
+            case "vision.history.baseline": markDyeBaseline()
             case "vision.grid.release": releaseGrid()
             case "lab.projection.capture.arm": armProjectionCapture()
             case "lab.projection.capture.clear": clearProjectionCapture()
@@ -710,8 +765,8 @@ extension Renderer {
     }
 }
 
-/// Geometry and drawing for `.plot` items, shared by both platforms. Points are evenly spaced by index. The vertical
-/// axis is log10 over whole decades that cover every finite positive value (zero or negative values sit on the floor),
+/// Geometry and drawing for `.plot` items. Use measured coordinates when supplied, otherwise sample indices. The vertical
+/// axis is log10 over whole decades that cover every finite positive value (nonpositive samples are gaps),
 /// or, when any series is `linear`, linear over the finite values and zero, with gridlines at quarters.
 struct LabPlotLayout: Equatable {
     let lowerDecade: Int
@@ -720,8 +775,16 @@ struct LabPlotLayout: Equatable {
     let linearRange: ClosedRange<Double>?
     /// Per series, points in [0, 1]² with y up; nil for a missing value.
     let lines: [[SIMD2<Double>?]]
+    let cursorX: Double?
 
     init(series: [LabPlotSeries]) {
+        let xs = series.flatMap { $0.coordinates ?? [] }.filter(\.isFinite)
+        let start = xs.min() ?? 0, span = max((xs.max() ?? 1)-start,1e-12)
+        func x(_ line: LabPlotSeries, _ i: Int, _ count: Int) -> Double {
+            guard let positions = line.coordinates, positions.indices.contains(i) else { return Double(i)/Double(count) }
+            return (positions[i]-start)/span
+        }
+        cursorX = series.first?.cursor.map { ($0-start)/span }
         let finite = series.flatMap { $0.values.compactMap { $0 } }.filter(\.isFinite)
         if series.contains(where: \.linear) {
             var low = min(0, finite.min() ?? 0), high = max(0, finite.max() ?? 1)
@@ -734,7 +797,7 @@ struct LabPlotLayout: Equatable {
                 let count = max(1, line.values.count - 1)
                 return line.values.enumerated().map { index, value in
                     guard let value, value.isFinite else { return nil }
-                    return SIMD2(Double(index) / Double(count), (value - low) / (high - low))
+                    return SIMD2(x(line,index,count), (value - low) / (high - low))
                 }
             }
             return
@@ -747,8 +810,9 @@ struct LabPlotLayout: Equatable {
             let count = max(1, line.values.count - 1)
             return line.values.enumerated().map { index, value in
                 guard let value, value.isFinite else { return nil }
-                let y = value > 0 ? (log10(value) - Double(low)) / Double(high - low) : 0
-                return SIMD2(Double(index) / Double(count), min(1, max(0, y)))
+                guard value > 0 else { return nil }
+                let y = (log10(value) - Double(low)) / Double(high - low)
+                return SIMD2(x(line,index,count), min(1, max(0, y)))
             }
         }
     }
@@ -766,6 +830,9 @@ struct LabPlotLayout: Equatable {
         }
         context.saveGState()
         context.setStrokeColor(axis); context.setLineWidth(0.5)
+        if let cursorX {
+            context.move(to: point(SIMD2(cursorX,0))); context.addLine(to: point(SIMD2(cursorX,1)))
+        }
         for decade in lowerDecade...upperDecade {
             let y = Double(decade - lowerDecade) / Double(max(1, upperDecade - lowerDecade))
             context.move(to: point(SIMD2(0, y))); context.addLine(to: point(SIMD2(1, y)))

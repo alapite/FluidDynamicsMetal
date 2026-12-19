@@ -138,6 +138,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Created on first use of Inspect, so a disabled probe adds no passes or allocations.
     private(set) var probeSampler: ProbeSampler?
     private(set) var operatorTrace: OperatorTrace?
+    private(set) var historySampler: HistorySampler?
     /// A running probe samples once per accepted step; paused requests use a standalone buffer.
     private var probeNeedsSample = false
     /// Accumulated illustrative wheel angle: local spin ω/2 radians per accepted step.
@@ -276,6 +277,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         clearInput()
         state.cancelPendingSteps()
         state.selectMode(mode)
+        historySampler = nil
         resetProbeTransientState()
         resetLabTransientState()
         replaceSimulation(reset: true)
@@ -536,6 +538,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                 reset3DStatus = status
                 submitted3DStatuses.removeAll()
                 state = candidateState
+                historySampler = nil
                 encoded3DStepCount = 0
                 completed3DStepCount = 0
             } catch {
@@ -832,6 +835,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         cancelStepDrain(); clearInput()
         comparison = session; projectionTrace = nil
+        historySampler = nil
         state.setComparisonShown(true); state.setComparisonVariable(variable)
         updateComparisonLayout()
         state.beginReset(); replaceSimulation(reset: true)
@@ -1126,6 +1130,25 @@ final class Renderer: NSObject, MTKViewDelegate {
     func predictLoop(_ value: LoopPrediction) { state.predictLoop(value); stateDidChange?() }
     /// V1.4: a reversible view of the same scene; the fluid, field, camera, step and tool layers are untouched.
     func setWorkspaceView(_ value: WorkspaceView) { state.setWorkspaceView(value); stateDidChange?() }
+    func setHistoryShown(_ on: Bool) {
+        guard !on || state.supports(.probe) else { return }
+        if on && historySampler == nil && allocationPolicy.allow(.histories) { historySampler = HistorySampler(metal: metal) }
+        if !on { historySampler = nil }
+        state.configureHistory(on && historySampler != nil, failed: on && historySampler == nil)
+        stateDidChange?()
+    }
+    func chooseHistory(_ metric: HistoryMetric) { state.selectMetric(metric); stateDidChange?() }
+    func moveHistory(_ delta: Int?) { state.moveHistoryCursor(delta); stateDidChange?() }
+    func markDyeBaseline() { state.setDyeBaseline(); stateDidChange?() }
+    private func encodeHistory(_ command: MTLCommandBuffer, injected: Bool) {
+        guard let sampler = historySampler, let entry = state.reserveHistory(injected: injected) else { return }
+        let encoded = sampler.encode(command: command, simulation: simulation, cell: state.shape.cell) { [weak self, weak sampler] values in
+            guard let self, let sampler, self.historySampler === sampler,
+                  self.state.finishHistory(entry, values) else { return }
+            if !self.state.shouldAdvance || entry.id.step % 6 == 0 { self.stateDidChange?() }
+        }
+        if !encoded { _ = state.finishHistory(entry,nil) }
+    }
     func setMagnifying(_ on: Bool) {
         state.setMagnifying(on)
         if !on { operatorTrace = nil }
@@ -1613,6 +1636,9 @@ final class Renderer: NSObject, MTKViewDelegate {
                                   mode: state.mode, adjustment: state.adjustment, step: step,
                                   pressurePasses: comparison?.setup.pressurePassesA ?? FluidSimulation.pressurePasses,
                                   trace: capturing ? projectionTrace : nil, local: local)
+            if historySampler != nil {
+                encodeHistory(command, injected: state.mode == .freePlay && state.tuning.dye > 0 && contacts.contains { $0.position != .zero })
+            }
             if capturing { encodeProjectionDiagnostics(command: command, fromStep: step) }
             if let comparison {
                 // One logical acceptance advances both runs in the same command buffer.

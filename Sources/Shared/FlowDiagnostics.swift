@@ -1,6 +1,70 @@
 import Metal
 import simd
 
+/// The ring holds CPU scalars only. The GPU returns partial sums plus the 32
+/// boundary nodes of the chosen material cell, never an image of the field.
+@MainActor
+final class HistorySampler {
+    nonisolated static let groups = 64
+    nonisolated static let bytes = (2*groups+32)*16
+    let pipeline: MTLComputePipelineState
+    let readback: LabReadback<FlowValues>
+
+    init?(metal: MetalDevice) {
+        guard let pipeline = try? metal.createComputePipeline(computeFunctionName: "historyMoments"),
+              let readback = LabReadback<FlowValues>(metal: metal, bytesPerSlot: Self.bytes, label: "History moments")
+        else { return nil }
+        self.pipeline = pipeline; self.readback = readback
+    }
+
+    @discardableResult
+    func encode(command: MTLCommandBuffer, simulation: FluidSimulation, cell: SIMD2<Int32>,
+                deliver: @escaping @MainActor (FlowValues?) -> Void) -> Bool {
+        let geometry = simulation.geometry, layout = simulation.materialGrid?.layout
+        let ids = MaterialLattice.boundary(cell: cell)
+        return readback.encode(command: command, write: { buffer, offset in
+            let e = command.makeComputeCommandEncoder()!
+            e.setComputePipelineState(pipeline)
+            e.setTexture(simulation.velocity.ping,index: 0)
+            e.setTexture(simulation.finalCurl.ping,index: 1)
+            e.setTexture(simulation.density.ping,index: 2)
+            e.setBuffer(buffer,offset: offset,index: 0)
+            e.setBuffer(simulation.materialGrid?.nodes ?? simulation.vertices,offset: 0,index: 1)
+            ids.map(UInt32.init).withUnsafeBytes { e.setBytes($0.baseAddress!,length: $0.count,index: 2) }
+            var params = SIMD2(UInt32(Self.groups),layout == nil ? 0 : UInt32(ids.count))
+            e.setBytes(&params,length: 8,index: 3)
+            e.dispatchThreadgroups(MTLSize(width: Self.groups,height: 1,depth: 1),
+                                   threadsPerThreadgroup: MTLSize(width: 256,height: 1,depth: 1))
+            e.endEncoding()
+        }, decode: { bytes in
+            let partials = bytes.values(SIMD4<Float>.self, count: 2*Self.groups)
+            var sums = SIMD4<Double>.zero, extra = SIMD4<Double>.zero
+            for i in 0..<Self.groups {
+                let b = SIMD4<Double>(partials[2*i+1])
+                sums += SIMD4<Double>(partials[2*i])
+                extra.x = max(extra.x,b.x); extra.y = max(extra.y,b.y)
+                extra.z += b.z; extra.w += b.w
+            }
+            guard (0..<4).allSatisfy({ sums[$0].isFinite && extra[$0].isFinite }) else { return nil }
+            let count = Double(geometry.width*geometry.height)
+            let interior = max(0,geometry.width-2)*max(0,geometry.height-2)
+            guard interior > 0 else { return nil }
+            let mean = extra.z/count
+            var values = FlowValues(energy: sums.x/2, enstrophy: sums.y/2, dye: sums.z, speed: sqrt(extra.x),
+                                    meanDivergence: sums.w/Double(interior), maxDivergence: extra.y,
+                                    variance: max(0,extra.w/count-mean*mean))
+            if let layout {
+                let edge = bytes.values(MaterialNode.self, at: Self.groups*32, count: ids.count)
+                var nodes = Array(repeating: MaterialNode.zero, count: MaterialLattice.nodeCount)
+                for (id,node) in zip(ids,edge) { nodes[id] = node }
+                if let area = MaterialGridMath.assess(nodes: nodes, cell: cell, geometry: geometry, layout: layout),
+                   area.reliability == .reliable { values.area = area.ratio }
+            }
+            return values
+        }, deliver: deliver)
+    }
+}
+
 // Fluid Lab E2: A − B difference with shared display ranges, and per-step GPU energy and enstrophy histories for
 // two runs. Read-only: nothing here writes either simulation.
 

@@ -122,7 +122,7 @@ struct MaterialLatticeLayout: Equatable, Sendable {
 /// Optional resources an instrument session may allocate. Each owner asks the session's policy first and takes the same
 /// failable path for a refusal as for a nil allocation.
 enum VisionResourceID: String, CaseIterable, Sendable {
-    case labTools, materialGrid, seedTracer, probeSampler, operatorTrace, streakline
+    case labTools, materialGrid, seedTracer, probeSampler, operatorTrace, streakline, histories
 }
 
 /// Session-owned allocation policy. It allows everything except a matching one-shot test refusal; it never touches
