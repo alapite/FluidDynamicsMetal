@@ -165,6 +165,27 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(result, .completed, "\(id) should contain “\(fragment)”; got \(element.exists ? element.label : "missing")", file: file, line: line)
     }
 
+    func testOperatorPredictionAndMeasuredStep() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["lab.probe.inspect"])
+        tap(app.buttons["lab.probe.predictCore"])
+        tap(app.buttons["lab.probe.core"])
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        tap(app.switches["vision.operators.show"])
+        XCTAssertFalse(app.staticTexts["vision.operators.values"].exists)
+        tap(app.segmentedControls["vision.operators.predict"].buttons["Spin"])
+        waitForLabel("vision.operators.values", containing: "stored -0.12225")
+        waitForLabel("vision.operators.values", containing: "no projection yet")
+        waitForLabel("vision.operators.result", containing: "Need one more step")
+        app.buttons["transport.step"].tap()
+        waitForLabel("vision.operators.values", containing: "Step 1")
+        waitForLabel("vision.operators.result", containing: "cells/step²")
+        tap(app.buttons["vision.operators.term.4"])
+        waitForLabel("vision.operators.result", containing: "Divergence before")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 1")
+    }
+
     func testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         chooseLesson("Two interacting vortices")

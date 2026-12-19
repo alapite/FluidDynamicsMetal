@@ -1542,6 +1542,27 @@ final class HUDUITests: XCTestCase {
         }
     }
 
+    func testOperatorPredictionAndMeasuredStep() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        app.checkBoxes["lab.probe.inspect"].click()
+        app.buttons["lab.probe.predictCore"].click()
+        app.buttons["lab.probe.core"].click()
+        waitForText("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        app.checkBoxes["vision.operators.show"].click()
+        XCTAssertFalse(app.staticTexts["vision.operators.values"].exists)
+        app.radioButtons["Spin"].click()
+        waitForText("vision.operators.values", containing: "stored -0.12225")
+        waitForText("vision.operators.values", containing: "no projection yet")
+        waitForText("vision.operators.result", containing: "Need one more step")
+        step(1)
+        waitForText("vision.operators.values", containing: "Step 1")
+        waitForText("vision.operators.result", containing: "cells/step²")
+        app.buttons["vision.operators.term.4"].click()
+        waitForText("vision.operators.result", containing: "Divergence before")
+        XCTAssertEqual(readout("stepCount"), "Step 1")
+    }
+
     func testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("3")
