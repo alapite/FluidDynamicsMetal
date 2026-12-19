@@ -71,6 +71,8 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private var displayedProbeModel: ProbePanelModel?
     // Fluid Lab grid, paths, loop and style panels (shared model, B4/C3)
     private let labPanel = LabPanelView()
+    private let layers = UIButton(configuration: .filled())
+    private let equation = UILabel()
     private weak var labTouch: UITouch?
     private let bodyStack = UIStackView()
     private let pinnedStack = UIStackView()
@@ -244,7 +246,16 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         experimentSelector.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         selectorRow.axis = .horizontal; selectorRow.spacing = 6; selectorRow.alignment = .center
         for view in [experimentSelector, viewMenuButton, hidePanelsButton] { selectorRow.addArrangedSubview(view) }
-        for view in [selectorRow, transport, stepLabel] { pinnedStack.addArrangedSubview(view) }
+        equation.accessibilityIdentifier = "vision.workspace.equation"
+        label(equation, "", style: .caption1)
+        for view in [selectorRow, equation, transport, stepLabel] { pinnedStack.addArrangedSubview(view) }
+        layers.setTitle("Experiments & layers", for: .normal)
+        layers.showsMenuAsPrimaryAction = true
+        layers.accessibilityIdentifier = "vision.workspace.layers"
+        layers.translatesAutoresizingMaskIntoConstraints = false
+        metalView.addSubview(layers)
+        NSLayoutConstraint.activate([layers.leadingAnchor.constraint(equalTo: metalView.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+                                     layers.topAnchor.constraint(equalTo: metalView.safeAreaLayoutGuide.topAnchor, constant: 16)])
         label(probeCompact, "", style: .caption1); probeCompact.accessibilityIdentifier = "lab.probe.compact"
         probeCompact.numberOfLines = 2; probeCompact.isHidden = true
         pinnedStack.addArrangedSubview(probeCompact)
@@ -393,6 +404,15 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
 
     private func refreshLabPanel() {
         guard renderer != nil else { return }
+        let s = renderer.state
+        let options = [("Grid", "lab.grid.show", s.showsGrid), ("Streamline", "lab.paths.streamline", s.paths.showsStreamline),
+                       ("Loop", "lab.loop.show", s.showsLoop)]
+        layers.menu = UIMenu(children: (experimentSelector.menu?.children ?? []) + options.map { title, id, on in
+            UIAction(title: title, state: on ? .on : .off) { [weak self] _ in
+                self?.renderer.perform(.toggle(id, !on))
+                self?.refreshLabPanel()
+            }
+        })
         let model = LabPanelModel(state: renderer.state)
         // Directly after the speed-and-spin inspector, which itself follows the lesson text in lessons.
         let arranged = bodyStack.arrangedSubviews
@@ -484,6 +504,10 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         guard renderer != nil else { return }
         let safe = metalView.safeAreaLayoutGuide.layoutFrame
         guard safe.width > 32, safe.height > 32 else { return }
+        let text = LabPanelModel.wideEquation(renderer.state, width: safe.width)
+        layers.isHidden = text == nil
+        equation.isHidden = text == nil
+        equation.text = text
         // A physical experiment has its own canvas, laid out like a lesson's beside or above the controls.
         let lesson = renderer.state.mode.experiment != nil || renderer.state.showsPhysical
         let landscape = safe.width > safe.height
@@ -665,7 +689,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private func isHUDTouch(_ touch: UITouch) -> Bool {
         var touchedView = touch.view
         while let candidate = touchedView {
-            if candidate === hud { return true }
+            if candidate === hud || candidate === layers { return true }
             touchedView = candidate.superview
         }
         return hud.bounds.contains(touch.location(in: hud))

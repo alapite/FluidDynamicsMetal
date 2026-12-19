@@ -63,6 +63,11 @@ enum LabPanelAction: Equatable, Sendable {
 }
 
 struct LabPanelModel: Equatable, Sendable {
+    static func wideEquation(_ state: SimulationState, width: CGFloat) -> String? {
+        guard width >= 960, state.workspaceView == .investigate, !state.panelsHidden,
+              state.supports(.probe) else { return nil }
+        return "u = u* − ∇p    ·    ω = vₓ − uᵧ"
+    }
     let sections: [LabPanelSection]
     var structure: [String] { sections.flatMap { section in ["section:" + section.id] + section.items.map(\.structure) } }
 

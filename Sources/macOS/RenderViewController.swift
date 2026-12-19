@@ -160,6 +160,8 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private var probeDragActive = false
     // Fluid Lab grid, paths, loop and style panels (shared model, B4/C3)
     private let labPanel = LabPanelView()
+    private let layers = NSPopUpButton(frame: .zero, pullsDown: true)
+    private let equation = NSTextField(labelWithString: "")
     private var labPointerActive = false
     private var displayedProbeModel: ProbePanelModel?
     private var overlayButtons: [NSButton] = []
@@ -692,7 +694,24 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         transportStack.addArrangedSubview(restartTransportRow)
         stepLabel.setAccessibilityIdentifier("stepCount")
         vertical(pinnedStack)
-        for view in [experimentSelector, transportStack, stepLabel] { pinnedStack.addArrangedSubview(view) }
+        equation.setAccessibilityIdentifier("vision.workspace.equation")
+        // Keep the counter and equation together above playback.
+        let status = NSStackView(views: [stepLabel, equation])
+        status.orientation = .horizontal
+        status.spacing = 12
+        for view in [experimentSelector, status, transportStack] { pinnedStack.addArrangedSubview(view) }
+        layers.setAccessibilityIdentifier("vision.workspace.layers")
+        layers.translatesAutoresizingMaskIntoConstraints = false
+        metalView.addSubview(layers)
+        NSLayoutConstraint.activate([layers.leadingAnchor.constraint(equalTo: metalView.leadingAnchor, constant: 16),
+                                     layers.topAnchor.constraint(equalTo: metalView.topAnchor, constant: 16)])
+        layers.addItem(withTitle: "Experiments & layers")
+        for (i, title) in (SimulationMode.twoDimensionalModes.map(\.title) + ["Grid", "Streamline", "Loop"]).enumerated() {
+            layers.addItem(withTitle: title)
+            layers.lastItem?.tag = i
+            layers.lastItem?.target = self
+            layers.lastItem?.action = #selector(selectLayer(_:))
+        }
         for item in WorkspaceView.allCases {
             let control = NSButton(title: item.title, target: self, action: #selector(selectWorkspaceView(_:)))
             control.tag = item.rawValue; control.setButtonType(.toggle); control.bezelStyle = .rounded; control.controlSize = .small
@@ -705,7 +724,12 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         workspaceRow.setAccessibilityIdentifier("vision.view")
         hidePanelsButton.target = self; hidePanelsButton.action = #selector(toggleHidePanels(_:))
         hidePanelsButton.setAccessibilityIdentifier("vision.panels.hide")
-        pinnedStack.addArrangedSubview(workspaceRow); pinnedStack.addArrangedSubview(hidePanelsButton)
+        pinnedStack.addArrangedSubview(workspaceRow)
+        // Live readouts rewrap during playback. Keep the pause-and-pin target stationary.
+        let actions = NSStackView(views: [hidePanelsButton, probePinButton])
+        actions.orientation = .horizontal
+        actions.distribution = .gravityAreas
+        pinnedStack.addArrangedSubview(actions)
         workspaceRow.widthAnchor.constraint(equalTo: pinnedStack.widthAnchor).isActive = true
         vertical(bodyStack); vertical(twoDBodyStack); vertical(threeDBodyStack)
         vertical(threeDIntroStack); vertical(threeDLegendStack)
@@ -887,15 +911,13 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             checkbox.target = self; checkbox.action = action; checkbox.setAccessibilityIdentifier(id)
         }
         for (row, views) in [(probePredictionRow, [probePredictCoreButton, probePredictRimButton]),
-                             (probeJumpRow, [probeCoreButton, probeRimButton, probePinButton]),
+                             (probeJumpRow, [probeCoreButton, probeRimButton]),
                              (probeRetryRow, [probePredictClockwiseButton, probePredictAnticlockwiseButton])] {
             row.orientation = .horizontal; row.spacing = 4; row.alignment = .centerY
             views.forEach(row.addArrangedSubview)
         }
-        probeJumpRow.removeArrangedSubview(probePinButton); probePinButton.removeFromSuperview()
         for view in [probePredictionRow, probeVortexControl, probeJumpRow] { probeLessonGroup.addArrangedSubview(view) }
-        let pinRow = NSStackView(views: [probePinButton]); pinRow.orientation = .horizontal
-        for view in [probePrompt, probeLessonGroup, pinRow, probeReadout, probePinned, probeComparison, probeAdvanceButton,
+        for view in [probePrompt, probeLessonGroup, probeReadout, probePinned, probeComparison, probeAdvanceButton,
                      probeCalculationButton, probeCalculation, probeRetryRow, probeRetryFeedback,
                      probeSpeedLockButton, probeCurlLockButton, probeScaleSummary, probeWheelNote] {
             probeToolsGroup.addArrangedSubview(view)
@@ -909,7 +931,31 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
     }
 
+    @objc private func selectLayer(_ item: NSMenuItem) {
+        let modes = SimulationMode.twoDimensionalModes
+        if modes.indices.contains(item.tag) { changeMode(modes[item.tag]); return }
+        let state = renderer.state
+        switch item.tag - modes.count {
+        case 0: renderer.setGridShown(!state.showsGrid)
+        case 1: renderer.setStreamlineShown(!state.paths.showsStreamline)
+        default: renderer.setLoopShown(!state.showsLoop)
+        }
+        refreshLabPanel()
+    }
+
+    private func refreshWideControls() {
+        let state = renderer.state
+        let text = LabPanelModel.wideEquation(state, width: metalView.bounds.width)
+        layers.isHidden = text == nil
+        equation.isHidden = text == nil
+        equation.stringValue = text ?? ""
+        let checks = SimulationMode.twoDimensionalModes.map { $0 == state.mode } +
+            [state.showsGrid, state.paths.showsStreamline, state.showsLoop]
+        for (item, on) in zip(layers.itemArray.dropFirst(), checks) { item.state = on ? .on : .off }
+    }
+
     private func refreshLabPanel() {
+        refreshWideControls()
         let model = LabPanelModel(state: renderer.state)
         if labPanel.apply(model) { updateControlLayout() }
         labPanel.isHidden = model.sections.isEmpty || renderer.state.mode.is3D
@@ -922,6 +968,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
 
     private func refreshProbeControls() {
         let model = ProbePanelModel(state: renderer.state)
+        probePinButton.isHidden = !model.showsTools || renderer.state.panelsHidden
         guard model != displayedProbeModel else { return }
         let visibilityChanged = displayedProbeModel.map {
             $0.offersInspect != model.offersInspect || $0.showsTools != model.showsTools
@@ -1788,6 +1835,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     override func viewDidLayout() {
         super.viewDidLayout()
         guard renderer != nil, metalView.bounds.size != lastCanvasSize else { return }
+        refreshWideControls()
         lastCanvasSize = metalView.bounds.size
         renderer.clearInput()
         if inspectionDragActive {
