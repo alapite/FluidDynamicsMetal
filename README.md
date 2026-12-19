@@ -74,11 +74,85 @@ Advection opens with sparse particles and trails, the vortex lesson opens with s
 | Vorticity | Orange means clockwise; grey zero; blue anticlockwise. |
 | Pressure | Blue is below the spatial mean; grey average; orange above it, in simulation units. |
 
-Speed, curl, and pressure colour scales adjust to each frame. They are qualitative views, not calibrated measurements. Optional **Velocity arrows** can appear on every field. **Particles** are passive markers; **Trails** show their recent paths. Hiding particles also hides trails, but markers and history continue evolving.
+Speed, curl, and pressure colour scales adjust to each frame unless you lock them with the speed-and-spin inspector (below). They are qualitative views, not calibrated measurements. Optional **Velocity arrows** can appear on every field. **Particles** are passive markers; **Trails** show their recent paths. Hiding particles also hides trails, but markers and history continue evolving.
 
 Free Play tuning defaults are **Force 50%, Dye 40%, Swirl enhancement 20%, Dye fading 17%, Motion damping 17%**. The last two controls are independent: 0% retains 1.0 per step, 17% retains 0.998, and 100% retains 0.9905. Zero disables explicit decay, though numerical advection still smooths details.
 
-These are two-dimensional qualitative demonstrations using the existing solver and 40 pressure iterations. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
+### Speed and spin inspector
+
+**Is fast motion the same as spin?** Open **Two interacting vortices** and turn on **Inspect speed and spin** (also available in Free Play). While Inspect is on, clicking or tapping the canvas chooses a cell instead of adding dye, pausing or cycling fields; turn it off to restore those gestures. On Mac, the arrow keys move the cell when the canvas has focus; with VoiceOver on iPhone and iPad, use the canvas's **Move probe** actions.
+
+Exact reproduction from launch, on any platform:
+
+1. Choose **Two interacting vortices**. It opens paused at **Step 0** with **Same rotation**.
+2. Turn on **Inspect speed and spin**. Answer the prediction (**At the centre** or **Where it moves fastest**).
+3. Press **Core**: the left vortex core, cell (89, 127), reads speed 0.0683 cells/step and curl ω = −0.122 per step (clockwise).
+4. Press **Pin as A**, then **Rim**: cell (63, 127) reads speed 0.990 and ω = −0.0361. The comparison line reports that B moves faster while A spins faster, both at step 0.
+5. Press **Why?**, then turn on **Show calculation** to see the four neighbours of the current cell, the substitution into ω ≈ [v(right) − v(left)]/2 − [u(top) − u(bottom)]/2, and the solver value. For the core: [(+0.00249) − (+0.118)]/2 − [(+0.0964) − (−0.0322)]/2 ≈ −0.122.
+6. Choose **Opposite rotation**, **Right vortex** and **Core**: cell (166, 127) now spins anticlockwise (ω = +0.0832).
+
+The arrow at the selected cell shows velocity; its length is relative to the speed colour scale. The wheel stays fixed at the cell and turns at the local spin ω/2 radians per step while the simulation runs. When paused, or with Reduce Motion on, it stops turning and shows a static arc: blue for anticlockwise, orange for clockwise. Pinned reading A is drawn with a double ring. **Pin as A** pauses and saves the reading once it represents the current step. **Step**, **Resume**, **Restart** and adjustment changes clear A, so A and B are always compared at the same step. **Lock speed/curl colour scale** fixes the current range, so a given value keeps its colour as the field changes; values outside the range are striped. Turning Inspect off or changing lesson restores Auto scaling.
+
+Units are solver units: velocity in cells per step, curl and spin per step, cell spacing 1. Positive curl is anticlockwise with y up. Edge cells have no centred stencil, so their curl is shown as unavailable. Inspecting never advances or perturbs the solver: with Inspect on and off, velocity, dye, curl, pressure and particle history are bitwise identical at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
+
+These are two-dimensional qualitative demonstrations. Each step solves for pressure with 20 red-black over-relaxation sweeps (40 passes), and passive markers move with the pressure-corrected velocity. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
+
+### Material grid, streamlines and circulation loop
+
+These lesson tools sit below the speed-and-spin inspector. Each tool asks for a prediction before it shows a number. **Why?** explains the result, and **Show calculation** shows the arithmetic. While a canvas tool is on (**Select cell**, **Place seed**, or the circulation loop), clicking or tapping the canvas works the tool instead of adding dye, pausing or cycling fields. Every canvas action also has a button (◀ ▶ ▲ ▼, − +), so you can use keyboard, Full Keyboard Access or VoiceOver without drawing. Restart and adjustment changes keep the tools but clear old readings. Changing lesson resets the tools.
+
+**Can a patch get much longer without getting bigger?** (Stretching dye by stirring)
+
+1. Choose **Stretching dye by stirring**, then **Strong**. Turn on **Show material grid**: an 8×8-cell lattice of material lines, with its faint dashed starting outline.
+2. Choose a prediction. The readout appears: **Cell (4, 4) · step 0 · Area A/A₀ = 1.000 · outline length ×1.00 · Reliable**.
+3. Press **Step** 100 times (or run and pause). With Strong stirring the default cell has become a long crescent: its outline is ×1.39 longer while A/A₀ ≈ 1.04. With Gentle at step 100 it reads 1.006 and ×1.04; by step 180 Gentle reaches ×1.30 at 1.002.
+4. Use ◀ ▶ ▲ ▼, or turn on **Select cell by clicking or tapping** and click a cell. Keep running: outlines that fold, leave the domain or are too coarse to measure are labelled **Unreliable** with the reason, instead of a number you should trust.
+
+The grid moves exactly like the passive markers. In an ideal incompressible fluid a cell's area would stay fixed while its outline grew. The solver removes divergence closely but not exactly, so a reliable reading stays within a few percent of 1 (at most 4% for the default cell under Strong stirring). Exact sheared, rotated and stretched lattices keep their area within 0.0002%, so that small drift is the solver's, not the measurement's. Dye brightness cannot measure area.
+
+**Does a marker follow the line the flow points along right now?** (any lesson)
+
+1. Choose **Dye carried by a flow**. Turn on **Dashed streamline (velocity now)** and **Solid trail (one marker's history)**, then choose a prediction.
+2. Press **Step** 30 times. The readout gives the step, the seed (179.2, 128.0) and how far the trail has strayed from the dashed line.
+3. Move the seed with ◀ ▶ ▲ ▼, or turn on **Place seed by clicking or tapping**. The trail restarts at the current step and the step does not change.
+4. Repeat in **Two interacting vortices**, where the cores orbit and the flow changes. By step 100 the trail has strayed up to about 10 cells from the streamline, against about half a cell in the steady single vortex.
+
+**Field style** (any 2D mode):
+
+- **Plain** is the default.
+- **Ink** recolours the dye view only.
+- **Engraved** smears noise along the velocity frozen at the current step, as line integral convolution. It is drawn while paused and shows plain colours while running. It is never used for any reading.
+
+**Can a loop contain two strong vortices and have almost no net circulation?** (Two interacting vortices)
+
+1. Choose **Two interacting vortices**, then **Opposite rotation**. Turn on **Show circulation loop**, which turns Inspect off, and press **Both cores**.
+2. Choose a prediction. The readout shows **∮ u·dl = 0.00 · ∬ ω dA = 0.00 cells²/step** and **One core alone: −125.06**, so both cores ÷ one core is 0.000.
+3. Choose **Same rotation**. The loop stays; press **Both cores** again. The ratio is 1.27: the cores reinforce, but not to double, because each vortex's circulation falls off at large radius.
+4. Drag inside the loop to move it and drag its ring to resize it, or use the buttons. A loop that leaves the valid region (at least 2 cells inside the edge, radius at least 4) shows **No reading** instead of a number.
+5. **Show calculation** compares the two independent routes: 512 midpoint samples around the loop, and curl × cell coverage inside it. It gives their absolute difference and lets you choose the resolution. **Curl contours (locked range)** draws ±25/50/75% of the curl range fixed when you turn it on: solid blue anticlockwise, dashed orange clockwise.
+
+The two routes agree because of Green's theorem. The near-cancellation is a property of this symmetric pair and loop, not of every flow. Units are solver units: velocity in cells/step and lengths in cells. Turning on any of these tools never changes the simulation: velocity, dye, pressure, curl, particles, seed trail and grid are bitwise identical with all tools on or off at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
+
+### Physical experiments: how does viscosity change a flow?
+
+The lessons above use solver units (cells, steps), and their swirl enhancement and motion damping are numerical choices: they **cannot be converted** to a viscosity. To experiment with a real viscosity, turn on **Open physical experiments** in Free Play. Free Play pauses and stays untouched. A separate solver then runs in units: lengths in L, times in T, ν in L²/T. Each experiment offers only settings that the benchmarks verified (`docs/physical-2d-contract.md`, `docs/verification/fluid-lab/F1.md`–`F5.md`). Changing an experiment, ν or the grid restarts at t = 0. Run and Step stop at the verified end time, and **Restart** starts again.
+
+**Decaying swirl** (Taylor–Green; defaults ν = 0.1, 64²):
+1. Predict, then **Run**.
+2. At t = 1 T the readout shows E/E₀ = 0.6705 against exp(−4νt) = 0.6703.
+3. Choose ν = 0.01 and run again: 0.9608. Ten times the viscosity removes energy much faster.
+
+**Channel flow** (ν = 0.1, g = 0.8, 32 across):
+1. Run to t = 8 T.
+2. The centre speed levels off at 0.9996 L/T against the steady gH²/(8ν) = 1. The plot overlays the measured and exact profiles.
+
+**Flow past a cylinder** (Re = UD/ν; defaults Re 100, 10 per D):
+1. Run. The wake starts to swing from side to side. The wake-v plot oscillates at about 3.1 cycles per T: St ≈ 0.31, close to the published 0.30 for this channel.
+2. Choose **Re 20** (only ν changes) and run to t = 6 T. The wake stays steady.
+
+20 per D is the finer benchmark grid. It is about ten times slower: roughly 4 minutes of GPU time to t = 12 T on an M3 Pro.
+
+**Why?**, **Show calculation** and **Why the other modes have no viscosity** explain each result. Claims are limited to these regimes and grids: the cylinder is a staircase of cells, and nothing here is turbulence.
 
 ### Mac 3D dye-advection preview
 
@@ -105,7 +179,21 @@ Dots do not deposit dye or exert force and have no trails/speed colours. The sli
 
 In 3D, 2D-only field views, overlays, and tuning controls are hidden and restored on return to 2D. **S** does nothing and canvas-focused **Space** toggles Run/Pause; focused native controls keep their normal keyboard actions. Space on a focused checkbox/button operates that control once, not transport as well. Panel-originated drag/scroll never orbits/zooms the canvas; camera gestures never activate transport or inject dye/force. The corner guide is noninteractive and passes pointer input through to the canvas. If preparation or an active 3D resource update fails, a native message offers **Continue in 2D** and retry after safe recovery. Returning to 2D restores the existing controls; returning to Free Play creates a fresh running canvas with this session's Free Play preferences.
 
-This is the scoped spatial-inspection preview. **3D speed comparison, the complete teaching/completion contract (including reconciling the 3D lesson length with LES-05's 600 steps) and all-speed repeatability qualification remain Phase 9 work; transparent volume rendering and integrated performance qualification remain Phase 10 work.** iPhone and iPad remain 2D-only with their established controls/input. Human review is not implied by tests or screenshots: the [Phase 8 verification report](docs/3d-phase8-verification.md) retains the mandatory unchecked visual/accessibility/input checklist. The historical [Phase 7 verification report](docs/3d-phase7-verification.md) and its six pending user-facing requirements are unchanged.
+#### Volume, clip plane and streamtubes
+
+Below the camera controls, the **View** section offers three ways to look at the same dye:
+
+| Control | Effect |
+|---|---|
+| **View: Slice / Volume / Combined** | **Slice** (the default) shows concentration on one plane only. **Volume** adds dye up along every line of sight: brightness is accumulated opacity, not the concentration at one point. **Combined** draws the opaque slice inside the volume: dye behind the slice is hidden; dye in front of it glows over it. |
+| **Clip** | In Volume and Combined, hide the half of the cube on one side of the selected plane at its current depth (for example **Keep Z ≥ 50%**). It follows plane and depth changes and is disabled in Slice. |
+| **Show Streamtubes** | Draw 32 green tubes traced through the current velocity from a lattice on the selected sheet. They are recomputed on every displayed frame and never change the simulation. |
+
+Opacity follows Beer–Lambert absorption: a stretch of length Δs (in cube widths) at concentration c blocks 1 − e^(−κcΔs) of what lies behind it, with κ = 10. For example, c = 0.2 across a quarter of the cube blocks 1 − e^(−0.5) ≈ 39%. While you drag the canvas in Volume or Combined, the view casts one ray per 2×2 pixel block and returns to full quality when you release.
+
+To reproduce the teaching question: choose **3D Dye Advection**, press **Step** a few times, and answer the question **"Dye can drift out of the slice. When it does, has it disappeared?"**. Then press **Compare with Volume**. The view switches to Volume without stepping, and the explanation shows that the dye only left the plane. Restart keeps the view, clip and streamtube choices; re-selecting the 3D lesson resets them to Slice, no clip and no tubes. The full contract is [docs/3d-volume-contract.md](docs/3d-volume-contract.md); run its checks after a Mac Debug build with `python3 -m unittest discover -s Tests/Integration -p test_lab_volume.py`.
+
+This is the scoped spatial-inspection preview. **3D speed comparison, the complete teaching/completion contract (including reconciling the 3D lesson length with LES-05's 600 steps) and all-speed repeatability qualification remain Phase 9 work.** Transparent volume rendering was added in Fluid Lab H1–H3, and its integrated performance measurements are in [docs/verification/fluid-lab/G7.md](docs/verification/fluid-lab/G7.md). iPhone and iPad remain 2D-only with their established controls/input. Human review is not implied by tests or screenshots: the [Phase 8 verification report](docs/3d-phase8-verification.md) retains the mandatory unchecked visual/accessibility/input checklist. The historical [Phase 7 verification report](docs/3d-phase7-verification.md) and its six pending user-facing requirements are unchanged.
 
 After a fresh Mac Debug build, run the 3D reference/production checks and baseline with:
 

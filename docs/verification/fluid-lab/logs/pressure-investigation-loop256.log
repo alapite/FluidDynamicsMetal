@@ -1,0 +1,11 @@
+Grid 256², 3000 power iterations, growth averaged over the last 500
+| ω | start | passes | growth per step | verdict |
+|---|---|---|---|---|
+| 1.90 | warm | 16 | 1.20541 | **grows** |
+| 1.90 | warm | 20 | 1.03079 | **grows** |
+| 1.90 | warm | 22 | 1.00000 | stable |
+| 1.90 | warm | 24 | 1.00000 | stable |
+| 1.90 | warm | 28 | 1.00000 | stable |
+| 1.90 | warm | 32 | 1.00000 | stable |
+| 1.90 | warm | 40 | 1.00000 | stable |
+PASS: loop256

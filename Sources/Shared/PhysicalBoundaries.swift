@@ -1,0 +1,33 @@
+import Foundation
+
+// Fluid Lab F1–F3 presets for the physical 2D solver (docs/physical-2d-contract.md). Metal-free.
+
+enum PhysicalPresets {
+    /// Periodic Taylor–Green on [0, 2π]²: u = sin x cos y e^(−2νt), v = −cos x sin y e^(−2νt).
+    static func taylorGreen(cells n: Int, nu: Double) -> PhysicalSetup {
+        PhysicalSetup(nx: n, ny: n, lx: 2 * .pi, ly: 2 * .pi, x: .periodic, y: .periodic, nu: nu, initial: .taylorGreen,
+                      probe: SIMD2(.pi / 2, .pi / 2))
+    }
+
+    /// Channel of height H = 1, periodic along x (square cells, 8 columns), no-slip walls at y = 0 and 1,
+    /// driven by a uniform acceleration g. Steady profile u = g y(H − y)/(2ν); peak g H²/(8ν).
+    static let channelHeight = 1.0, channelViscosity = 0.1, channelDrive = 0.8
+    static func channel(cellsAcross n: Int, fromRest: Bool = true, nu: Double = channelViscosity, drive: Double = channelDrive) -> PhysicalSetup {
+        let dy = channelHeight / Double(n), columns = 8
+        return PhysicalSetup(nx: columns, ny: n, lx: Double(columns) * dy, ly: channelHeight, x: .periodic, y: .walls,
+                             nu: nu, gx: drive, initial: fromRest ? .rest : .poiseuille, probe: SIMD2(0, channelHeight / 2))
+    }
+    /// The analytic steady channel profile at height y.
+    static func poiseuille(y: Double, nu: Double = channelViscosity, drive: Double = channelDrive, height: Double = channelHeight) -> Double {
+        drive * y * (height - y) / (2 * nu)
+    }
+    /// Start-from-rest channel profile at time t: the steady profile minus its decaying odd sine modes.
+    static func channelFromRest(y: Double, t: Double, nu: Double = channelViscosity, drive: Double = channelDrive, height: Double = channelHeight) -> Double {
+        var u = poiseuille(y: y, nu: nu, drive: drive, height: height)
+        for n in stride(from: 1, through: 199, by: 2) {
+            let k = Double(n) * .pi / height
+            u -= 4 * drive / (nu * height * k * k * k) * sin(k * y) * exp(-nu * k * k * t)
+        }
+        return u
+    }
+}

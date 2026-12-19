@@ -1,0 +1,197 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO "-only-testing:FluidDynamicsMetalStateTests"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/assetcatalog_generated_info.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/MacOS/FluidDynamicsMetalOSX.debug.dylib --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+2026-12-17 21:05:26.517 xcodebuild[75458:115976693]  DVTAssertions: Warning in IDEFrameworks/IDEFoundation/Execution/LaunchSystem/IDELaunchSession.m:398
+Details:  setRunnablePIDWithDiagnostics:logSection:andCompletionHandler: called without a completion handler - blocking until diagnostics setup completes. Callers should migrate to using a completion handler for better performance.
+Object:   <IDELaunchSession: 0x77618ad380>
+Method:   -setRunnablePIDWithDiagnostics:logSection:andCompletionHandler:
+Thread:   <NSThread: 0x7764c6b5c0>{number = 6, name = (null)}
+Please file a bug at https://feedbackassistant.apple.com with this warning message and any useful information you can provide.
+Test Suite 'All tests' started at 2026-12-17 21:05:26.723.
+Test Suite 'FluidDynamicsMetalStateTests.xctest' started at 2026-12-17 21:05:26.724.
+Test Suite 'RendererContactTests' started at 2026-12-17 21:05:26.724.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testContactTupleContainsTenTightlyPackedVectors]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testContactTupleContainsTenTightlyPackedVectors]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testEleventhContactGetsSameTuningInSecondBatch]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testEleventhContactGetsSameTuningInSecondBatch]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseOriginIsOneContactAndMovementIsMeasuredPerFrame]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseOriginIsOneContactAndMovementIsMeasuredPerFrame]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseReleaseAndRebaseDiscardPreviousFramePosition]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testMouseReleaseAndRebaseDiscardPreviousFramePosition]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testNextMovementUsesCurrentIndependentForceAndDye]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testNextMovementUsesCurrentIndependentForceAndDye]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testOriginContactAndEmptyFrameKeepTheirDistinctSentinels]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testOriginContactAndEmptyFrameKeepTheirDistinctSentinels]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testUniformLayoutMatchesMetalBufferData]' started.
+Test Case '-[FluidDynamicsMetalStateTests.RendererContactTests testUniformLayoutMatchesMetalBufferData]' passed (0.001 seconds).
+Test Suite 'RendererContactTests' passed at 2026-12-17 21:05:26.730.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'SimulationStateTests' started at 2026-12-17 21:05:26.731.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCanvasToolsBlockStirringAndExcludeEachOther]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCanvasToolsBlockStirringAndExcludeEachOther]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testComparisonSetupChangesExactlyOneParameter]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testComparisonSetupChangesExactlyOneParameter]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testComparisonStateHidesOtherToolsAndKeepsHistoryContiguous]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testComparisonStateHidesOtherToolsAndKeepsHistoryContiguous]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCompletionAndRestart]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testCompletionAndRestart]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testDirectFieldSelectionPreservesPauseAndInactivity]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testDirectFieldSelectionPreservesPauseAndInactivity]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testEquationExplorerCapturesOneArmedStepAndRejectsStaleResults]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testEquationExplorerCapturesOneArmedStepAndRejectsStaleResults]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testEquationExplorerPanelRevealsNumbersAfterPrediction]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testEquationExplorerPanelRevealsNumbersAfterPrediction]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFadeMapsContinuousPositionsAcrossOriginalDetent]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFadeMapsContinuousPositionsAcrossOriginalDetent]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFieldCycleAndPause]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testFieldCycleAndPause]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInactivePreservesUserChoiceAndField]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInactivePreservesUserChoiceAndField]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInvalidLoopShowsNoNumberAndPresetsAreValid]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testInvalidLoopShowsNoNumberAndPresetsAreValid]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabCoreAndRimJumpsUseVerifiedCellsForChosenVortex]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabCoreAndRimJumpsUseVerifiedCellsForChosenVortex]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabFailedSampleClearsStaleOutput]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabFailedSampleClearsStaleOutput]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabGeometryRejectsBothLetterboxAxesAndHonoursDisplayScale]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabGeometryRejectsBothLetterboxAxesAndHonoursDisplayScale]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInspectIsOptInAndBlocksInjectionUntilExit]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInspectIsOptInAndBlocksInjectionUntilExit]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInvalidCellsNeverSelectOrInject]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabInvalidCellsNeverSelectOrInject]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabLessonRevealsAndPanelModel]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabLessonRevealsAndPanelModel]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabMathConventionsAndRawConversion]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabMathConventionsAndRawConversion]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinPausesWaitsForRepresentedStepThenKeepsAWhileBMoves]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinPausesWaitsForRepresentedStepThenKeepsAWhileBMoves]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinWithPendingStepCapturesTheNewStep]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabPinWithPendingStepCapturesTheNewStep]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabResizeInvalidatesInFlightPinAndOutOfRangeSelection]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabResizeInvalidatesInFlightPinAndOutOfRangeSelection]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabRestartClearsReadingsRetainsLocksLessonChangeClearsBoth]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabRestartClearsReadingsRetainsLocksLessonChangeClearsBoth]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabScalesAreIndependentAndZeroFieldsStayFinite]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabScalesAreIndependentAndZeroFieldsStayFinite]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSelectionGenerationsRejectStaleAndOlderResults]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSelectionGenerationsRejectStaleAndOlderResults]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabStepAndResumeClearAButKeepSelection]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabStepAndResumeClearAButKeepSelection]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSwitchingFieldsKeepsReadings]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabSwitchingFieldsKeepsReadings]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabToolsAreOfferedOnlyInTheirLessons]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabToolsAreOfferedOnlyInTheirLessons]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabVerifiedGridMatchesLessonGrid]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLabVerifiedGridMatchesLessonGrid]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonOverlayDefaultsAndOverrides]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonOverlayDefaultsAndOverrides]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonTransitionsAndPreferences]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testLessonTransitionsAndPreferences]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPauseChangedDuringInactivityIsStillTheUserChoiceOnReturn]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPauseChangedDuringInactivityIsStillTheUserChoiceOnReturn]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalChangesRestartAndStaleSamplesAreIgnored]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalChangesRestartAndStaleSamplesAreIgnored]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalCopyStatesUnitsReynoldsAndWhyLegacyIsNotViscosity]' started.
+2026-12-17 21:05:26.751865+0000 xctest[75464:115976775] [string] String(format:locale:arguments:): Provided argument types ["Swift.Int"] (with inferred specifiers ["%lld"]) do not match the format string's specifiers [Error Domain=NSCocoaErrorDomain Code=2048 "Format '%.2f' does not match expected '%lld'" UserInfo={NSDebugDescription=Format '%.2f' does not match expected '%lld'}]
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalCopyStatesUnitsReynoldsAndWhyLegacyIsNotViscosity]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalExperimentOpensOnlyInFreePlayAndPausesIt]' started.
+2026-12-17 21:05:26.752473+0000 xctest[75464:115976775] [string] String(format:locale:arguments:): Provided argument types ["Swift.Int"] (with inferred specifiers ["%lld"]) do not match the format string's specifiers [Error Domain=NSCocoaErrorDomain Code=2048 "Format '%.2f' does not match expected '%lld'" UserInfo={NSDebugDescription=Format '%.2f' does not match expected '%lld'}]
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalExperimentOpensOnlyInFreePlayAndPausesIt]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalExperimentsOfferOnlyVerifiedRegimes]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPhysicalExperimentsOfferOnlyVerifiedRegimes]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPredictionGatesReadoutsAndExplanations]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testPredictionGatesReadoutsAndExplanations]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testQueuedStepsAndInactivity]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testQueuedStepsAndInactivity]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRecipeConstantsAndDeterministicSeeds]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRecipeConstantsAndDeterministicSeeds]' passed (0.395 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetClearsResultsButKeepsToolChoices]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetClearsResultsButKeepsToolChoices]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetOnlyChangesTuning]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResetOnlyChangesTuning]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResultSlotsRejectStaleGenerationsSelectionsAndSteps]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testResultSlotsRejectStaleGenerationsSelectionsAndSteps]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRetentionIsolation]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testRetentionIsolation]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testSliderPositionsPreserveOriginalDefaultsAndBounds]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testSliderPositionsPreserveOriginalDefaultsAndBounds]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineGeometry]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineGeometry]' passed (0.178 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineVisibilityAndPersistence]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStartingOutlineVisibilityAndPersistence]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStylesExistOnlyInTwoD]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testStylesExistOnlyInTwoD]' passed (0.001 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDEntryAndExactQueuedSteps]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDEntryAndExactQueuedSteps]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDFieldActionsAreNoOps]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDFieldActionsAreNoOps]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDInactivityPreservesManualIntent]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDInactivityPreservesManualIntent]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDLessonCompletesAtItsOwnLength]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDLessonCompletesAtItsOwnLength]' passed (0.003 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReselectAndRestartResetPausedTransport]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReselectAndRestartResetPausedTransport]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReturnPreservesTwoDPreferences]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testThreeDReturnPreservesTwoDPreferences]' passed (0.000 seconds).
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testTuningDefaultsBoundsAndNonFinite]' started.
+Test Case '-[FluidDynamicsMetalStateTests.SimulationStateTests testTuningDefaultsBoundsAndNonFinite]' passed (0.000 seconds).
+Test Suite 'SimulationStateTests' passed at 2026-12-17 21:05:27.340.
+	 Executed 53 tests, with 0 failures (0 unexpected) in 0.601 (0.609) seconds
+Test Suite 'FluidDynamicsMetalStateTests.xctest' passed at 2026-12-17 21:05:27.340.
+	 Executed 60 tests, with 0 failures (0 unexpected) in 0.605 (0.616) seconds
+Test Suite 'All tests' passed at 2026-12-17 21:05:27.340.
+	 Executed 60 tests, with 0 failures (0 unexpected) in 0.605 (0.616) seconds
+2026-12-17 21:05:27.627 xcodebuild[75458:115976673] [MT] IDETestOperationsObserverDebug: 1.158 elapsed -- Testing started completed.
+2026-12-17 21:05:27.627 xcodebuild[75458:115976673] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 21:05:27.627 xcodebuild[75458:115976673] [MT] IDETestOperationsObserverDebug: 1.158 sec, +1.158 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Logs/Test/Test-FluidDynamicsMetalOSX-2026.12.17_21-05-25-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

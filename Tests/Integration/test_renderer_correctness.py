@@ -29,9 +29,9 @@ class RendererCorrectnessTests(unittest.TestCase):
         cls.optimized_executable = Path(cls.directory.name) / "renderer-check-optimized"
         sources = [ROOT / "Sources/Shared" / name for name in
                    ["MetalDevice.swift", "RenderShader.swift", "Slab.swift",
-                    "SimulationState.swift", "SimulationTypes.swift", "ExperimentRecipes.swift", "FluidSimulation.swift", "FieldVisualization.swift", "ParticleSystem.swift", "Renderer.swift",
+                    "SimulationState.swift", "SimulationTypes.swift", "ExperimentRecipes.swift", "FluidSimulation.swift", "FieldVisualization.swift", "ParticleSystem.swift", "Renderer.swift", "LabInspection.swift", "ProbeSampler.swift", "LabTools.swift", "LabReadback.swift", "MaterialGrid.swift", "FlowLines.swift", "CirculationMeasurement.swift", "LabToolsEngine.swift", "ProjectionTrace.swift", "ProjectionLab.swift", "ComparisonSession.swift", "PhysicalFluid2D.swift", "PhysicalBoundaries.swift", "CylinderExperiment.swift", "PhysicalLab.swift", "PhysicalLabSession.swift", "FlowDiagnostics.swift", "ComparisonLab.swift",
                       "SimulationTypes3D.swift", "VolumeField3D.swift", "FluidSimulation3D.swift",
-                      "PressureProjection3D.swift", "TracerSystem3D.swift", "ExperimentRecipes3D.swift", "FieldVisualization3D.swift",
+                      "PressureProjection3D.swift", "TracerSystem3D.swift", "ExperimentRecipes3D.swift", "FieldVisualization3D.swift", "VolumeRenderer3D.swift", "Streamtubes3D.swift",
                      "InspectionState3D.swift", "Camera3D.swift"]]
         for executable, optimization in [(cls.executable, "-Onone"), (cls.optimized_executable, "-O")]:
             result = subprocess.run(

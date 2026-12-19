@@ -1,0 +1,76 @@
+stock
+span_ms_per_frame=2.408495 span_ms_per_frame=1.973248 span_ms_per_frame=2.432097 span_ms_per_frame=1.736111 Stretching dye by stirring block=0 baseline p95=4.1397917084395885
+span_ms_per_frame=1.993242 Stretching dye by stirring block=0 overlays p95=4.272500053048134
+span_ms_per_frame=2.433497 Stretching dye by stirring block=0 overlays + Engraved LIC every step p95=5.435124970972538
+span_ms_per_frame=1.952653 Stretching dye by stirring block=1 overlays p95=4.145875107496977
+span_ms_per_frame=2.530633 Stretching dye by stirring block=1 overlays + Engraved LIC every step p95=5.491749849170446
+span_ms_per_frame=1.824286 Stretching dye by stirring block=1 baseline p95=4.105874802917242
+span_ms_per_frame=2.476544 Stretching dye by stirring block=2 overlays + Engraved LIC every step p95=5.579999648034573
+span_ms_per_frame=1.855455 Stretching dye by stirring block=2 baseline p95=4.167458042502403
+span_ms_per_frame=2.038866 Stretching dye by stirring block=2 overlays p95=4.292000085115433
+span_ms_per_frame=2.504165 Stretching dye by stirring block=3 overlays + Engraved LIC every step p95=5.7074581272900105
+span_ms_per_frame=1.979454 Stretching dye by stirring block=3 overlays p95=4.222374875098467
+span_ms_per_frame=1.750365 Stretching dye by stirring block=3 baseline p95=3.9971251972019672
+span_ms_per_frame=2.014219 Stretching dye by stirring block=4 overlays p95=4.207166377454996
+span_ms_per_frame=1.831002 Stretching dye by stirring block=4 baseline p95=4.262624774128199
+span_ms_per_frame=2.460489 Stretching dye by stirring block=4 overlays + Engraved LIC every step p95=5.5160834454
+span_ms_per_frame=1.735847 Stretching dye by stirring block=5 baseline p95=4.005416762083769
+span_ms_per_frame=2.438130 Stretching dye by stirring block=5 overlays + Engraved LIC every step p95=5.5192080326378345
+span_ms_per_frame=2.008950 Stretching dye by stirring block=5 overlays p95=4.362000152468681
+span_ms_per_frame=1.739187 span_ms_per_frame=2.037425 span_ms_per_frame=2.575265 span_ms_per_frame=1.787138 Two interacting vortices block=0 baseline p95=4.289958160370588
+span_ms_per_frame=2.033116 Two interacting vortices block=0 overlays p95=4.340999759733677
+span_ms_per_frame=2.488816 Two interacting vortices block=0 overlays + Engraved LIC every step p95=5.600708536803722
+span_ms_per_frame=1.983551 Two interacting vortices block=1 overlays p95=4.199333488941193
+span_ms_per_frame=2.503788 Two interacting vortices block=1 overlays + Engraved LIC every step p95=5.609333515167236
+span_ms_per_frame=1.694971 Two interacting vortices block=1 baseline p95=4.154791589826345
+span_ms_per_frame=2.569191 Two interacting vortices block=2 overlays + Engraved LIC every step p95=5.536749958992004
+span_ms_per_frame=1.742074 Two interacting vortices block=2 baseline p95=4.22312505543232
+span_ms_per_frame=2.092095 Two interacting vortices block=2 overlays p95=4.515249747782946
+span_ms_per_frame=2.608388 Two interacting vortices block=3 overlays + Engraved LIC every step p95=5.672124680131674
+span_ms_per_frame=1.998744 Two interacting vortices block=3 overlays p95=4.22274973243475
+span_ms_per_frame=1.783917 Two interacting vortices block=3 baseline p95=4.305500071495771
+span_ms_per_frame=2.033019 Two interacting vortices block=4 overlays p95=4.347541835159063
+span_ms_per_frame=1.684359 Two interacting vortices block=4 baseline p95=4.291083198040724
+span_ms_per_frame=2.498136 Two interacting vortices block=4 overlays + Engraved LIC every step p95=5.705458112061024
+span_ms_per_frame=1.740440 Two interacting vortices block=5 baseline p95=4.176458343863487
+span_ms_per_frame=2.493708 Two interacting vortices block=5 overlays + Engraved LIC every step p95=5.616708192974329
+span_ms_per_frame=2.017691 Two interacting vortices block=5 overlays p95=4.3852501548826694
+PASS: timing
+trim
+span_ms_per_frame=1.784692 span_ms_per_frame=2.010238 span_ms_per_frame=2.536198 span_ms_per_frame=1.811623 Stretching dye by stirring block=0 baseline p95=4.105458501726389
+span_ms_per_frame=2.025793 Stretching dye by stirring block=0 overlays p95=4.290750250220299
+span_ms_per_frame=2.474205 Stretching dye by stirring block=0 overlays + Engraved LIC every step p95=5.547000095248222
+span_ms_per_frame=1.992308 Stretching dye by stirring block=1 overlays p95=4.20699967071414
+span_ms_per_frame=2.402805 Stretching dye by stirring block=1 overlays + Engraved LIC every step p95=5.45499986037612
+span_ms_per_frame=1.726412 Stretching dye by stirring block=1 baseline p95=4.133041948080063
+span_ms_per_frame=2.431336 Stretching dye by stirring block=2 overlays + Engraved LIC every step p95=5.618500057607889
+span_ms_per_frame=1.756095 Stretching dye by stirring block=2 baseline p95=4.307124763727188
+span_ms_per_frame=1.934808 Stretching dye by stirring block=2 overlays p95=4.243708215653896
+span_ms_per_frame=2.491223 Stretching dye by stirring block=3 overlays + Engraved LIC every step p95=5.578125361353159
+span_ms_per_frame=2.071726 Stretching dye by stirring block=3 overlays p95=4.263999871909618
+span_ms_per_frame=1.792649 Stretching dye by stirring block=3 baseline p95=4.21574991196394
+span_ms_per_frame=1.999878 Stretching dye by stirring block=4 overlays p95=4.238499794155359
+span_ms_per_frame=1.801663 Stretching dye by stirring block=4 baseline p95=4.120208323001862
+span_ms_per_frame=2.420157 Stretching dye by stirring block=4 overlays + Engraved LIC every step p95=5.520999897271395
+span_ms_per_frame=1.802738 Stretching dye by stirring block=5 baseline p95=4.029375035315752
+span_ms_per_frame=2.471972 Stretching dye by stirring block=5 overlays + Engraved LIC every step p95=5.587124731391668
+span_ms_per_frame=1.994012 Stretching dye by stirring block=5 overlays p95=4.2107501067221165
+span_ms_per_frame=1.774726 span_ms_per_frame=1.983958 span_ms_per_frame=2.548919 span_ms_per_frame=1.749108 Two interacting vortices block=0 baseline p95=4.297291394323111
+span_ms_per_frame=2.015440 Two interacting vortices block=0 overlays p95=4.2496249079704285
+span_ms_per_frame=2.462225 Two interacting vortices block=0 overlays + Engraved LIC every step p95=5.4346248507499695
+span_ms_per_frame=2.003910 Two interacting vortices block=1 overlays p95=4.321624990552664
+span_ms_per_frame=2.426094 Two interacting vortices block=1 overlays + Engraved LIC every step p95=5.580249708145857
+span_ms_per_frame=1.724542 Two interacting vortices block=1 baseline p95=4.211874678730965
+span_ms_per_frame=2.465668 Two interacting vortices block=2 overlays + Engraved LIC every step p95=5.603083409368992
+span_ms_per_frame=1.778127 Two interacting vortices block=2 baseline p95=4.289125092327595
+span_ms_per_frame=2.039140 Two interacting vortices block=2 overlays p95=4.414000082761049
+span_ms_per_frame=2.444623 Two interacting vortices block=3 overlays + Engraved LIC every step p95=5.243625026196241
+span_ms_per_frame=1.980226 Two interacting vortices block=3 overlays p95=4.41866647452116
+span_ms_per_frame=1.744823 Two interacting vortices block=3 baseline p95=4.025416914373636
+span_ms_per_frame=1.945673 Two interacting vortices block=4 overlays p95=4.071250092238188
+span_ms_per_frame=1.745767 Two interacting vortices block=4 baseline p95=3.854000009596348
+span_ms_per_frame=2.399136 Two interacting vortices block=4 overlays + Engraved LIC every step p95=5.404249764978886
+span_ms_per_frame=1.701922 Two interacting vortices block=5 baseline p95=4.098250064998865
+span_ms_per_frame=2.491300 Two interacting vortices block=5 overlays + Engraved LIC every step p95=5.704999901354313
+span_ms_per_frame=1.941095 Two interacting vortices block=5 overlays p95=4.130083601921797
+PASS: timing

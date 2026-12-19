@@ -1,0 +1,9 @@
+| display | pixels differing | mean abs difference (codes) | max abs difference (codes) |
+|---|---|---|---|
+| volume | 5737 | 0.007 | 1 |
+| combined | 1412 | 0.002 | 1 |
+reduced targets: ["256×256", "151×100"]; slice mode never allocates one
+allocation failure: reducedTargetAllocationFailed(200, 150); evolution unchanged
+renderer: ray scale 1 → 2 while dragging → 1 on release; solver stays 64³
+PASS: interactive
+2026-12-17 22:55:00.922 lab-volume[52956:116270650] Metal API Validation Enabled

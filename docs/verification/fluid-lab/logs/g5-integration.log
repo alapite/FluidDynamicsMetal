@@ -1,0 +1,141 @@
+test_production_engine (test_educational_release.EducationalReleaseTests.test_production_engine) ... ok
+test_advection_and_boundaries (test_fluid3d.Fluid3DTests.test_advection_and_boundaries) ... ok
+test_evidence_hashes_python_driver (test_fluid3d.Fluid3DTests.test_evidence_hashes_python_driver) ... ok
+test_evidence_schema (test_fluid3d.Fluid3DTests.test_evidence_schema) ... ok
+test_evolution_and_visibility (test_fluid3d.Fluid3DTests.test_evolution_and_visibility) ... ok
+test_evolution_visibility_evidence_requires_calibrated_window_and_600_step_lesson (test_fluid3d.Fluid3DTests.test_evolution_visibility_evidence_requires_calibrated_window_and_600_step_lesson) ... ok
+test_evolution_visibility_evidence_requires_larger_blob_return_and_lesson_horizon (test_fluid3d.Fluid3DTests.test_evolution_visibility_evidence_requires_larger_blob_return_and_lesson_horizon) ... ok
+test_inspection_evidence_schema (test_fluid3d.Fluid3DTests.test_inspection_evidence_schema) ... ok
+test_inspection_independence (test_fluid3d.Fluid3DTests.test_inspection_independence) ... ok
+test_inspection_reset_payload_total_follows_independent_inventory (test_fluid3d.Fluid3DTests.test_inspection_reset_payload_total_follows_independent_inventory)
+07-13: 6571fc5 added the 48-byte projection/iteration-gate buffer to the independent ... ok
+test_inspection_routing (test_fluid3d.Fluid3DTests.test_inspection_routing) ... ok
+test_inspection_routing_requires_transactional_tracer_reset_and_step_evidence (test_fluid3d.Fluid3DTests.test_inspection_routing_requires_transactional_tracer_reset_and_step_evidence) ... ok
+test_native_tracer_source_contract_includes_copy_accessibility_and_failure_scope (test_fluid3d.Fluid3DTests.test_native_tracer_source_contract_includes_copy_accessibility_and_failure_scope) ... ok
+test_operators (test_fluid3d.Fluid3DTests.test_operators) ... ok
+test_projection (test_fluid3d.Fluid3DTests.test_projection) ... ok
+test_renderer_sources_and_fault_seams_cover_tracer_ownership (test_fluid3d.Fluid3DTests.test_renderer_sources_and_fault_seams_cover_tracer_ownership) ... ok
+test_renderer_steps_and_inactivity (test_fluid3d.Fluid3DTests.test_renderer_steps_and_inactivity) ... ok
+test_reset_and_finite (test_fluid3d.Fluid3DTests.test_reset_and_finite) ... ok
+test_shipped_three_d_lesson_length_matches_source (test_fluid3d.Fluid3DTests.test_shipped_three_d_lesson_length_matches_source) ... ok
+test_slice_and_palette (test_fluid3d.Fluid3DTests.test_slice_and_palette) ... ok
+test_slice_palette_evidence_requires_square_root_transfer (test_fluid3d.Fluid3DTests.test_slice_palette_evidence_requires_square_root_transfer) ... ok
+test_spatial_fixture_evidence_requires_cube_resource_and_camera_checks (test_fluid3d.Fluid3DTests.test_spatial_fixture_evidence_requires_cube_resource_and_camera_checks) ... ok
+test_spatial_slices (test_fluid3d.Fluid3DTests.test_spatial_slices) ... ok
+test_spatial_source_inventory_is_separate_from_historical_fixture_inventory (test_fluid3d.Fluid3DTests.test_spatial_source_inventory_is_separate_from_historical_fixture_inventory) ... ok
+test_storage_and_abi (test_fluid3d.Fluid3DTests.test_storage_and_abi) ... ok
+test_tracer_evidence_uses_inspection_reference_and_source_inventory (test_fluid3d.Fluid3DTests.test_tracer_evidence_uses_inspection_reference_and_source_inventory) ... ok
+test_tracer_evolution (test_fluid3d.Fluid3DTests.test_tracer_evolution) ... ok
+test_tracer_fixture_evidence_requires_forward_rk2_and_failure_guards (test_fluid3d.Fluid3DTests.test_tracer_fixture_evidence_requires_forward_rk2_and_failure_guards) ... ok
+test_tracer_occlusion (test_fluid3d.Fluid3DTests.test_tracer_occlusion) ... ok
+test_tracer_occlusion_fixture_requires_production_image_evidence (test_fluid3d.Fluid3DTests.test_tracer_occlusion_fixture_requires_production_image_evidence) ... ok
+test_transition_fixture_requires_free_play_recovery_from_each_2d_lesson (test_fluid3d.Fluid3DTests.test_transition_fixture_requires_free_play_recovery_from_each_2d_lesson) ... ok
+test_transitions_and_failures (test_fluid3d.Fluid3DTests.test_transitions_and_failures) ... ok
+test_volume_kernels_read_only_solver_status (test_fluid3d.Fluid3DTests.test_volume_kernels_read_only_solver_status) ... ok
+test_advection_export_contains_staggered_cpu_oracles (test_fluid3d_reference.ReferenceContractTests.test_advection_export_contains_staggered_cpu_oracles)
+Advection fixtures preregister full input/output fields for GPU comparison. ... ok
+test_quick_contract (test_fluid3d_reference.ReferenceContractTests.test_quick_contract)
+Asymmetric operators, direct solve, advection, and reflections agree. ... ok
+test_reference_export_contains_full_volume_fixture (test_fluid3d_reference.ReferenceContractTests.test_reference_export_contains_full_volume_fixture)
+The exporter gives the next GPU harness the whole XYZ advection oracle. ... ok
+test_reference_feasibility (test_fluid3d_reference.ReferenceContractTests.test_reference_feasibility)
+Every locked full-grid pressure family converges within the cap. ... ok
+test_contract_and_oracle (test_inspection3d_reference.InspectionReferenceTests.test_contract_and_oracle) ... ok
+test_camera_and_slice_state (test_inspection3d_state.InspectionState3DChecks.test_camera_and_slice_state) ... ok
+test_c1_independent_estimators (test_lab_circulation.LabCirculationTests.test_c1_independent_estimators) ... ok
+test_c2_loop_lifecycle (test_lab_circulation.LabCirculationTests.test_c2_loop_lifecycle) ... ok
+test_c2_signed_contours (test_lab_circulation.LabCirculationTests.test_c2_signed_contours) ... ok
+test_c3_lesson_presets (test_lab_circulation.LabCirculationTests.test_c3_lesson_presets) ... ok
+test_e1_e3_renderer_lifecycle (test_lab_comparison.LabComparisonTests.test_e1_e3_renderer_lifecycle) ... ok
+test_e1_identical_runs_agree_and_share_nothing (test_lab_comparison.LabComparisonTests.test_e1_identical_runs_agree_and_share_nothing) ... ok
+test_e2_difference_and_histories (test_lab_comparison.LabComparisonTests.test_e2_difference_and_histories) ... ok
+test_g5_causal_examples (test_lab_comparison.LabComparisonTests.test_g5_causal_examples) ... ok
+test_g5_dual_session_gpu_budget (test_lab_comparison.LabComparisonTests.test_g5_dual_session_gpu_budget)
+Optimized build without Metal validation: comparison ≤ 1.25× two serial single-run advances. ... ok
+test_gate_overlay_gpu_budget (test_lab_gate.LabGateTests.test_gate_overlay_gpu_budget)
+Optimized build without Metal validation: median of run GPU busy time per frame ≤ 1.25× baseline. ... ok
+test_gate_tools_do_not_change_simulation (test_lab_gate.LabGateTests.test_gate_tools_do_not_change_simulation) ... ok
+test_b1_material_transport (test_lab_grid.LabGridTests.test_b1_material_transport) ... ok
+test_b2_cell_area_and_reliability (test_lab_grid.LabGridTests.test_b2_cell_area_and_reliability) ... ok
+test_b3_engraved_lic_cache_and_styles (test_lab_lines.LabLinesTests.test_b3_engraved_lic_cache_and_styles) ... ok
+test_b3_frozen_streamlines (test_lab_lines.LabLinesTests.test_b3_frozen_streamlines) ... ok
+test_b3_trails_separate_only_in_changing_flow (test_lab_lines.LabLinesTests.test_b3_trails_separate_only_in_changing_flow) ... ok
+test_d1_capture_leaves_the_step_unchanged (test_lab_projection.LabProjectionTests.test_d1_capture_leaves_the_step_unchanged) ... ok
+test_d1_trace_lifecycle_and_recovery (test_lab_projection.LabProjectionTests.test_d1_trace_lifecycle_and_recovery) ... ok
+test_d2_lesson_fixtures (test_lab_projection.LabProjectionTests.test_d2_lesson_fixtures) ... ok
+test_d2_operators_against_cpu_stencil (test_lab_projection.LabProjectionTests.test_d2_operators_against_cpu_stencil) ... ok
+test_fresh_bundle_launches_on_iphone_and_ipad (test_phase02_bundle.Phase02BundleTests.test_fresh_bundle_launches_on_iphone_and_ipad) ... ok
+test_installable_metal_bundle_targets_ios_26 (test_phase02_bundle.Phase02BundleTests.test_installable_metal_bundle_targets_ios_26) ... ok
+test_shared_shader_applies_last_contact_and_clears_released_input (test_phase02_metal.Phase02MetalTests.test_shared_shader_applies_last_contact_and_clears_released_input) ... ok
+test_both_schemes_target_current_swift_and_os (test_phase02_settings.Phase02SettingsTests.test_both_schemes_target_current_swift_and_os) ... ok
+test_resample_retains_edges_center_and_scales_velocity (test_phase03_metal.Phase03MetalTests.test_resample_retains_edges_center_and_scales_velocity) ... ok
+test_tuning_reaches_real_metal_passes (test_phase05_metal.Phase05MetalTests.test_tuning_reaches_real_metal_passes) ... ok
+test_a1_fixture_curl_matches_independent_reference (test_probe_metal.ProbeMetalTests.test_a1_fixture_curl_matches_independent_reference) ... ok
+test_a1_seeded_core_and_rim_pairs (test_probe_metal.ProbeMetalTests.test_a1_seeded_core_and_rim_pairs) ... ok
+test_a3_sampler_lifecycle_through_renderer (test_probe_metal.ProbeMetalTests.test_a3_sampler_lifecycle_through_renderer) ... ok
+test_a4_legends_locks_and_glyphs (test_probe_metal.ProbeMetalTests.test_a4_legends_locks_and_glyphs) ... ok
+test_gate_diagnostics_do_not_change_simulation (test_probe_metal.ProbeMetalTests.test_gate_diagnostics_do_not_change_simulation) ... ok
+test_gate_probe_gpu_budget (test_probe_metal.ProbeMetalTests.test_gate_probe_gpu_budget)
+Optimized build without Metal validation: median of run p95 GPU times ≤ 1.10× baseline. ... ok
+test_initial_fields_are_cleared_and_remain_zero_without_input (test_renderer_correctness.RendererCorrectnessTests.test_initial_fields_are_cleared_and_remain_zero_without_input) ... ok
+test_mouse_origin_injects_one_splat_and_release_stops_dye (test_renderer_correctness.RendererCorrectnessTests.test_mouse_origin_injects_one_splat_and_release_stops_dye) ... ok
+test_pipeline_cache_separates_names_and_formats (test_renderer_correctness.RendererCorrectnessTests.test_pipeline_cache_separates_names_and_formats) ... ok
+test_pipeline_factory_preserves_missing_function_errors (test_renderer_correctness.RendererCorrectnessTests.test_pipeline_factory_preserves_missing_function_errors) ... ok
+test_shader_wrapper_fails_immediately_with_context (test_renderer_correctness.RendererCorrectnessTests.test_shader_wrapper_fails_immediately_with_context) ... ok
+
+----------------------------------------------------------------------
+Ran 76 tests in 1555.917s
+
+OK
+Hardware: Apple M3 Pro
+OS: Version 27.2.1 (Build 26B131)
+GPU comparisons: absolute 1e-4 + relative 1e-3; RG16F fields, float32 particles.
+PASS real renderer: no-drawable stepping, rapid queue, paused redraw, inactivity, resize resource identity, pending-input reset
+PASS real renderer: paused 2D presentation via MTKView.draw()
+PASS complete reset, zero fields, stationary tracers, suppressed zero arrows
+PASS square-root dye brightness and sparse advection markers
+PASS uniform particle displacement, ring wrap ordering, reset history, overlay compositing
+PASS retention isolation, rotating-field signs/colours, pressure offset invariance
+PASS Free Play resize preserves normalized particles and recomputes display curl
+Lesson 0-0 GPU ms mean: overlays off 3.0086849667905318, all on 2.8332164896459413; measurements [0.19328032]
+  Offscreen encode/submit/completion ms mean: overlays off 6.00611316813575, all on 5.8480531603483294
+Lesson 0-1 GPU ms mean: overlays off 3.400212369704535, all on 3.398401285361113; measurements [0.3345293]
+  Offscreen encode/submit/completion ms mean: overlays off 7.006334208570756, all on 6.99063691728074
+Lesson 0-2 GPU ms mean: overlays off 3.2184394640416216, all on 3.2995040351846097; measurements [0.3864668]
+  Offscreen encode/submit/completion ms mean: overlays off 6.372381359416102, all on 6.535004326624089
+Lesson 1-0 GPU ms mean: overlays off 3.3798101035858727, all on 3.6376271525333665; measurements [0.14659072]
+  Offscreen encode/submit/completion ms mean: overlays off 6.777632224234949, all on 7.123767537996173
+Lesson 1-1 GPU ms mean: overlays off 2.6554290469490947, all on 3.031119559730949; measurements [0.14584923]
+  Offscreen encode/submit/completion ms mean: overlays off 5.363027959946015, all on 5.77420272286339
+Lesson 2-0 GPU ms mean: overlays off 2.6944186844601967, all on 2.871629610208088; measurements [0.12507649, 57.591187]
+  Offscreen encode/submit/completion ms mean: overlays off 5.237180662299522, all on 5.447122139920449
+Lesson 2-1 GPU ms mean: overlays off 2.535394755446684, all on 3.287559338235136; measurements [0.14699996, 80.97992]
+  Offscreen encode/submit/completion ms mean: overlays off 5.200625558393431, all on 5.934488925890162
+Lesson 2-2 GPU ms mean: overlays off 2.5718506461067387, all on 2.9465561732649803; measurements [0.091813646, 94.8866]
+  Offscreen encode/submit/completion ms mean: overlays off 5.055454875436002, all on 5.525884059546836
+Two vortices dye-centroid shift at step 120: same SIMD2<Float>(-0.07248971, -0.12741303), opposite SIMD2<Float>(-9.23872e-07, -0.14584923)
+PASS reproducibility, manual/running equivalence, display/viewport isolation, final curl, lesson observations
+PASS: educational production engine
+
+
+PASS: advection-boundaries; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/advection-boundaries.json
+RECIPE EVIDENCE: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/recipe.json
+PASS: evolution-visibility; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/evolution-visibility.json
+PASS: inspection-independence; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/inspection-independence.json
+PASS: inspection-routing; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/inspection-routing.json
+PASS: operators; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/operators.json
+PASS: projection; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/projection.json
+PASS: renderer-steps-and-inactivity; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/renderer-steps-and-inactivity.json
+PASS: reset-finite; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/reset-finite.json
+PASS: slice-palette; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/slice-palette.json
+PASS: spatial-slices; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/spatial-slices.json
+PASS: storage-abi; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/storage-abi.json
+PASS: tracer-evolution; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/tracer-evolution.json
+PASS: tracer-occlusion; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/tracer-occlusion.json
+PASS: transitions-and-failures; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/transitions-and-failures.json
+PASS: quick 3D CPU contract (0.020s)
+PASS: full 64^3 CPU feasibility (1.979s)
+PASS independent inspection oracle: compile=1.375s run/checks=0.130s
+PASS production inspection: 2880 independent projections; bounds, reset/centre, fit, depth, guide, invalid values
+PASS SimulationState operation scopes: paused, running, inactive, resetting, completion cap, 2D guard, restart retention, and 3D re-entry defaults
+compile=4.855s run=0.013s

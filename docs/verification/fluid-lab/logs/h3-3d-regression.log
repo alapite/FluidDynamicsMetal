@@ -1,0 +1,69 @@
+test_advection_and_boundaries (Tests.Integration.test_fluid3d.Fluid3DTests.test_advection_and_boundaries) ... ok
+test_evidence_hashes_python_driver (Tests.Integration.test_fluid3d.Fluid3DTests.test_evidence_hashes_python_driver) ... ok
+test_evidence_schema (Tests.Integration.test_fluid3d.Fluid3DTests.test_evidence_schema) ... ok
+test_evolution_and_visibility (Tests.Integration.test_fluid3d.Fluid3DTests.test_evolution_and_visibility) ... ok
+test_evolution_visibility_evidence_requires_calibrated_window_and_600_step_lesson (Tests.Integration.test_fluid3d.Fluid3DTests.test_evolution_visibility_evidence_requires_calibrated_window_and_600_step_lesson) ... ok
+test_evolution_visibility_evidence_requires_larger_blob_return_and_lesson_horizon (Tests.Integration.test_fluid3d.Fluid3DTests.test_evolution_visibility_evidence_requires_larger_blob_return_and_lesson_horizon) ... ok
+test_inspection_evidence_schema (Tests.Integration.test_fluid3d.Fluid3DTests.test_inspection_evidence_schema) ... ok
+test_inspection_independence (Tests.Integration.test_fluid3d.Fluid3DTests.test_inspection_independence) ... ok
+test_inspection_reset_payload_total_follows_independent_inventory (Tests.Integration.test_fluid3d.Fluid3DTests.test_inspection_reset_payload_total_follows_independent_inventory)
+07-13: 6571fc5 added the 48-byte projection/iteration-gate buffer to the independent ... ok
+test_inspection_routing (Tests.Integration.test_fluid3d.Fluid3DTests.test_inspection_routing) ... ok
+test_inspection_routing_requires_transactional_tracer_reset_and_step_evidence (Tests.Integration.test_fluid3d.Fluid3DTests.test_inspection_routing_requires_transactional_tracer_reset_and_step_evidence) ... ok
+test_native_tracer_source_contract_includes_copy_accessibility_and_failure_scope (Tests.Integration.test_fluid3d.Fluid3DTests.test_native_tracer_source_contract_includes_copy_accessibility_and_failure_scope) ... ok
+test_operators (Tests.Integration.test_fluid3d.Fluid3DTests.test_operators) ... ok
+test_projection (Tests.Integration.test_fluid3d.Fluid3DTests.test_projection) ... ok
+test_renderer_sources_and_fault_seams_cover_tracer_ownership (Tests.Integration.test_fluid3d.Fluid3DTests.test_renderer_sources_and_fault_seams_cover_tracer_ownership) ... ok
+test_renderer_steps_and_inactivity (Tests.Integration.test_fluid3d.Fluid3DTests.test_renderer_steps_and_inactivity) ... ok
+test_reset_and_finite (Tests.Integration.test_fluid3d.Fluid3DTests.test_reset_and_finite) ... ok
+test_shipped_three_d_lesson_length_matches_source (Tests.Integration.test_fluid3d.Fluid3DTests.test_shipped_three_d_lesson_length_matches_source) ... ok
+test_slice_and_palette (Tests.Integration.test_fluid3d.Fluid3DTests.test_slice_and_palette) ... ok
+test_slice_palette_evidence_requires_square_root_transfer (Tests.Integration.test_fluid3d.Fluid3DTests.test_slice_palette_evidence_requires_square_root_transfer) ... ok
+test_spatial_fixture_evidence_requires_cube_resource_and_camera_checks (Tests.Integration.test_fluid3d.Fluid3DTests.test_spatial_fixture_evidence_requires_cube_resource_and_camera_checks) ... ok
+test_spatial_slices (Tests.Integration.test_fluid3d.Fluid3DTests.test_spatial_slices) ... ok
+test_spatial_source_inventory_is_separate_from_historical_fixture_inventory (Tests.Integration.test_fluid3d.Fluid3DTests.test_spatial_source_inventory_is_separate_from_historical_fixture_inventory) ... ok
+test_storage_and_abi (Tests.Integration.test_fluid3d.Fluid3DTests.test_storage_and_abi) ... ok
+test_tracer_evidence_uses_inspection_reference_and_source_inventory (Tests.Integration.test_fluid3d.Fluid3DTests.test_tracer_evidence_uses_inspection_reference_and_source_inventory) ... ok
+test_tracer_evolution (Tests.Integration.test_fluid3d.Fluid3DTests.test_tracer_evolution) ... ok
+test_tracer_fixture_evidence_requires_forward_rk2_and_failure_guards (Tests.Integration.test_fluid3d.Fluid3DTests.test_tracer_fixture_evidence_requires_forward_rk2_and_failure_guards) ... ok
+test_tracer_occlusion (Tests.Integration.test_fluid3d.Fluid3DTests.test_tracer_occlusion) ... ok
+test_tracer_occlusion_fixture_requires_production_image_evidence (Tests.Integration.test_fluid3d.Fluid3DTests.test_tracer_occlusion_fixture_requires_production_image_evidence) ... ok
+test_transition_fixture_requires_free_play_recovery_from_each_2d_lesson (Tests.Integration.test_fluid3d.Fluid3DTests.test_transition_fixture_requires_free_play_recovery_from_each_2d_lesson) ... ok
+test_transitions_and_failures (Tests.Integration.test_fluid3d.Fluid3DTests.test_transitions_and_failures) ... ok
+test_volume_kernels_read_only_solver_status (Tests.Integration.test_fluid3d.Fluid3DTests.test_volume_kernels_read_only_solver_status) ... ok
+test_camera_and_slice_state (Tests.Integration.test_inspection3d_state.InspectionState3DChecks.test_camera_and_slice_state) ... ok
+test_contract_and_oracle (Tests.Integration.test_inspection3d_reference.InspectionReferenceTests.test_contract_and_oracle) ... ok
+test_advection_export_contains_staggered_cpu_oracles (Tests.Integration.test_fluid3d_reference.ReferenceContractTests.test_advection_export_contains_staggered_cpu_oracles)
+Advection fixtures preregister full input/output fields for GPU comparison. ... ok
+test_quick_contract (Tests.Integration.test_fluid3d_reference.ReferenceContractTests.test_quick_contract)
+Asymmetric operators, direct solve, advection, and reflections agree. ... ok
+test_reference_export_contains_full_volume_fixture (Tests.Integration.test_fluid3d_reference.ReferenceContractTests.test_reference_export_contains_full_volume_fixture)
+The exporter gives the next GPU harness the whole XYZ advection oracle. ... ok
+test_reference_feasibility (Tests.Integration.test_fluid3d_reference.ReferenceContractTests.test_reference_feasibility)
+Every locked full-grid pressure family converges within the cap. ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 1093.464s
+
+OK
+PASS: advection-boundaries; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/advection-boundaries.json
+RECIPE EVIDENCE: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/recipe.json
+PASS: evolution-visibility; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/evolution-visibility.json
+PASS: inspection-independence; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/inspection-independence.json
+PASS: inspection-routing; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/inspection-routing.json
+PASS: operators; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/operators.json
+PASS: projection; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/projection.json
+PASS: renderer-steps-and-inactivity; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/renderer-steps-and-inactivity.json
+PASS: reset-finite; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/reset-finite.json
+PASS: slice-palette; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/slice-palette.json
+PASS: spatial-slices; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/spatial-slices.json
+PASS: storage-abi; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/storage-abi.json
+PASS: tracer-evolution; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/tracer-evolution.json
+PASS: tracer-occlusion; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/tracer-occlusion.json
+PASS: transitions-and-failures; evidence: /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/fluid3d-evidence/transitions-and-failures.json
+PASS production inspection: 2880 independent projections; bounds, reset/centre, fit, depth, guide, invalid values
+PASS SimulationState operation scopes: paused, running, inactive, resetting, completion cap, 2D guard, restart retention, and 3D re-entry defaults
+compile=7.270s run=0.013s
+PASS independent inspection oracle: compile=1.352s run/checks=0.132s
+PASS: quick 3D CPU contract (0.021s)
+PASS: full 64^3 CPU feasibility (1.970s)

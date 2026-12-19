@@ -1,0 +1,42 @@
+== round 1 lib app
+Stretching dye by stirring · baseline: median 3.8149; ratio 1.000
+Stretching dye by stirring · overlays: median 3.9045; ratio 1.023
+Stretching dye by stirring · overlays, trace before field pass: median 4.1158; ratio 1.079
+Two interacting vortices · baseline: median 3.5481; ratio 1.000
+Two interacting vortices · overlays: median 3.7972; ratio 1.070
+Two interacting vortices · overlays, trace before field pass: median 4.1432; ratio 1.168
+== round 1 lib glyph
+Stretching dye by stirring · baseline: median 3.6717; ratio 1.000
+Stretching dye by stirring · overlays: median 3.9602; ratio 1.079
+Stretching dye by stirring · overlays, trace before field pass: median 3.8545; ratio 1.050
+Two interacting vortices · baseline: median 3.5514; ratio 1.000
+Two interacting vortices · overlays: median 3.8900; ratio 1.095
+Two interacting vortices · overlays, trace before field pass: median 4.1040; ratio 1.156
+== round 1 lib contour-noloop
+Stretching dye by stirring · baseline: median 3.7682; ratio 1.000
+Stretching dye by stirring · overlays: median 3.9284; ratio 1.043
+Stretching dye by stirring · overlays, trace before field pass: median 4.0023; ratio 1.062
+Two interacting vortices · baseline: median 3.4958; ratio 1.000
+Two interacting vortices · overlays: median 3.8001; ratio 1.087
+Two interacting vortices · overlays, trace before field pass: median 3.9357; ratio 1.126
+== round 2 lib app
+Stretching dye by stirring · baseline: median 3.7747; ratio 1.000
+Stretching dye by stirring · overlays: median 3.7671; ratio 0.998
+Stretching dye by stirring · overlays, trace before field pass: median 4.0480; ratio 1.072
+Two interacting vortices · baseline: median 3.6838; ratio 1.000
+Two interacting vortices · overlays: median 3.8517; ratio 1.046
+Two interacting vortices · overlays, trace before field pass: median 4.0201; ratio 1.091
+== round 2 lib glyph
+Stretching dye by stirring · baseline: median 3.8116; ratio 1.000
+Stretching dye by stirring · overlays: median 3.8365; ratio 1.007
+Stretching dye by stirring · overlays, trace before field pass: median 3.8515; ratio 1.010
+Two interacting vortices · baseline: median 3.5284; ratio 1.000
+Two interacting vortices · overlays: median 3.9337; ratio 1.115
+Two interacting vortices · overlays, trace before field pass: median 4.0190; ratio 1.139
+== round 2 lib contour-noloop
+Stretching dye by stirring · baseline: median 3.7166; ratio 1.000
+Stretching dye by stirring · overlays: median 3.7164; ratio 1.000
+Stretching dye by stirring · overlays, trace before field pass: median 3.9989; ratio 1.076
+Two interacting vortices · baseline: median 3.7667; ratio 1.000
+Two interacting vortices · overlays: median 3.9272; ratio 1.043
+Two interacting vortices · overlays, trace before field pass: median 3.9454; ratio 1.047

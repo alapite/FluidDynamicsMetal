@@ -1,0 +1,14 @@
+Two interacting vortices · baseline: run p95 GPU ms 3.1208, 3.2729, 3.2524; median 3.2524; ratio 1.000
+Two interacting vortices · draw only (no measurement): run p95 GPU ms 3.7711, 3.8431, 3.8198; median 3.8198; ratio 1.174
+Two interacting vortices · overlays without contours: run p95 GPU ms 3.7109, 3.7905, 3.6863; median 3.7109; ratio 1.141
+Two interacting vortices · measurement only: run p95 GPU ms 3.3345, 3.4558, 3.4953; median 3.4558; ratio 1.063
+Two interacting vortices · overlays, measure every 4th step: run p95 GPU ms 3.7421, 3.7912, 3.8257; median 3.7912; ratio 1.166
+Two interacting vortices · overlays: run p95 GPU ms 3.8020, 3.7501, 3.8414; median 3.8020; ratio 1.169
+
+Two interacting vortices · baseline: run p95 GPU ms 3.2849, 3.2700, 3.3027; median 3.2849; ratio 1.000
+Two interacting vortices · draw only (no measurement): run p95 GPU ms 3.7620, 3.8134, 3.8490; median 3.8134; ratio 1.161
+Two interacting vortices · overlays without contours: run p95 GPU ms 3.6681, 3.7562, 3.7456; median 3.7456; ratio 1.140
+Two interacting vortices · measurement only: run p95 GPU ms 3.5339, 3.3393, 3.5933; median 3.5339; ratio 1.076
+Two interacting vortices · overlays, measure every 4th step: run p95 GPU ms 3.8755, 4.0305, 3.7642; median 3.8755; ratio 1.180
+Two interacting vortices · overlays: run p95 GPU ms 3.8913, 3.9151, 3.8091; median 3.8913; ratio 1.185
+

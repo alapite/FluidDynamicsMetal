@@ -1,0 +1,9 @@
+start 2026-12-17T15:49:00Z booted=0
+mac-build exit 0
+ios-build exit 0
+mac-test exit 65
+integration exit 1
+iphone-test exit 65
+ipad-test exit 0
+diff-check exit 0
+end 2026-12-17T17:07:02Z booted=2

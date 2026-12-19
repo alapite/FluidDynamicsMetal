@@ -1206,6 +1206,251 @@ final class HUDUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Run"].exists)
     }
 
+    // MARK: H3 — volume view, clip, streamtubes and the disappearing-dye question
+
+    private func enterThreeDVolumePanel() -> (selector: XCUIElement, panel: XCUIElement, scrollView: XCUIElement) {
+        let selector = app.popUpButtons["experimentSelector"]
+        XCTAssertTrue(selector.waitForExistence(timeout: 10))
+        selector.click()
+        selector.menuItems["3D Dye Advection"].click()
+        XCTAssertEqual(selector.value as? String, "3D Dye Advection")
+        let panel = app.windows["Simulation Controls"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        let scrollView = panel.scrollViews.firstMatch
+        XCTAssertTrue(scrollView.waitForExistence(timeout: 5))
+        return (selector, panel, scrollView)
+    }
+
+    private func reveal(_ element: XCUIElement, in scrollView: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
+        for _ in 0..<8 where !element.isHittable { scrollView.swipeUp() }
+        for _ in 0..<16 where !element.isHittable { scrollView.swipeDown() }
+        XCTAssertTrue(element.isHittable, "Could not scroll to \(element)")
+    }
+
+    private static let sliceHelp = "Clip applies to the Volume and Combined views."
+    private static let volumeHelp = "Brightness is dye added up along each line of sight, not the concentration at one point."
+    private static let combinedHelp = "The opaque slice hides dye behind it; dye in front of it glows over it."
+
+    func testVolumeViewPredictionComparesWithoutStepping() throws {
+        let (_, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        let clip = app.popUpButtons["lab.volume.clip"]
+        let tubes = app.checkBoxes["lab.volume.tubes"]
+        let help = app.staticTexts["lab.volume.help"]
+        reveal(display, in: scrollView)
+        XCTAssertEqual(display.label, "View")
+        XCTAssertEqual(help.value as? String, Self.sliceHelp, "Slice stays the default view")
+        XCTAssertFalse(clip.isEnabled, "Clip applies only to the volume views")
+        XCTAssertEqual(tubes.value as? String, "Not selected")
+        XCTAssertFalse(app.staticTexts["lab.volume.explanation"].exists, "The explanation appears only after comparing")
+
+        let step = app.staticTexts["stepCount"]
+        for _ in 0..<2 { app.buttons["transport.step"].click() }
+        expectation(for: NSPredicate(format: "value == %@", "Step 2"), evaluatedWith: step)
+        waitForExpectations(timeout: 5)
+
+        let moved = app.radioButtons["lab.volume.predictMoved"]
+        reveal(moved, in: scrollView)
+        XCTAssertEqual(app.staticTexts["lab.volume.question"].value as? String,
+                       "Dye can drift out of the slice. When it does, has it disappeared?")
+        moved.click()
+        let compare = app.buttons["lab.volume.compare"]
+        reveal(compare, in: scrollView)
+        compare.click()
+        XCTAssertEqual(help.value as? String, Self.volumeHelp)
+        XCTAssertEqual(step.value as? String, "Step 2", "Comparing must not take a step")
+        XCTAssertNotEqual(app.buttons["transport.pause"].title, "Pause", "Comparing must keep the lesson paused")
+        let explanation = app.staticTexts["lab.volume.explanation"]
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        let text = explanation.value as? String ?? ""
+        XCTAssertTrue(text.hasPrefix("Your prediction holds: the dye is still in the cube."), text)
+        XCTAssertTrue(text.contains("1 − e^(−κcΔs)") && text.contains("≈ 39%"), text)
+        let volumeShot = XCTAttachment(screenshot: app.screenshot())
+        volumeShot.name = "H3 Volume view after comparing"; volumeShot.lifetime = .keepAlways; add(volumeShot)
+
+        reveal(display, in: scrollView)
+        display.radioButtons["Combined"].click()
+        XCTAssertEqual(help.value as? String, Self.combinedHelp)
+        XCTAssertTrue(clip.isEnabled)
+        clip.click()
+        clip.menuItems["Keep Z ≥ 50%"].click()
+        XCTAssertEqual(clip.value as? String, "Keep Z ≥ 50%")
+        reveal(tubes, in: scrollView)
+        tubes.click()
+        XCTAssertEqual(tubes.value as? String, "Selected")
+        XCTAssertEqual(step.value as? String, "Step 2", "View changes never step the solver")
+        let combinedShot = XCTAttachment(screenshot: app.screenshot())
+        combinedShot.name = "H3 Combined view, clip and streamtubes"; combinedShot.lifetime = .keepAlways; add(combinedShot)
+    }
+
+    func testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn() throws {
+        let (selector, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        let clip = app.popUpButtons["lab.volume.clip"]
+        let tubes = app.checkBoxes["lab.volume.tubes"]
+        let help = app.staticTexts["lab.volume.help"]
+        reveal(display, in: scrollView)
+        display.radioButtons["Combined"].click()
+        clip.click(); clip.menuItems["Keep Z ≥ 50%"].click()
+        reveal(tubes, in: scrollView)
+        tubes.click()
+
+        func assertChoicesKept(_ context: String, axis: String = "Z") {
+            XCTAssertEqual(help.value as? String, Self.combinedHelp, "Combined kept after \(context)")
+            XCTAssertEqual(clip.value as? String, "Keep \(axis) ≥ 50%", "Clip kept after \(context)")
+            XCTAssertEqual(tubes.value as? String, "Selected", "Streamtubes kept after \(context)")
+        }
+
+        // Plane swap: the clip follows the selected plane.
+        let plane = app.radioGroups["inspection3d.plane"]
+        reveal(plane, in: scrollView)
+        plane.radioButtons["YZ"].click()
+        XCTAssertEqual(app.staticTexts["lesson3d.slice"].value as? String, "YZ slice · X depth: 50%")
+        assertChoicesKept("plane swap", axis: "X")
+
+        let resetCamera = app.buttons["inspection3d.resetCamera"]
+        reveal(resetCamera, in: scrollView)
+        resetCamera.click()
+        assertChoicesKept("Reset Camera", axis: "X")
+
+        // Orbit by dragging the canvas (fewer rays while dragging), then resize the window.
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        let centre = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        centre.click()   // make the canvas window key so the drag reaches it
+        centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 80, dy: 20)),
+                     withVelocity: .slow, thenHoldForDuration: 1)
+        XCTAssertFalse(app.dialogs.firstMatch.exists, "Dragging in Combined must not fail")
+        let oldFrame = canvas.frame
+        let corner = canvas.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.2, thenDragTo: corner.withOffset(CGVector(dx: -80, dy: -50)))
+        XCTAssertNotEqual(canvas.frame.size, oldFrame.size, "Resize must change the canvas")
+        assertChoicesKept("orbit and resize", axis: "X")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+
+        // Restart resets evolution but keeps inspection choices.
+        app.buttons["transport.step"].click()
+        expectation(for: NSPredicate(format: "value == %@", "Step 1"), evaluatedWith: app.staticTexts["stepCount"])
+        waitForExpectations(timeout: 5)
+        app.buttons["transport.restart"].click()
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        assertChoicesKept("Restart", axis: "X")
+
+        // Return to 2D, then choose 3D again: inspection defaults return.
+        command("1")
+        assertSelectorValue("Free Play", in: selector)
+        XCTAssertFalse(display.exists && display.isHittable, "3D view controls are hidden in 2D")
+        selector.click()
+        selector.menuItems["3D Dye Advection"].click()
+        reveal(display, in: scrollView)
+        XCTAssertEqual(help.value as? String, Self.sliceHelp, "Re-entering 3D restores the Slice view")
+        XCTAssertEqual(tubes.value as? String, "Not selected")
+        XCTAssertEqual(clip.value as? String, "No Clip")
+        XCTAssertFalse(app.staticTexts["lab.volume.explanation"].exists, "A new 3D session asks the question afresh")
+    }
+
+    func testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries() throws {
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["--fluid3d-test-failure=volume-target"]
+        app.launch()
+        let (selector, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        reveal(display, in: scrollView)
+        display.radioButtons["Volume"].click()
+
+        // The first drag casts fewer rays into a reduced target, whose allocation is made to fail once.
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        let centre = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        centre.click()   // make the canvas window key so the drag reaches it
+        if !app.dialogs.firstMatch.exists {
+            centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 120, dy: 30)),
+                         withVelocity: .slow, thenHoldForDuration: 1)
+        }
+        let alert = app.dialogs.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "Missing reduced-target failure alert: \(app.debugDescription)")
+        XCTAssertEqual(alert.staticTexts.firstMatch.value as? String, "Couldn’t continue 3D Dye Advection")
+        XCTAssertEqual(
+            alert.staticTexts.element(boundBy: 1).value as? String,
+            "The 3D view could not be updated. Free Play has been restored. Continue in 2D, or choose 3D Dye Advection again to retry."
+        )
+        XCTAssertEqual(selector.value as? String, "Free Play", "Usable Free Play must be committed before the alert")
+        XCTAssertTrue(alert.buttons["Continue in 2D"].exists)
+        XCTAssertTrue(app.buttons["transport.pause"].label.contains("Pause"))
+        // Dismiss by keyboard, as the active-depth test does: clicking the alert button times out
+        // in XCTest's interruption scan on this host (the baseline alert tests fail the same way).
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+
+        selector.click()
+        selector.menuItems["3D Dye Advection"].click()
+        XCTAssertEqual(selector.value as? String, "3D Dye Advection", "3D must be retryable after the failure")
+        reveal(display, in: scrollView)
+        display.radioButtons["Volume"].click()
+        centre.click()   // make the canvas window key so the drag reaches it
+        if !app.dialogs.firstMatch.exists {
+            centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 120, dy: 30)),
+                         withVelocity: .slow, thenHoldForDuration: 1)
+        }
+        XCTAssertFalse(app.dialogs.firstMatch.waitForExistence(timeout: 2), "The retried session drags without failing")
+        XCTAssertEqual(selector.value as? String, "3D Dye Advection")
+    }
+
+    // MARK: G7 — integrated laboratory
+
+    func testThreeDCombinedViewWithStreamtubesRunsTheFull1200StepPreview() throws {
+        let (_, _, scrollView) = enterThreeDVolumePanel()
+        let display = app.radioGroups["lab.volume.display"]
+        reveal(display, in: scrollView)
+        display.radioButtons["Combined"].click()
+        let tubes = app.checkBoxes["lab.volume.tubes"]
+        reveal(tubes, in: scrollView)
+        tubes.click()
+        let counter = app.staticTexts["stepCount"]
+        app.buttons["transport.pause"].click()
+        let completion = NSPredicate(format: "value == %@", "Experiment complete. Restart to compare.")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: completion, object: counter)], timeout: 600),
+                       .completed, "The 1,200-step preview did not complete in Combined view; counter was \(String(describing: counter.value))")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "G7 Combined view with streamtubes at step 1200"; shot.lifetime = .keepAlways; add(shot)
+        XCTAssertFalse(app.buttons["transport.step"].isEnabled)
+        command("r")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Step 0"), object: counter)],
+                                      timeout: 10), .completed)
+        XCTAssertEqual(app.staticTexts["lab.volume.help"].value as? String, Self.combinedHelp, "Restart keeps the Combined view")
+        XCTAssertEqual(tubes.value as? String, "Selected", "Restart keeps the streamtubes")
+    }
+
+    func testRepeatedTwoDThreeDTransitionsKeepEveryModeUsable() throws {
+        let selector = app.popUpButtons["experimentSelector"]
+        XCTAssertTrue(selector.waitForExistence(timeout: 10))
+        let panel = app.windows["Simulation Controls"]
+        let counter = app.staticTexts["stepCount"]
+        for (cycle, key) in ["1", "2", "3", "4", "1"].enumerated() {
+            selector.click()
+            selector.menuItems["3D Dye Advection"].click()
+            assertSelectorValue("3D Dye Advection", in: selector)
+            XCTAssertEqual(counter.value as? String, "Step 0", "Cycle \(cycle): 3D starts at step 0")
+            let scrollView = panel.scrollViews.firstMatch
+            let display = app.radioGroups["lab.volume.display"]
+            reveal(display, in: scrollView)
+            XCTAssertEqual(app.staticTexts["lab.volume.help"].value as? String, Self.sliceHelp, "Cycle \(cycle): Slice on entry")
+            display.radioButtons[["Volume", "Combined", "Slice"][cycle % 3]].click()
+            app.buttons["transport.step"].click()
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Step 1"), object: counter)],
+                                          timeout: 10), .completed, "Cycle \(cycle): 3D steps")
+            command(key)
+            XCTAssertNotEqual(selector.value as? String, "3D Dye Advection", "Cycle \(cycle): Command-\(key) leaves 3D")
+            XCTAssertFalse(app.dialogs.firstMatch.exists, "Cycle \(cycle): no failure alert")
+            if key == "1" {
+                XCTAssertTrue(app.buttons["transport.pause"].label.contains("Pause"), "Cycle \(cycle): Free Play runs")
+            } else {
+                app.buttons["transport.step"].click()
+                XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Step 1"), object: counter)],
+                                              timeout: 10), .completed, "Cycle \(cycle): the 2D lesson steps")
+            }
+        }
+    }
+
     func testLessonCompletion() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("2"); command("p")
@@ -1279,6 +1524,378 @@ final class HUDUITests: XCTestCase {
             XCTAssertEqual(pause.frame, pauseFrame, "\(title): Pause/Run/Resume changed size after stepping")
             command("r")
         }
+    }
+
+    // MARK: Fluid Lab A5 — speed and spin
+
+    private func waitForText(_ id: String, containing fragment: String, timeout: TimeInterval = 8,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.staticTexts[id]
+        let predicate = NSPredicate(format: "value CONTAINS %@", fragment)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout)
+        XCTAssertEqual(result, .completed, "\(id) should contain “\(fragment)”; got \(String(describing: element.value))", file: file, line: line)
+    }
+    private func captureProbe(_ name: String) {
+        for window in ["FluidDynamicsMetalOSX", "Simulation Controls"] {
+            let capture = XCTAttachment(screenshot: app.windows[window].screenshot())
+            capture.name = "Mac-probe-\(name)-\(window)"; capture.lifetime = .keepAlways; add(capture)
+        }
+    }
+
+    func testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        let inspect = app.checkBoxes["lab.probe.inspect"]
+        XCTAssertTrue(inspect.waitForExistence(timeout: 5))
+        inspect.click()
+        waitForText("lab.probe.prompt", containing: "tiny wheel")
+        app.buttons["lab.probe.predictCore"].click()
+        app.buttons["lab.probe.core"].click()
+        waitForText("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        waitForText("lab.probe.readout", containing: "Clockwise spin")
+        app.buttons["lab.probe.pin"].click()
+        waitForText("lab.probe.pinned", containing: "A (double ring) · cell (89, 127) · step 0")
+        app.buttons["lab.probe.rim"].click()
+        waitForText("lab.probe.readout", containing: "cell (63, 127) · step 0")
+        waitForText("lab.probe.comparison", containing: "B moves faster; A spins faster. Fast motion is not the same as spin.")
+        captureProbe("paused-core-rim")
+        app.buttons["lab.probe.advance"].click()
+        waitForText("lab.probe.prompt", containing: "Speed measures motion past a point")
+        app.checkBoxes["lab.probe.calculation"].click()
+        waitForText("lab.probe.calculationText", containing: "ω ≈")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0", "Inspecting never advances the lesson")
+        // Locks need a sampled range; locking and unlocking keeps the step.
+        app.checkBoxes["field.3"].click()
+        app.checkBoxes["lab.scale.curl"].click()
+        waitForText("lab.scale.summary", containing: "Locked")
+        app.checkBoxes["lab.scale.curl"].click()
+        waitForText("lab.scale.summary", containing: "Auto")
+        // Step clears A so the comparison is always same-step.
+        command(XCUIKeyboardKey.rightArrow.rawValue)
+        XCTAssertTrue(app.staticTexts["Step 1"].waitForExistence(timeout: 5))
+        waitForText("lab.probe.pinned", containing: "A: none pinned")
+        waitForText("lab.probe.readout", containing: "step 1")
+        // Running shows its step; Pin pauses and waits for the represented step.
+        app.buttons["transport.pause"].click()
+        app.buttons["lab.probe.pin"].click()
+        XCTAssertTrue(app.buttons["Resume simulation"].waitForExistence(timeout: 5), "Pin pauses")
+        waitForText("lab.probe.pinned", containing: "A (double ring) · cell (63, 127)")
+        captureProbe("pinned-after-run")
+        command("r")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        waitForText("lab.probe.pinned", containing: "A: none pinned")
+        waitForText("lab.probe.readout", containing: "step 0")
+        inspect.click()
+        XCTAssertFalse(app.staticTexts["lab.probe.readout"].isHittable, "Leaving Inspect dismisses the inspector")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+    }
+
+    func testProbeOppositeRotationRetryCanvasClicksAndLetterbox() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Opposite rotation"].click()
+        app.checkBoxes["lab.probe.inspect"].click()
+        app.radioButtons["Right vortex"].click()
+        app.buttons["lab.probe.core"].click()
+        waitForText("lab.probe.readout", containing: "cell (166, 127)")
+        waitForText("lab.probe.readout", containing: "Anticlockwise spin")
+        // Clicking the canvas selects a cell and never adds dye, pauses differently or steps.
+        let panel = app.windows["Simulation Controls"]
+        panel.buttons[XCUIIdentifierCloseWindow].click()
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).click()
+        app.typeKey("k", modifierFlags: [.command, .option])
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        waitForText("lab.probe.readout", containing: "B · cell (")
+        XCTAssertFalse((app.staticTexts["lab.probe.readout"].value as? String ?? "").contains("(166, 127)"), "Canvas click must move B")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
+        XCTAssertTrue(app.buttons["Run"].exists || app.buttons["Resume simulation"].exists, "Canvas clicks keep the lesson paused")
+        let before = app.staticTexts["lab.probe.readout"].value as? String
+        let frame = canvas.frame
+        if abs(frame.width - frame.height) > 80 {
+            panel.buttons[XCUIIdentifierCloseWindow].click()
+            let offset = frame.width > frame.height ? CGVector(dx: 0.01, dy: 0.5) : CGVector(dx: 0.5, dy: 0.99)
+            canvas.coordinate(withNormalizedOffset: offset).click()
+            app.typeKey("k", modifierFlags: [.command, .option])
+            XCTAssertTrue(panel.waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["lab.probe.readout"].value as? String, before, "Letterbox clicks are rejected")
+        }
+        captureProbe("opposite-right-core")
+        command("1")
+        XCTAssertEqual(app.checkBoxes["lab.probe.inspect"].value as? Int ?? 0, 0, "Lesson change turns Inspect off")
+    }
+
+    // MARK: Fluid Lab B4/C3 — grid, paths and circulation
+
+    private func captureLab(_ name: String) {
+        for window in ["FluidDynamicsMetalOSX", "Simulation Controls"] {
+            let capture = XCTAttachment(screenshot: app.windows[window].screenshot())
+            capture.name = "Mac-lab-\(name)-\(window)"; capture.lifetime = .keepAlways; add(capture)
+        }
+    }
+    private func step(_ count: Int) {
+        let before = Int((app.staticTexts["stepCount"].value as? String ?? "Step 0").dropFirst(5)) ?? 0
+        for _ in 0..<count { command(XCUIKeyboardKey.rightArrow.rawValue) }
+        XCTAssertTrue(app.staticTexts["Step \(before + count)"].waitForExistence(timeout: 10))
+    }
+    /// Clicks the canvas with the controls panel out of the way, then reopens it.
+    private func clickCanvas(_ offset: CGVector) {
+        let panel = app.windows["Simulation Controls"]
+        panel.buttons[XCUIIdentifierCloseWindow].click()
+        app.windows["FluidDynamicsMetalOSX"].coordinate(withNormalizedOffset: offset).click()
+        app.typeKey("k", modifierFlags: [.command, .option])
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+    }
+    private func readout(_ id: String) -> String { app.staticTexts[id].value as? String ?? "" }
+
+    func testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("4")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Strong"].click()
+        let show = app.checkBoxes["lab.grid.show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        waitForText("lab.grid.prompt", containing: "what happens to its area")
+        XCTAssertFalse(app.staticTexts["lab.grid.readout"].exists, "The reading waits for a prediction")
+        app.buttons["lab.grid.predict.1"].click()
+        waitForText("lab.grid.readout", containing: "Cell (4, 4) · step 0")
+        waitForText("lab.grid.readout", containing: "A/A₀ = 1.000")
+        step(20)
+        waitForText("lab.grid.readout", containing: "step 20")
+        app.buttons["lab.grid.cell.right"].click()
+        waitForText("lab.grid.readout", containing: "Cell (5, 4) · step 20")
+        // Selecting by clicking never stirs or steps.
+        app.checkBoxes["lab.grid.select"].click()
+        clickCanvas(CGVector(dx: 0.36, dy: 0.62))
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 20")
+        XCTAssertFalse(readout("lab.grid.readout").contains("Cell (5, 4)"), "A canvas click selects another cell")
+        captureLab("grid-strong-step20")
+        // Strong stirring eventually folds the selected cell: the reading discloses it instead of a ratio.
+        app.buttons["transport.pause"].click()
+        let unreliable = NSPredicate(format: "value CONTAINS 'Unreliable' OR value CONTAINS 'unreliable'")
+        let found = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: unreliable, object: app.staticTexts["lab.grid.readout"])], timeout: 30)
+        app.buttons["transport.pause"].click()
+        XCTAssertEqual(found, .completed, "Strong stirring must reach an unreliable outline; got \(readout("lab.grid.readout"))")
+        let paused = app.staticTexts["stepCount"].value as? String
+        app.checkBoxes["lab.grid.why"].click()
+        waitForText("lab.grid.whyText", containing: "within a few percent")
+        app.checkBoxes["lab.grid.calculation"].click()
+        waitForText("lab.grid.calculationText", containing: "32 boundary points")
+        // Styles change only the picture.
+        for style in ["Ink", "Engraved", "Plain"] {
+            app.radioButtons[style].click()
+            XCTAssertEqual(app.staticTexts["stepCount"].value as? String, paused, "Changing style never steps or reseeds")
+            if style == "Engraved" { captureLab("grid-engraved") }
+        }
+        command("r")
+        waitForText("lab.grid.readout", containing: "step 0")
+        XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Restart keeps the grid shown")
+    }
+
+    func testStreamlineAndTrailShareASeedAndRestartTogether() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("2")
+        app.checkBoxes["lab.paths.streamline"].click()
+        app.checkBoxes["lab.paths.trail"].click()
+        waitForText("lab.paths.prompt", containing: "dashed streamline")
+        XCTAssertFalse(app.staticTexts["lab.paths.readout"].exists)
+        app.buttons["lab.paths.predict.0"].click()
+        waitForText("lab.paths.readout", containing: "Step 0")
+        step(30)
+        waitForText("lab.paths.readout", containing: "Step 30")
+        waitForText("lab.paths.readout", containing: "Trail since step 0")
+        captureLab("paths-advection-step30")
+        app.buttons["lab.paths.seed.up"].click()
+        waitForText("lab.paths.readout", containing: "Trail since step 30")
+        app.checkBoxes["lab.paths.place"].click()
+        clickCanvas(CGVector(dx: 0.45, dy: 0.4))
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 30", "Placing the seed never steps")
+        waitForText("lab.paths.readout", containing: "Trail since step 30")
+        XCTAssertFalse(readout("lab.paths.readout").contains("seed (179.2, 120.0)"), "A canvas click moves the seed")
+        captureLab("paths-seed-placed")
+        app.buttons["lab.paths.seed.reset"].click()
+        waitForText("lab.paths.readout", containing: "seed (179.2, 128.0)")
+        app.checkBoxes["lab.paths.why"].click()
+        waitForText("lab.paths.whyText", containing: "frozen at this step")
+        app.checkBoxes["lab.paths.calculation"].click()
+        waitForText("lab.paths.calculationText", containing: "midpoint steps of 0.5 cell")
+        command("3")
+        XCTAssertEqual(app.checkBoxes["lab.paths.streamline"].value as? Int, 0, "Changing lesson resets the tools")
+    }
+
+    func testCirculationLoopComparesBoundaryAndAreaForOppositeCores() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Opposite rotation"].click()
+        app.checkBoxes["lab.loop.show"].click()
+        waitForText("lab.loop.prompt", containing: "Opposite rotation")
+        XCTAssertFalse(app.staticTexts["lab.loop.readout"].exists, "No number before a prediction")
+        app.radioButtons["Both cores"].click()
+        app.buttons["lab.loop.predict.2"].click()
+        waitForText("lab.loop.readout", containing: "radius 64.0")
+        waitForText("lab.loop.readout", containing: "∮ u·dl = 0.00")
+        waitForText("lab.loop.readout", containing: "One core alone: −125.")
+        waitForText("lab.loop.feedback", containing: "as you predicted")
+        captureLab("loop-opposite-both")
+        app.checkBoxes["lab.loop.calculation"].click()
+        waitForText("lab.loop.calculationText", containing: "512 midpoint samples")
+        app.buttons["lab.loop.resolution.0"].click()
+        waitForText("lab.loop.calculationText", containing: "128 midpoint samples")
+        app.buttons["lab.loop.move.right"].click()
+        waitForText("lab.loop.readout", containing: "centre (132.0, 128.0)")
+        app.checkBoxes["lab.loop.contours"].click()
+        waitForText("lab.loop.contourLegend", containing: "locked range")
+        // Clicking near the edge recentres the loop where it cannot be measured.
+        let frame = app.windows["FluidDynamicsMetalOSX"].frame
+        let side = min(frame.width, frame.height) / max(frame.width, 1)
+        clickCanvas(CGVector(dx: frame.width >= frame.height ? 0.5 + 0.40 * side : 0.92, dy: 0.5))
+        waitForText("lab.loop.readout", containing: "No reading")
+        XCTAssertFalse(readout("lab.loop.readout").contains("∮"))
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0", "Loop interaction never steps")
+        app.radioButtons["One core"].click()
+        waitForText("lab.loop.readout", containing: "radius 30.0")
+        adjustment.click(); adjustment.menuItems["Same rotation"].click()
+        XCTAssertEqual(app.checkBoxes["lab.loop.show"].value as? Int, 1, "Changing the adjustment restarts but keeps the loop")
+        app.radioButtons["Both cores"].click()
+        app.buttons["lab.loop.predict.0"].click()
+        waitForText("lab.loop.readout", containing: "both cores ÷ one core = 1.27")
+        captureLab("loop-same-both")
+        app.checkBoxes["lab.loop.why"].click()
+        waitForText("lab.loop.whyText", containing: "not of every flow")
+    }
+
+    func testEquationExplorerCapturesOneStepAndReplaysEveryStage() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let show = app.checkBoxes["lab.projection.show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        waitForText("lab.projection.status", containing: "without changing the simulation")
+        app.buttons["lab.projection.capture.arm"].click()
+        waitForText("lab.projection.status", containing: "Armed")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0", "Arming never steps")
+        step(1)
+        waitForText("lab.projection.status", containing: "Captured step 0 → 1.")
+        XCTAssertFalse(app.staticTexts["lab.projection.readout"].exists, "No number before a prediction")
+        app.buttons["lab.projection.predict.1"].click()
+        waitForText("lab.projection.readout", containing: "% removed")
+        waitForText("lab.projection.feedback", containing: "Measured:")
+        XCTAssertTrue(app.descendants(matching: .any)["lab.projection.plot"].exists, "Residual plot")
+        for (index, stage) in ["Velocity at the start", "Dye after transport", "Velocity after transport", "external force",
+                               "swirl enhancement", "Divergence before", "Pressure", "pressure correction", "Divergence after"].enumerated() {
+            app.buttons["lab.projection.stage.\(index + 1)"].click()
+            XCTAssertTrue((app.buttons["lab.projection.stage.\(index + 1)"].title).contains(stage))
+            waitForText("lab.projection.scale", containing: index == 1 ? "square-root" : "Common scale")
+            if index == 5 { captureLab("projection-divergence-before") }
+        }
+        app.radioButtons["5"].click()
+        waitForText("lab.projection.stageReadout", containing: "after 5 iterations")
+        captureLab("projection-divergence-after-5")
+        app.buttons["lab.projection.stage.7"].click()
+        app.radioButtons["0"].click()
+        waitForText("lab.projection.stageReadout", containing: "Pressure after 0 iterations")
+        app.checkBoxes["lab.projection.calculation"].click()
+        waitForText("lab.projection.calculationText", containing: "checkerboard")
+        app.checkBoxes["lab.projection.why"].click()
+        waitForText("lab.projection.whyText", containing: "not a calibrated viscosity")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 1", "Browsing never steps")
+        app.buttons["lab.projection.stage.0"].click()
+        app.buttons["lab.projection.capture.clear"].click()
+        waitForText("lab.projection.status", containing: "without changing the simulation")
+        // Restart clears an armed capture; arming again captures the next step.
+        app.buttons["lab.projection.capture.arm"].click()
+        app.buttons["transport.restart"].click()
+        waitForText("lab.projection.status", containing: "without changing the simulation")
+        app.buttons["lab.projection.capture.arm"].click(); step(1)
+        waitForText("lab.projection.status", containing: "Captured step 0 → 1.")
+        show.click()
+        XCTAssertFalse(app.buttons["lab.projection.capture.arm"].exists, "Closing hides the explorer")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 1")
+    }
+
+    func testPhysicalExperimentJourney() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        let show = app.checkBoxes["lab.physical.show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        // Opening pauses Free Play: its step counter stays put until the experiment closes.
+        let freePlayStep = app.staticTexts["stepCount"].value as? String
+        waitForText("lab.physical.units", containing: "ν = 0.1 L²/T")
+        waitForText("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        app.buttons["lab.physical.predict.0"].click()
+        app.buttons["lab.physical.step"].click()
+        waitForText("lab.physical.readout", containing: "1 step ·")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "Finished at the verified end time", timeout: 60)
+        waitForText("lab.physical.feedback", containing: "Consistent with the run")
+        waitForText("lab.physical.readout", containing: "t = 1.000 T")
+        XCTAssertTrue(app.descendants(matching: .any)["lab.physical.plot"].exists, "Measured and exact energy plot")
+        captureLab("physical-swirl-finished")
+        app.radioButtons["Channel flow"].click()
+        waitForText("lab.physical.units", containing: "g = 0.8 L/T²")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "Finished at the verified end time", timeout: 90)
+        waitForText("lab.physical.readout", containing: "centre u = 0.99")
+        captureLab("physical-channel-finished")
+        app.radioButtons["Flow past a cylinder"].click()
+        waitForText("lab.physical.units", containing: "Re = UD/ν = 100")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "t = 6.", timeout: 90)
+        app.buttons["lab.physical.pause"].click()
+        XCTAssertTrue(app.buttons["lab.physical.run"].waitForExistence(timeout: 5), "Pause is immediate")
+        captureLab("physical-cylinder-re100")
+        app.checkBoxes["lab.physical.calculation"].click()
+        waitForText("lab.physical.calculationText", containing: "St = fD/U")
+        app.checkBoxes["lab.physical.legacy"].click()
+        waitForText("lab.physical.legacyText", containing: "not viscosity")
+        app.radioButtons["Re 20"].click()
+        waitForText("lab.physical.units", containing: "Re = UD/ν = 20")
+        waitForText("lab.physical.readout", containing: "0 steps")
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "t = 0.", timeout: 10)
+        app.buttons["lab.physical.restart"].click()
+        waitForText("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        show.click()
+        XCTAssertFalse(app.buttons["lab.physical.run"].exists, "Closing hides the experiment")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, freePlayStep, "Free Play did not advance")
+    }
+
+    func testComparisonAdvancesAAndBTogether() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let show = app.checkBoxes["lab.compare.show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.click()
+        waitForText("lab.compare.setup", containing: "10 pressure iterations")
+        XCTAssertFalse(app.checkBoxes["lab.loop.show"].exists, "Other tools are off while comparing")
+        app.radioButtons["Rotation"].click()
+        waitForText("lab.compare.setup", containing: "opposite rotation")
+        XCTAssertFalse(app.staticTexts["lab.compare.readout"].exists, "No number before a prediction")
+        app.buttons["lab.compare.predict.1"].click()
+        waitForText("lab.compare.readout", containing: "Step 0 (latest; both runs at step 0)")
+        step(3)
+        waitForText("lab.compare.readout", containing: "Step 3 (latest; both runs at step 3)")
+        waitForText("lab.compare.feedback", containing: "So far, at step 3")
+        captureLab("compare-default-view")
+        app.radioButtons["A − B"].click()
+        waitForText("lab.compare.layout", containing: "Showing A − B.")
+        captureLab("compare-difference")
+        app.buttons["lab.compare.cursor.back"].click()
+        waitForText("lab.compare.readout", containing: "Step 2 of 3 recorded")
+        app.buttons["lab.compare.cursor.latest"].click()
+        waitForText("lab.compare.readout", containing: "Step 3 (latest")
+        XCTAssertTrue(app.descendants(matching: .any)["lab.compare.energyPlot"].exists, "Energy history")
+        app.checkBoxes["lab.compare.calculation"].click()
+        waitForText("lab.compare.calculationText", containing: "at most 601 entries")
+        app.buttons["transport.restart"].click()
+        waitForText("lab.compare.readout", containing: "Step 0 (latest; both runs at step 0)")
+        show.click()
+        XCTAssertTrue(app.checkBoxes["lab.loop.show"].waitForExistence(timeout: 5), "Tools return after the comparison")
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
     }
 
     private func command(_ key: String) {

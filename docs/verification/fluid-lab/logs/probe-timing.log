@@ -1,0 +1,8 @@
+baseline run p95 GPU ms: 3.2068, 3.2890, 3.2156; median 3.2156
+probe    run p95 GPU ms: 3.2146, 3.2696, 3.4459; median 3.2696
+ratio 1.0168 (budget ≤ 1.10); device Apple M3 Pro; drawable 2048×2048 bgra8; field Vorticity + arrows
+probe result buffer: 168 B; glyphs use setVertexBytes (no allocation)
+run 1: allocated before 18120704 B, after baseline 18120704 B, after probe 18120704 B
+run 2: allocated before 18120704 B, after baseline 18120704 B, after probe 18120704 B
+run 3: allocated before 18120704 B, after baseline 18120704 B, after probe 18120704 B
+PASS: timing

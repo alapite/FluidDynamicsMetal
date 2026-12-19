@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G2/G3 overlay performance review — FluidDynamicsMetal</title>
+<link rel="alternate" type="application/json" href="G2-overlay-review.json">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f4;color:#193447;font:17px/1.55 system-ui,sans-serif}
+article{max-width:54rem;margin:auto;background:white}
+header,main,footer{padding:2rem clamp(1rem,5vw,3.4rem)}
+header{background:#102f44;color:#fff;border-bottom:5px solid #e1a44a}
+header p,footer{font-size:.9rem}header p{color:#b6e8df}
+h1,h2{font-family:Georgia,serif;line-height:1.13;text-wrap:balance}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.45em 0}
+h2{font-size:1.75rem;margin:1.6em 0 .65em;border-top:1px solid #b7ccd1;padding-top:.7em}
+h3{color:#08685f;font-size:1.1rem;margin-bottom:.3em}
+p{margin:.5em 0 1em}li{margin-bottom:.45em}
+aside,figure,pre{margin:1.2em 0;padding:1em;background:#edf6f4;border-left:4px solid #14766b}
+table{width:100%;border-collapse:collapse;font-size:.9em;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.52em .28em;vertical-align:top;border-bottom:1px solid #d2dfe1}
+th{color:#075e59}th:first-child,td:first-child,.text td,.text th{text-align:left}
+caption,figcaption{font-size:.92em;text-align:left;color:#415b69;padding:.6em 0}
+code,pre{font-size:.88em;overflow-wrap:anywhere}pre{white-space:pre-wrap}
+.bar{display:grid;grid-template-columns:6em 1fr 4em;align-items:center;gap:.65em;margin:.4em 0;font-size:.9em}
+.bar span{background:#d3e3e4;border-right:2px solid #9b5712}.bar i{display:block;height:.85em;background:#204d6a}.bar.trim i{background:#108273}
+footer{border-top:1px solid #b7ccd1;color:#415b69}
+@media(max-width:540px){body{font-size:15px}table{font-size:.8em}th,td{padding:.55em .15em}}
+@media print{@page{margin:15mm}body{background:white;font-size:10.5pt}header,main,footer{background:white;color:#193447;padding:0}header p{color:#08685f}h1{font-size:26pt}h2{font-size:17pt}h2,h3,caption{break-after:avoid}tr,figure,aside,pre,table{break-inside:avoid}figure{print-color-adjust:exact;-webkit-print-color-adjust:exact}p,li{orphans:3;widows:3}}
+</style>
+</head>
+<body>
+<article>
+<header>
+<p>FluidDynamicsMetal &nbsp; / &nbsp; Engineering review &nbsp; / &nbsp; 16 December 2026</p>
+<h1>What the G2 overlay timing gate measures</h1>
+<div>Follow-up for the G2/G3 investigator · Apple M3 Pro · Revision <code>af1c9b5</code></div>
+</header>
+<main>
+<aside><strong>Recommendation: keep the overlays live and retain the 1.25× budget.</strong> All four fresh runs passed the production timing check. Keep Engraved LIC paused-only. Measure sustained frame cost alongside command-buffer latency before deciding whether the renderer needs larger changes.</aside>
+<p>The original 1.321× result warrants keeping in the record. Competing GPU work is a plausible explanation, but the available evidence does not establish the cause. The main new finding is that overlay cost looks different depending on what we measure. For Vortices, the original shaders added about <strong>2% to p95 command-buffer duration</strong> and <strong>16% to elapsed GPU time per frame</strong> in the same diagnostic experiment.</p>
+<p>This review covers the overlay performance question in §2 of <code>INVESTIGATION-G2.md</code>. The separate material-area issue was addressed in S1. All new experiments used temporary builds. No application code, production test, threshold or fallback policy changed.</p>
+
+<h2>1. Reconstructing the original failure</h2>
+<p>The best historical comparison is the failed matrix run and its corresponding standalone rerun. The later S1 revision changed the pressure solver and when markers advance, so its timings provide context rather than a controlled comparison.</p>
+<table>
+<caption>Two interacting vortices · median of three run-level p95 GPU durations</caption>
+<thead><tr><th scope="col">Run</th><th scope="col">Baseline</th><th scope="col">Overlays</th><th scope="col">Ratio</th></tr></thead>
+<tbody>
+<tr><td>Original matrix</td><td>3.2679 ms</td><td>4.3160 ms</td><td><strong>1.321×</strong></td></tr>
+<tr><td>Standalone rerun</td><td>3.2692 ms</td><td>3.7811 ms</td><td>1.157×</td></tr>
+<tr><td>After S1</td><td>3.2319 ms</td><td>3.8564 ms</td><td>1.193×</td></tr>
+</tbody>
+</table>
+<p>The baseline changed by just 0.04% between the failure and rerun. Overlay duration fell by 12.4%. Every overlay sample in the failed run exceeded every sample in the rerun. The original baseline allowed 4.085 ms at the 1.25× threshold; the measured median exceeded that allowance by 0.231 ms.</p>
+<p>The earlier two-process experiment raised absolute GPU durations, but the Vortices ratios were 1.077–1.118×. That establishes sensitivity to other work. It did not reproduce the 1.321× result. There is no synchronized GPU utilization or frequency trace for the failure, so the most accurate classification is <strong>an isolated over-budget result with an unresolved cause</strong>.</p>
+
+<h2>2. Repeating the complete timing sequence</h2>
+<p>The scratch <code>OverlayGateHarness.swift</code> omitted the expensive every-step Engraved configuration and disabled the budget assertion. In the production sequence, Engraved runs immediately before the next baseline. That difference raised a testable question: could workload order explain the failed ratio?</p>
+<p>I compiled the original and patched 2D shaders separately using Apple Metal 32023.928. Both used the same source revision and compiler. I then ran the unmodified <code>Tests/Integration/LabGateHarness.swift</code> timing mode with optimized Swift and the Metal debug layer disabled. These were scratch builds, not a complete Xcode validation run.</p>
+<ul>
+<li>Apple M3 Pro; 2048 × 2048 BGRA8 render target; velocity arrows enabled.</li>
+<li>Strong stirring for Stretching; same-sign rotation for Vortices.</li>
+<li>One warmup per configuration, then three interleaved 600-step runs with three command buffers in flight. The gate divides the median overlay p95 by the median baseline p95.</li>
+<li>Original → patched → patched → original order to reduce drift bias. No competing builds or synthetic load generators were launched during measurement.</li>
+</ul>
+<table>
+<caption>Production timing mode · ordinary overlays relative to baseline</caption>
+<thead><tr><th scope="col">Run / shaders</th><th scope="col">Stretching</th><th scope="col">Vortices</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><td>1 · Original</td><td>1.048×</td><td>0.996×</td><td>Pass</td></tr>
+<tr><td>2 · Patched</td><td>1.037×</td><td>1.008×</td><td>Pass</td></tr>
+<tr><td>3 · Patched</td><td>1.060×</td><td>0.982×</td><td>Pass</td></tr>
+<tr><td>4 · Original</td><td>1.026×</td><td>1.035×</td><td>Pass</td></tr>
+</tbody>
+</table>
+<p>Every ordinary overlay run passed. Ratios slightly below one should not be interpreted as a speedup. With line integral convolution (LIC) recalculated on every step, the combined workload reached <strong>1.299–1.402×</strong>. That supports the existing decision to render Engraved only while paused.</p>
+
+<h2>3. Why sustained cost looks higher</h2>
+<p>The gate measures each command buffer from <code>gpuStartTime</code> to <code>gpuEndTime</code>. Its 95th percentile describes the slower end of individual buffer durations. With three buffers in flight, the GPU can overlap work. Similar buffer durations therefore do not guarantee that the GPU finishes the same number of frames in a given interval.</p>
+<p>For a second view, I measured the GPU timeline occupied by an entire 600-frame run:</p>
+<aside><strong>Elapsed GPU time per frame</strong> = (last buffer’s GPU end − first buffer’s GPU start) ÷ 600</aside>
+<p>This measures the average time per submitted frame across the run, including idle gaps. It is not a measure of exclusive shader time, displayed frame rate or input latency.</p>
+<p>The diagnostic ran all six orderings of baseline, ordinary overlays and overlays with every-step LIC, once per lesson and shader library. That produced 72 measured runs plus 12 warmups. The following ratios use six-run medians, separate from the official three-run gate.</p>
+<table>
+<caption>Order diagnostic · lower is better for both ratios</caption>
+<thead><tr><th scope="col">Lesson / shaders</th><th scope="col">p95 ratio</th><th scope="col">Baseline → overlays<br>ms/frame</th><th scope="col">Frame cost ratio</th></tr></thead>
+<tbody>
+<tr><td>Stretching · Original</td><td>1.030×</td><td>1.787 → 2.001</td><td>1.120×</td></tr>
+<tr><td>Stretching · Patched</td><td>1.028×</td><td>1.797 → 1.997</td><td>1.111×</td></tr>
+<tr><td>Vortices · Original</td><td>1.021×</td><td>1.741 → 2.025</td><td>1.163×</td></tr>
+<tr><td>Vortices · Patched</td><td>1.031×</td><td>1.745 → 1.992</td><td>1.141×</td></tr>
+</tbody>
+</table>
+<figure>
+<strong>Vortices: additional cost over baseline</strong>
+<figcaption>Individual command buffers · p95 duration</figcaption>
+<div class="bar">Original<span><i style="width:8.4%"></i></span>2.1%</div>
+<div class="bar trim">Patched<span><i style="width:12.4%"></i></span>3.1%</div>
+<figcaption>Sustained workload · elapsed time per frame</figcaption>
+<div class="bar">Original<span><i style="width:65.2%"></i></span>16.3%</div>
+<div class="bar trim">Patched<span><i style="width:56.4%"></i></span>14.1%</div>
+<figcaption>Each track ends at +25%, the existing p95 budget shown for scale. The sustained metric is diagnostic only.</figcaption>
+</figure>
+<p>No individual ordering exceeded 1.10× for ordinary overlay p95 or 1.21× for sustained frame cost. Changing the sequence alone did not reproduce the failure. The original Vortices workload still required about 0.284 ms more per frame, even though the p95 ratio was close to one.</p>
+
+<h2>4. Reviewing the proposed shader changes</h2>
+<p>The original Metal System Trace provides the strongest evidence for where the patch saves work. These are median durations for individual encoder stages on Vortices at 2048². They should not be added to predict total frame time because stages can overlap.</p>
+<table>
+<caption>Earlier per-pass trace · microseconds</caption>
+<thead><tr><th scope="col">Stage</th><th scope="col">Original</th><th scope="col">Patched</th></tr></thead>
+<tbody>
+<tr><td>Field fragment, contours off</td><td>133.0</td><td>—</td></tr>
+<tr><td>Field fragment, contours on</td><td>322.1–361.4</td><td>286.8</td></tr>
+<tr><td>Loop glyph fragment</td><td>128.0–145.0</td><td>71.2</td></tr>
+<tr><td>Streamline trace</td><td>291.2–335.3</td><td>285.1–332.5</td></tr>
+<tr><td>Circulation measurement</td><td>315.9–354.8</td><td>307.5–353.3</td></tr>
+<tr><td>Streamline and trail vertices</td><td>89.1–92.2</td><td>60.4</td></tr>
+</tbody>
+</table>
+<h3>First choice: skip unnecessary loop-glyph work</h3>
+<p>Only invalid ring pixels need <code>atan2</code> and <code>fmod</code> to calculate the dash pattern. Only pixels close to the ring need the eight chevron tests. The largest possible distance from a chevron’s anchor is bounded by √(7.5² + 9²) ≈ 11.72 pixels, safely within the proposed 12-pixel band. The centre and radius handles still draw independently.</p>
+<p>The earlier trace shows a <strong>44–51% reduction in loop-fragment duration</strong>. The geometry is easy to check, making this the strongest individual change.</p>
+<h3>Second choice: prune contour levels with a numerical guard</h3>
+<p>The original evaluates six signed contour levels per pixel. The prototype checks which levels can fall within 1.3 line widths, allows 0.01 of a level interval for rounding and visits the candidates in their original order. Order matters when contours touch. The earlier nearest-level-only variant changed 4,056 pixels and should remain rejected.</p>
+<p>The earlier trace shows an <strong>11–21% reduction in field-fragment duration</strong>. Before adoption, guard the four float-to-integer bounds conversions. A finite positive extent does not guarantee that the scaled quotient fits an integer. Fall back to all six tests for nonfinite or extreme quotients, or clamp finite bounds before conversion while preserving empty ranges. Repeat pixel comparisons after changing the guard. No defect was seen in the tested presets.</p>
+<h3>How much does the whole frame improve?</h3>
+<p>For Vortices, the patched sustained span was about 0.033 ms shorter per frame. Treat that difference as suggestive: the ordering diagnostic ran the original library first, sampled each permutation only once, and even Stretching moved slightly despite using neither altered branch. The full gate showed no consistent overall p95 improvement.</p>
+<p>The previous trace-first and one-buffer experiments do not justify moving streamline computation earlier. Removing trace and loop measurement together did not consistently improve the ratio under either load condition. The negative slope in the empty-pass amplification experiment means the cost was below the test’s resolution, not that arbitrary load/store passes are free. I would defer pass merging and kernel rewrites unless a trace of a repeatable failure points to them.</p>
+
+<h2>5. Checking visual equivalence</h2>
+<p>I expanded the earlier 16-frame test to four combinations of target size and contour extent. Each set used same- and opposite-sign vortices at steps 0, 100, 300 and 600, with both a valid loop around both cores and an invalid loop clipped at the edge.</p>
+<table>
+<caption>SHA-256 comparison of the original and patched raw BGRA frame pairs</caption>
+<thead><tr><th scope="col">Target</th><th scope="col">Extent</th><th scope="col">Pairs</th><th scope="col">Different</th></tr></thead>
+<tbody>
+<tr><td>2048 × 2048</td><td>0.0784</td><td>16</td><td>0</td></tr>
+<tr><td>777 × 777</td><td>0.08</td><td>16</td><td>0</td></tr>
+<tr><td>513 × 513</td><td>0.00001</td><td>16</td><td>0</td></tr>
+<tr><td>321 × 321</td><td>0.012</td><td>16</td><td>0</td></tr>
+<tr><th scope="row">Total</th><td></td><td>64</td><td>0</td></tr>
+</tbody>
+</table>
+<p>All 64 pairs matched, covering 82,627,888 pixel locations. That is strong evidence for these fixtures on this GPU. It does not establish equivalence for every device, zoom level or arbitrary contour extent.</p>
+
+<h2>6. Recommended next steps</h2>
+<ol>
+<li><strong>Adopt the two small shader changes separately.</strong> Start with the loop glyph. Add the numerical guard to contour pruning, then repeat the frame comparisons and timing runs. Keep the solver and circulation measurements unchanged.</li>
+<li><strong>Record both latency and sustained cost.</strong> Retain the existing 1.25× p95 gate. Add sustained frame cost as a diagnostic until enough device and release data exists to justify a second threshold.</li>
+<li><strong>Isolate the performance run.</strong> Finish builds, correctness tests and simulator UI runs first. Record the environment, warm up the GPU, run matched configurations, then assess the release using the complete evidence.</li>
+</ol>
+<table class="text">
+<caption>Suggested evidence for each future timing run</caption>
+<thead><tr><th scope="col">Record</th><th scope="col">Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Median and p95 buffer durations</td><td>Distinguish typical latency from the slower tail.</td></tr>
+<tr><td>GPU span per frame</td><td>Expose sustained cost when work overlaps.</td></tr>
+<tr><td>Absolute milliseconds and ratios</td><td>Separate a slower workload from a faster baseline.</td></tr>
+<tr><td>Peak GPU allocation</td><td>Catch transient pressure missed by before/after snapshots.</td></tr>
+<tr><td>Thermal state and competing jobs</td><td>Put deviations in context. Capture synchronized utilization and frequency where available.</td></tr>
+</tbody>
+</table>
+<aside><strong>If the failure returns:</strong> preserve the first result, record the competing jobs and device state, then repeat once in isolation on the same build. Keep both outcomes. If repeatable, profile the failing condition and compare it with the same build without the competing job. A successful rerun does not erase the original failure.</aside>
+
+<h2>7. Reproduction and evidence index</h2>
+<p>Machine-readable companion: <code>G2-overlay-review.json</code>. Ratios are multipliers relative to baseline, not percentages.</p>
+<p>The findings above can be read offline. To rerun the experiments, use the FluidDynamicsMetal checkout at <code>af1c9b5</code> with the investigation files listed below, a Metal-capable Mac, Xcode’s Metal Toolchain and Python 3. The scratch files may need to be supplied separately from the commit. Run these commands sequentially from the repository root:</p>
+<pre><code>driver=docs/verification/fluid-lab/tools/investigation/overlay_crossover.py
+python3 "$driver" gate
+python3 "$driver" order
+python3 "$driver" pixels</code></pre>
+<p>The driver compiles temporary libraries and harnesses. <code>gate</code> preserves the production timing assertion. <code>order</code> is diagnostic only. In each lesson’s first block, the first three span values are warmups; use the span immediately before the lesson name. <code>pixels</code> compares raw frame hashes and checks file sizes.</p>
+<p>All paths below are relative to <code>docs/verification/fluid-lab/</code>.</p>
+<h3>New evidence</h3>
+<ul>
+<li><code>G2-overlay-crossover.md</code> — technical field notes.</li>
+<li><code>tools/investigation/overlay_crossover.py</code> — reproduction driver.</li>
+<li><code>logs/investigation/crossover-gate.log</code> — four production timing runs.</li>
+<li><code>logs/investigation/crossover-order.log</code> — 72 observations plus 12 warmups.</li>
+<li><code>logs/investigation/crossover-pixels.log</code> — four sets of frame comparisons.</li>
+</ul>
+<h3>Original investigation and supporting records</h3>
+<ul>
+<li><code>INVESTIGATION-G2.md</code> and <code>S1.md</code> — earlier conclusions and solver revision.</li>
+<li><code>tools/investigation/overlay-shader-prototype.patch</code> and <code>tools/investigation/PixelDumpHarness.swift</code> — required by the scratch driver across the three modes.</li>
+<li><code>logs/g2-matrix-integration.log</code>, <code>logs/g2-timing-rerun.log</code> and <code>logs/s1-lab-gate-timing.log</code> — historical comparisons.</li>
+<li>Under <code>logs/investigation/</code>: <code>overlay-system-trace.log</code>, <code>overlay-contention.log</code>, <code>overlay-amplification.log</code>, <code>overlay-one-in-flight.log</code>, <code>overlay-prototype-gate.log</code> and <code>overlay-trace-first-and-diagnostics.log</code>.</li>
+</ul>
+</main>
+<footer>FluidDynamicsMetal · G2/G3 performance review · 16 December 2026</footer>
+</article>
+</body>
+</html>

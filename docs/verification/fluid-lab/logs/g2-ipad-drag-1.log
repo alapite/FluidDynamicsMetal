@@ -1,0 +1,134 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetaliOS -configuration Debug -destination "platform=iOS Simulator,id=EB63BB8C-26EE-4857-9A42-4E690826FD42" CODE_SIGNING_ALLOWED=NO -resultBundlePath /private/tmp/claude-501/s/058454406722/scratchpad/matrix/ipad-drag-1.xcresult "-only-testing:FluidDynamicsMetaliOSUITests/HUDUITests/testFirstFreePlayDragDepositsDyeAtItsStart"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/private/tmp/claude-501/s/058454406722/scratchpad/matrix/ipad-drag-1.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'FluidDynamicsMetaliOSUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetaliOS' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetaliOS' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/iOS/Assets.xcassets /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 0002ac831bbf6c07695cb44bb3dda1cb
+Build description path: /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/XCBuildData/0002ac831bbf6c07695cb44bb3dda1cb.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/Info.plist /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/iOS/Info.plist (in target 'FluidDynamicsMetaliOS' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/iOS/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOS.build/Base.lproj/LaunchScreen-SBPartialInfo.plist -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOS.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOS.build/assetcatalog_generated_info.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/Info.plist
+warning: 'UIRequiresFullScreen' has been deprecated starting in iOS 26.0 and will be ignored in a future release. See the UIRequiresFullScreen documentation for more details. (in target 'FluidDynamicsMetaliOS' from project 'FluidDynamicsMetal')
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app (in target 'FluidDynamicsMetaliOS' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/FluidDynamicsMetaliOS.debug.dylib --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOS.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOS.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests.build/empty-FluidDynamicsMetaliOSUITests.plist (in target 'FluidDynamicsMetaliOSUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests.build/empty-FluidDynamicsMetaliOSUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest (in target 'FluidDynamicsMetaliOSUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/FluidDynamicsMetaliOSUITests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests-Runner.app/PlugIns/FluidDynamicsMetaliOSUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug-iphonesimulator/FluidDynamicsMetaliOSUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+2026-12-16 09:26:38.649935+0000 FluidDynamicsMetaliOSUITests-Runner[7962:110275931] [Default] Running tests...
+2026-12-16 09:26:38.671557+0000 FluidDynamicsMetaliOSUITests-Runner[7962:110275931] [UIKit App Config] Update the Info.plist: Launch screens will soon be required.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-16 09:26:41.014.
+Test Suite 'FluidDynamicsMetaliOSUITests.xctest' started at 2026-12-16 09:26:41.015.
+Test Suite 'HUDUITests' started at 2026-12-16 09:26:41.015.
+Test Case '-[FluidDynamicsMetaliOSUITests.HUDUITests testFirstFreePlayDragDepositsDyeAtItsStart]' started.
+    t =     0.00s Start Test at 2026-12-16 09:26:41.016
+    t =     0.29s Set Up
+    t =     0.29s     Open ro.andreisergiupitis.FluidDynamicsMetaliOS
+    t =     0.29s         Launch ro.andreisergiupitis.FluidDynamicsMetaliOS
+2026-12-16 09:26:41.754 xcodebuild[7599:110273336] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 09:26:41.755 xcodebuild[7599:110273336] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.01s             Setting up automation session
+    t =     2.72s             Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     4.40s Waiting 10.0s for "lessonCanvas" Image to exist
+    t =     5.47s     Checking `Expect predicate `existsNoRetry == 1` for object "lessonCanvas" Image`
+    t =     5.47s         Checking existence of `"lessonCanvas" Image`
+    t =     5.53s Press Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'[0.23, 0.17] for 0.5 seconds, then drag to Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'[0.68, 0.24] with velocity of 250.00 pixels per second, and then hold for 0.2 seconds 
+    t =     5.54s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     5.54s     Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     5.56s     Check for interrupting elements affecting "FluidDynamicsMetal" Application
+    t =     5.59s         Wait for com.apple.springboard to idle
+    t =     5.66s     Synthesize event
+    t =     5.66s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     5.68s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     5.69s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     5.71s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     5.72s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     8.69s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     8.70s Waiting 5.0s for "lessonCanvas" Image to not exist
+    t =     9.77s     Checking `Expect predicate `existsNoRetry == 0` for object "lessonCanvas" Image`
+    t =     9.77s         Checking existence of `"lessonCanvas" Image`
+    t =     9.81s Tap "transport.pause" Button
+    t =     9.81s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     9.81s     Find the "transport.pause" Button
+    t =     9.83s     Check for interrupting elements affecting "transport.pause" Button
+    t =     9.85s         Wait for com.apple.springboard to idle
+    t =     9.87s     Synthesize event
+    t =    10.17s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =    10.22s Checking existence of `Window (First Match)`
+    t =    10.23s Find the Window (First Match)
+    t =    10.45s Added attachment named 'First Free Play drag'
+    t =    10.45s Tear Down
+Test Case '-[FluidDynamicsMetaliOSUITests.HUDUITests testFirstFreePlayDragDepositsDyeAtItsStart]' passed (10.793 seconds).
+Test Suite 'HUDUITests' passed at 2026-12-16 09:26:51.810.
+	 Executed 1 test, with 0 failures (0 unexpected) in 10.793 (10.795) seconds
+Test Suite 'FluidDynamicsMetaliOSUITests.xctest' passed at 2026-12-16 09:26:51.811.
+	 Executed 1 test, with 0 failures (0 unexpected) in 10.793 (10.796) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 09:26:51.812.
+	 Executed 1 test, with 0 failures (0 unexpected) in 10.793 (10.797) seconds
+2026-12-16 09:26:52.155 xcodebuild[7599:110273336] [MT] IDETestOperationsObserverDebug: 28.009 elapsed -- Testing started completed.
+2026-12-16 09:26:52.156 xcodebuild[7599:110273336] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-16 09:26:52.156 xcodebuild[7599:110273336] [MT] IDETestOperationsObserverDebug: 28.009 sec, +28.009 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/058454406722/scratchpad/matrix/ipad-drag-1.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

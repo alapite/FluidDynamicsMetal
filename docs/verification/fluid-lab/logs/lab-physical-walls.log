@@ -1,0 +1,11 @@
+| start | cells across | steps | wall s | GPU t | CG iterations/solve | rel. L2 vs steady profile | rel. L2 vs exact transient | order | max |v| (wall faces) | max |v| (all) | flux Σu Δy (mean over sections) | analytic gH³/(12ν) | section flux spread | RMS ∇·u |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| rest | 16 | 1024 | 0.32 | 8.0000 | 0.0 | 5.006e-03 | 5.341e-03 | — | 0.000e+00 | 0.000e+00 | 0.671623 | 0.666667 | 0.000e+00 | 0.000e+00 |
+| rest | 32 | 4096 | 1.08 | 8.0000 | 0.0 | 1.010e-03 | 1.333e-03 | 2.31 | 0.000e+00 | 0.000e+00 | 0.667720 | 0.666667 | 0.000e+00 | 0.000e+00 |
+| rest | 64 | 16384 | 4.28 | 8.0000 | 0.0 | 1.690e-04 | 3.218e-04 | 2.58 | 0.000e+00 | 0.000e+00 | 0.666738 | 0.666667 | 0.000e+00 | 0.000e+00 |
+walls, start from rest: relative profile L2 errors ["5.006e-03", "1.010e-03", "1.690e-04"] at t = 8 on 16/32/64 cells across
+| analytic profile | 16 | 1024 | 0.29 | 8.0000 | 0.0 | 5.344e-03 | 5.344e-03 | — | 0.000e+00 | 0.000e+00 | 0.671872 | 0.666667 | 0.000e+00 | 0.000e+00 |
+| analytic profile | 32 | 4096 | 1.08 | 8.0000 | 0.0 | 1.318e-03 | 1.318e-03 | 2.02 | 0.000e+00 | 0.000e+00 | 0.667955 | 0.666667 | 0.000e+00 | 0.000e+00 |
+| analytic profile | 64 | 16384 | 4.31 | 8.0000 | 0.0 | 2.591e-04 | 2.591e-04 | 2.35 | 0.000e+00 | 0.000e+00 | 0.666935 | 0.666667 | 0.000e+00 | 0.000e+00 |
+walls, start from the analytic profile: relative profile L2 errors ["5.344e-03", "1.318e-03", "2.591e-04"] at t = 8 on 16/32/64 cells across
+PASS: walls

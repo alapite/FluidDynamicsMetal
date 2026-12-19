@@ -1,0 +1,5 @@
+start 2026-12-17T12:12:47Z booted=0
+mac-build exit 0
+ios-build exit 0
+mac-test exit 0
+integration exit 1

@@ -1,0 +1,5 @@
+Dye carried by a flow (1.0 cells per step): velocity, dye, pressure, curl, particles, seed tracer and grid bitwise equal with every tool on vs off at steps 0, 1, 100, 600
+Two interacting vortices (Opposite rotation): velocity, dye, pressure, curl, particles, seed tracer and grid bitwise equal with every tool on vs off at steps 0, 1, 100, 600
+Stretching dye by stirring (Strong): velocity, dye, pressure, curl, particles, seed tracer and grid bitwise equal with every tool on vs off at steps 0, 1, 100, 600
+PASS: invariance
+2026-12-16 08:22:08.629 lab-gate[62452:110081183] Metal API Validation Enabled

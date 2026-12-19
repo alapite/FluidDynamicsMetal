@@ -1,0 +1,8 @@
+mac-build 0
+ios-build 0
+integration 1
+mac-test 65
+iphone-test 65
+ipad-test 65
+diff-check 0
+done

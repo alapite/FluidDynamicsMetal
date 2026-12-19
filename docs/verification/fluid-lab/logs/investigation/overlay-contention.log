@@ -1,0 +1,23 @@
+== round 1: shipped build, with a second timing process as GPU load
+Stretching dye by stirring · overlays: median 5.9524; ratio 1.063
+Two interacting vortices · overlays: median 6.0465; ratio 1.111
+Stretching dye by stirring · overlays:    (load process) median 5.9498; ratio 1.061
+Two interacting vortices · overlays:    (load process) median 6.0035; ratio 1.077
+== round 2: shipped build, with a second timing process as GPU load
+Stretching dye by stirring · overlays: median 6.3126; ratio 1.089
+Two interacting vortices · overlays: median 6.0724; ratio 1.101
+Stretching dye by stirring · overlays:    (load process) median 6.3173; ratio 1.076
+Two interacting vortices · overlays:    (load process) median 6.1625; ratio 1.118
+
+== overlays without trace or loop measurement (DrawOnlyHarness), quiet then under load
+quiet
+Stretching dye by stirring · overlays: median 4.1619; ratio 1.006
+Stretching dye by stirring · overlays without trace or loop measurement: median 4.0593; ratio 0.982
+Two interacting vortices · overlays: median 4.1525; ratio 1.007
+Two interacting vortices · overlays without trace or loop measurement: median 4.2217; ratio 1.023
+under load (second identical process running)
+Stretching dye by stirring · overlays: median 6.2412; ratio 1.055
+Stretching dye by stirring · overlays without trace or loop measurement: median 6.4535; ratio 1.091
+Two interacting vortices · overlays: median 6.1142; ratio 1.107
+Two interacting vortices · overlays without trace or loop measurement: median 5.9827; ratio 1.083
+(load process) Stretching overlays 1.061; without 1.073; Vortices overlays 1.089; without 1.086

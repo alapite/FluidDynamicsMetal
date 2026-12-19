@@ -1,0 +1,466 @@
+import Foundation
+import simd
+
+// Fluid Lab releases 2 and 3: pure state, math and copy for the material grid, paths and the
+// circulation loop. No Metal here, so the state harnesses can compile this file alone.
+//
+// Coordinates: "grid units" are continuous texture-cell coordinates with a top-left origin and y
+// down, so texel (c, r) covers [c, c + 1) × [r, r + 1). Mathematics uses y up; convert once with
+// `LabGridGeometry.math(_:)`. Cell spacing is one.
+
+// MARK: - Shared geometry and result slots
+
+enum LabGridGeometry {
+    /// Continuous grid point under a y-down view point, or nil in a letterbox region.
+    static func gridPoint(pointYDown point: CGPoint, boundsSize: CGSize, drawableSize: CGSize,
+                          viewport: LabViewport, grid: SIMD2<Int32>) -> SIMD2<Float>? {
+        guard boundsSize.width > 0, boundsSize.height > 0, drawableSize.width > 0, drawableSize.height > 0,
+              viewport.width > 0, viewport.height > 0, grid.x > 0, grid.y > 0,
+              point.x.isFinite, point.y.isFinite else { return nil }
+        let px = Double(point.x) * Double(drawableSize.width) / Double(boundsSize.width)
+        let py = Double(point.y) * Double(drawableSize.height) / Double(boundsSize.height)
+        let tx = (px - viewport.x) / viewport.width, ty = (py - viewport.y) / viewport.height
+        guard tx.isFinite, ty.isFinite, tx >= 0, ty >= 0, tx < 1, ty < 1 else { return nil }
+        return SIMD2(Float(tx * Double(grid.x)), Float(ty * Double(grid.y)))
+    }
+    /// y-down grid units → y-up mathematical coordinates with the same origin row flipped.
+    static func math(_ p: SIMD2<Double>, gridHeight: Double = 256) -> SIMD2<Double> { SIMD2(p.x, gridHeight - p.y) }
+}
+
+/// The latest accepted value of one tool, tagged with the snapshot it represents.
+struct LabResultSlot<Value: Equatable & Sendable>: Equatable, Sendable {
+    private(set) var selection: UInt64 = 0
+    private(set) var id: LabSnapshotID?
+    private(set) var value: Value?
+    private(set) var unavailable = false
+
+    /// A new selection supersedes in-flight requests and clears the stale value.
+    mutating func bumpSelection() { selection &+= 1; id = nil; value = nil; unavailable = false }
+    mutating func clear() { id = nil; value = nil; unavailable = false }
+    /// Accepts only the current generation and selection, never an older step. A nil value is a
+    /// failed or unavailable measurement: stale output is cleared and disclosed.
+    @discardableResult
+    mutating func accept(_ value: Value?, id: LabSnapshotID, generation: UInt64) -> Bool {
+        guard id.generation == generation, id.selection == selection else { return false }
+        if let current = self.id, current.step > id.step { return false }
+        self.id = id; self.value = value; unavailable = value == nil
+        return true
+    }
+}
+
+// MARK: - Display styles
+
+enum DisplayStyle: Int, CaseIterable, Sendable {
+    case plain, ink, engraved
+    var title: String { ["Plain", "Ink", "Engraved"][rawValue] }
+    var explanation: String {
+        ["Plain colours show the selected field.",
+         "Ink is a luminous dye colouring for looking, not measuring. It applies to the dye view only.",
+         "Engraved adds line integral convolution: noise smeared along the velocity frozen at this step. It shows direction, not speed, and is never used for readings. To keep the simulation smooth it is drawn while paused; running shows plain colours."][rawValue]
+    }
+}
+
+// MARK: - Material grid (B1, B2)
+
+enum MaterialLattice {
+    static let cells = 8
+    static let subdivisions = 8
+    static let nodesPerSide = cells * subdivisions + 1          // 65
+    static let nodeCount = nodesPerSide * nodesPerSide          // 4225, stable IDs row * 65 + column
+    /// Centred lattice from grid unit 64 to 192: lattice cells are 16 grid cells, nodes 2 apart.
+    static let origin: Float = 64
+    static let span: Float = 128
+    static var nodeSpacing: Float { span / Float(cells * subdivisions) }
+    static var cellSize: Float { span / Float(cells) }
+    static func id(column: Int, row: Int) -> Int { row * nodesPerSide + column }
+    /// Initial node position in grid units (y down).
+    static func initialPosition(id: Int) -> SIMD2<Float> {
+        SIMD2(origin + nodeSpacing * Float(id % nodesPerSide), origin + nodeSpacing * Float(id / nodesPerSide))
+    }
+    static func contains(cell: SIMD2<Int32>) -> Bool { cell.x >= 0 && cell.y >= 0 && cell.x < Int32(cells) && cell.y < Int32(cells) }
+    static let defaultCell = SIMD2<Int32>(3, 3)
+    /// Boundary node IDs of a lattice cell, anticlockwise in mathematics (y up): down the left
+    /// edge, along the bottom, up the right edge, back along the top. `subdivisions` divides 8.
+    static func boundary(cell: SIMD2<Int32>, subdivisions s: Int = subdivisions) -> [Int] {
+        precondition(subdivisions % s == 0 && s > 0)
+        let stride = subdivisions / s
+        let left = Int(cell.x) * subdivisions, top = Int(cell.y) * subdivisions
+        let right = left + subdivisions, bottom = top + subdivisions
+        var ids: [Int] = []
+        for k in 0..<s { ids.append(id(column: left, row: top + k * stride)) }
+        for k in 0..<s { ids.append(id(column: left + k * stride, row: bottom)) }
+        for k in 0..<s { ids.append(id(column: right, row: bottom - k * stride)) }
+        for k in 0..<s { ids.append(id(column: right - k * stride, row: top)) }
+        return ids
+    }
+}
+
+/// One GPU node: position in normalized texture coordinates (y down), escaped flag, escape step.
+typealias MaterialNode = SIMD4<Float>
+
+enum ShapeReliability: Equatable, Sendable {
+    case reliable, exited, degenerate, selfIntersecting, underResolved
+    var description: String {
+        switch self {
+        case .reliable: return "Reliable"
+        case .exited: return "Unreliable: part of this cell has left the domain"
+        case .degenerate: return "Unreliable: the outline has collapsed"
+        case .selfIntersecting: return "Unreliable: the outline crosses itself; add resolution or choose another cell"
+        case .underResolved: return "Unreliable: 16 and 32 boundary points disagree by more than 1%"
+        }
+    }
+}
+
+struct CellAreaAssessment: Equatable, Sendable {
+    let cell: SIMD2<Int32>
+    /// Oriented areas in grid cells², from 32 (fine) and 16 (coarse) boundary points.
+    let area: Double
+    let coarseArea: Double
+    let initialArea: Double
+    let perimeter: Double
+    let initialPerimeter: Double
+    let reliability: ShapeReliability
+    var ratio: Double { area / initialArea }
+    var stretch: Double { perimeter / initialPerimeter }
+    var refinementDisagreement: Double { abs(area - coarseArea) / max(abs(area), 1e-12) }
+}
+
+enum MaterialGridMath {
+    /// Oriented (shoelace) area of a closed polygon in mathematical coordinates.
+    static func signedArea(_ points: [SIMD2<Double>]) -> Double {
+        guard points.count >= 3 else { return 0 }
+        var sum = 0.0
+        for k in points.indices {
+            let a = points[k], b = points[(k + 1) % points.count]
+            sum += a.x * b.y - b.x * a.y
+        }
+        return sum / 2
+    }
+    static func perimeter(_ points: [SIMD2<Double>]) -> Double {
+        points.indices.reduce(0) { $0 + simd_distance(points[$1], points[($1 + 1) % points.count]) }
+    }
+    /// True when no two non-adjacent edges intersect (proper or touching).
+    static func isSimple(_ points: [SIMD2<Double>]) -> Bool {
+        let n = points.count
+        guard n >= 3 else { return false }
+        func orient(_ a: SIMD2<Double>, _ b: SIMD2<Double>, _ c: SIMD2<Double>) -> Double {
+            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+        }
+        func onSegment(_ a: SIMD2<Double>, _ b: SIMD2<Double>, _ p: SIMD2<Double>) -> Bool {
+            min(a.x, b.x) <= p.x && p.x <= max(a.x, b.x) && min(a.y, b.y) <= p.y && p.y <= max(a.y, b.y)
+        }
+        for i in 0..<n {
+            let a = points[i], b = points[(i + 1) % n]
+            for j in (i + 1)..<n where j != i + 1 && !(i == 0 && j == n - 1) {
+                let c = points[j], d = points[(j + 1) % n]
+                let o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b)
+                if ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0)) { return false }
+                if (o1 == 0 && onSegment(a, b, c)) || (o2 == 0 && onSegment(a, b, d)) ||
+                   (o3 == 0 && onSegment(c, d, a)) || (o4 == 0 && onSegment(c, d, b)) { return false }
+            }
+        }
+        return true
+    }
+    /// Node positions in mathematical grid units (y up).
+    static func mathPoints(_ nodes: [MaterialNode], ids: [Int], grid: Double = 256) -> [SIMD2<Double>] {
+        ids.map { LabGridGeometry.math(SIMD2(Double(nodes[$0].x) * grid, Double(nodes[$0].y) * grid), gridHeight: grid) }
+    }
+    static func assess(nodes: [MaterialNode], cell: SIMD2<Int32>, grid: Double = 256) -> CellAreaAssessment? {
+        guard nodes.count == MaterialLattice.nodeCount, MaterialLattice.contains(cell: cell) else { return nil }
+        let fineIDs = MaterialLattice.boundary(cell: cell), coarseIDs = MaterialLattice.boundary(cell: cell, subdivisions: 4)
+        let fine = mathPoints(nodes, ids: fineIDs, grid: grid), coarse = mathPoints(nodes, ids: coarseIDs, grid: grid)
+        let side = Double(MaterialLattice.cellSize)
+        let area = signedArea(fine), coarseArea = signedArea(coarse)
+        let reliability: ShapeReliability
+        let length = perimeter(fine)
+        if fineIDs.contains(where: { nodes[$0].z != 0 }) { reliability = .exited }
+        else if !area.isFinite || !coarseArea.isFinite || !length.isFinite || length <= 1e-6 * side { reliability = .degenerate }
+        else if !isSimple(fine) { reliability = .selfIntersecting }
+        else if area <= 1e-6 * side * side { reliability = .degenerate }
+        else if abs(area - coarseArea) / abs(area) > 0.01 { reliability = .underResolved }
+        else { reliability = .reliable }
+        return CellAreaAssessment(cell: cell, area: area, coarseArea: coarseArea, initialArea: side * side,
+                                  perimeter: length, initialPerimeter: 4 * side, reliability: reliability)
+    }
+    /// The lattice cell whose current fine outline contains a y-down grid point.
+    static func cell(containing point: SIMD2<Float>, nodes: [MaterialNode], grid: Double = 256) -> SIMD2<Int32>? {
+        guard nodes.count == MaterialLattice.nodeCount else { return nil }
+        let p = LabGridGeometry.math(SIMD2(Double(point.x), Double(point.y)), gridHeight: grid)
+        for row in 0..<MaterialLattice.cells { for column in 0..<MaterialLattice.cells {
+            let cell = SIMD2<Int32>(Int32(column), Int32(row))
+            let polygon = mathPoints(nodes, ids: MaterialLattice.boundary(cell: cell), grid: grid)
+            var inside = false
+            for k in polygon.indices {
+                let a = polygon[k], b = polygon[(k + 1) % polygon.count]
+                if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
+            }
+            if inside { return cell }
+        } }
+        return nil
+    }
+}
+
+enum ShapePrediction: Int, CaseIterable, Sendable {
+    case grows, same, shrinks
+    var title: String { ["It grows", "About the same", "It shrinks"][rawValue] }
+}
+
+struct ShapeLab: Equatable, Sendable {
+    var showsGrid = false
+    var selectingCell = false
+    private(set) var cell = MaterialLattice.defaultCell
+    var result = LabResultSlot<CellAreaAssessment>()
+    var prediction: ShapePrediction?
+    var showsWhy = false
+    var showsCalculation = false
+    mutating func select(_ cell: SIMD2<Int32>) -> Bool {
+        guard MaterialLattice.contains(cell: cell), cell != self.cell else { return MaterialLattice.contains(cell: cell) }
+        self.cell = cell; result.bumpSelection(); return true
+    }
+}
+
+// MARK: - Paths (B3)
+
+enum FlowLineLimits {
+    static let stepLength: Float = 0.5          // grid cells per streamline step
+    static let maximumSteps = 512               // each direction
+    static let negligibleSpeed: Float = 1e-4    // cells per step
+    static let trailCapacity = 1024
+}
+
+/// Summary of one frozen streamline and the seed trail, computed on the CPU from a bounded copy.
+struct PathComparison: Equatable, Sendable {
+    let streamlinePoints: Int
+    let trailPoints: Int
+    let trailStartStep: Int
+    /// Largest distance from a trail point to the current streamline polyline, grid cells.
+    let maximumDeparture: Double
+    /// Distance from the newest trail point to the polyline.
+    let currentDeparture: Double
+    let endReasons: (forward: String, backward: String)
+    static func == (a: Self, b: Self) -> Bool {
+        a.streamlinePoints == b.streamlinePoints && a.trailPoints == b.trailPoints && a.trailStartStep == b.trailStartStep &&
+        a.maximumDeparture == b.maximumDeparture && a.currentDeparture == b.currentDeparture &&
+        a.endReasons.forward == b.endReasons.forward && a.endReasons.backward == b.endReasons.backward
+    }
+}
+
+enum FlowLineMath {
+    static func distance(from p: SIMD2<Double>, toPolyline line: [SIMD2<Double>]) -> Double {
+        guard let first = line.first else { return .infinity }
+        guard line.count > 1 else { return simd_distance(p, first) }
+        var best = Double.infinity
+        for k in 0..<(line.count - 1) {
+            let a = line[k], b = line[k + 1], v = b - a
+            let t = simd_length_squared(v) > 0 ? min(1, max(0, simd_dot(p - a, v) / simd_length_squared(v))) : 0
+            best = min(best, simd_distance(p, a + v * t))
+        }
+        return best
+    }
+    static func endReason(_ code: UInt32) -> String {
+        switch code {
+        case 1: return "boundary"
+        case 2: return "slow flow"
+        case 3: return "512 steps"
+        default: return "running"
+        }
+    }
+}
+
+enum PathPrediction: Int, CaseIterable, Sendable {
+    case follows, departs
+    var title: String { ["It follows the dashed line", "It can leave it"][rawValue] }
+}
+
+struct PathLab: Equatable, Sendable {
+    var showsStreamline = false
+    var showsTrail = false
+    var placingSeed = false
+    /// Shared seed for the streamline and the trail marker, grid units (y down).
+    private(set) var seed = SIMD2<Float>(179.2, 128)
+    /// Bumped when the seed moves: the trail restarts from the seed.
+    private(set) var seedGeneration: UInt64 = 0
+    var result = LabResultSlot<PathComparison>()
+    var prediction: PathPrediction?
+    var showsWhy = false
+    var showsCalculation = false
+    static func defaultSeed(for lesson: ExperimentID?) -> SIMD2<Float> {
+        switch lesson {
+        case .advection?: return SIMD2(179.2, 128)            // centre of the dye patch
+        case .interactingVortices?: return SIMD2(89.6, 102.4)  // above the left core
+        default: return SIMD2(128, 76.8)
+        }
+    }
+    static func isValidSeed(_ p: SIMD2<Float>, grid: Float = 256) -> Bool {
+        p.x.isFinite && p.y.isFinite && p.x >= 1 && p.y >= 1 && p.x <= grid - 1 && p.y <= grid - 1
+    }
+    mutating func placeSeed(_ p: SIMD2<Float>) -> Bool {
+        guard Self.isValidSeed(p) else { return false }
+        seed = p; seedGeneration &+= 1; result.bumpSelection(); return true
+    }
+    mutating func resetSeed(for lesson: ExperimentID?) {
+        seed = Self.defaultSeed(for: lesson); seedGeneration &+= 1; result.bumpSelection()
+    }
+}
+
+// MARK: - Circulation (C1–C3)
+
+/// Quadrature and coverage resolution for both estimators.
+enum LoopResolution: Int, CaseIterable, Sendable {
+    case coarse, medium, fine
+    var boundarySamples: Int { [128, 256, 512][rawValue] }
+    var coverageSamples: Int { [4, 8, 8][rawValue] }       // per cell edge
+    var title: String { ["Coarse (128 points, 4×4)", "Medium (256 points, 8×8)", "Fine (512 points, 8×8)"][rawValue] }
+}
+
+struct LoopCircle: Equatable, Sendable {
+    /// Centre in grid units (y down) and radius in cells.
+    var centre: SIMD2<Float>
+    var radius: Float
+    static let minimumRadius: Float = 4
+    /// Every boundary sample and every covered cell lies inside the centred-stencil region.
+    func isValid(grid: Float = 256) -> Bool {
+        centre.x.isFinite && centre.y.isFinite && radius.isFinite && radius >= Self.minimumRadius &&
+        centre.x - radius >= 2 && centre.y - radius >= 2 && centre.x + radius <= grid - 2 && centre.y + radius <= grid - 2
+    }
+}
+
+enum LoopPreset: Int, CaseIterable, Sendable {
+    case oneCore, bothCores
+    var title: String { ["One core", "Both cores"][rawValue] }
+    /// Measured on the step-zero seeds by Tests/Integration/test_lab_circulation.py (mode `presets`).
+    var circle: LoopCircle {
+        switch self {
+        case .oneCore: return LoopCircle(centre: SIMD2(89.6, 128), radius: 30)
+        case .bothCores: return LoopCircle(centre: SIMD2(128, 128), radius: 64)
+        }
+    }
+}
+
+struct CirculationReading: Equatable, Sendable {
+    let circle: LoopCircle
+    let resolution: LoopResolution
+    /// ∮ u·dl anticlockwise (y up) and ∬ ω dA, in cells²/step.
+    let lineIntegral: Double
+    let areaIntegral: Double
+    let coveredArea: Double
+    /// Locked-range candidate for contours: the frame's curl extent, never used as a reading.
+    let curlExtent: Float
+    var discrepancy: Double { abs(lineIntegral - areaIntegral) }
+}
+
+/// One dispatch measures the chosen loop and, for Both cores, the One core loop at the same step.
+struct CirculationResult: Equatable, Sendable {
+    let primary: CirculationReading
+    let reference: CirculationReading?
+}
+
+enum LoopPrediction: Int, CaseIterable, Sendable {
+    case double, same, nearZero
+    var title: String { ["About double one core", "About the same as one core", "Close to zero"][rawValue] }
+}
+
+struct LoopLab: Equatable, Sendable {
+    var shows = false
+    private(set) var circle = LoopPreset.oneCore.circle
+    var resolution = LoopResolution.fine
+    var result = LabResultSlot<CirculationResult>()
+    var showsContours = false
+    /// Symmetric contour range captured when contours were switched on; never adaptive.
+    var contourExtent: Float?
+    var prediction: LoopPrediction?
+    var showsWhy = false
+    var showsCalculation = false
+    mutating func setCircle(_ circle: LoopCircle) {
+        guard circle != self.circle, circle.centre.x.isFinite, circle.centre.y.isFinite, circle.radius.isFinite else { return }
+        self.circle = circle; result.bumpSelection()
+    }
+    mutating func setResolution(_ value: LoopResolution) {
+        guard value != resolution else { return }
+        resolution = value; result.bumpSelection()
+    }
+    func preset() -> LoopPreset? { LoopPreset.allCases.first { $0.circle == circle } }
+}
+
+// MARK: - Copy
+
+enum LabToolCopy {
+    static let gridHeading = "Material grid"
+    static let gridQuestion = "Can a patch get much longer without getting bigger?"
+    static let gridPrompt = "Predict: as the stirring stretches the highlighted cell, what happens to its area?"
+    static let gridWhy = "The grid moves exactly like the passive markers, so each cell keeps the same material. In an ideal incompressible fluid stretching and folding can make a cell's outline much longer without changing its area. This solver removes divergence approximately but closely (red-black over-relaxed pressure solve; markers move with the corrected velocity), so a cell's area stays within a few percent while its outline grows much faster; compare how fast each changes. Dye brightness cannot measure area: the solver smooths dye, and a brightness threshold changes with mixing and sampling."
+    static let gridSelectHelp = "While Select cell is on, clicking or tapping a grid cell highlights it instead of pausing or switching views."
+    static let pathsHeading = "Streamline and trail"
+    static let pathsQuestion = "Does a marker follow the line the flow points along right now?"
+    static let pathsPrompt = "Predict: will the marker released from the seed stay on the dashed streamline?"
+    static let pathsWhy = "The dashed streamline follows the velocity frozen at this step. The solid trail is the real history of one marker released from the same seed. In a steady flow they coincide; when the flow changes, the marker follows the velocity it meets at each step, so its trail can leave any single frozen line."
+    static let pathsSeedHelp = "While Place seed is on, clicking or tapping the canvas moves the shared seed; the trail restarts there."
+    static let loopHeading = "Circulation loop"
+    static let loopQuestion = "Can a loop contain two strong vortices and have almost no net circulation?"
+    static let loopPrompt = "Predict for Opposite rotation: a loop around both cores has circulation…"
+    static let loopWhy = "Circulation adds the flow along the loop. Green's theorem says it equals the total curl inside: ∮ u·dl = ∬ ω dA. With opposite rotation the two cores contribute curl of opposite sign, so their contributions nearly cancel, even though each core still spins strongly. This cancellation is a property of this symmetric pair and loop, not of every flow."
+    static let loopUnits = "Circulation is in cells²/step (velocity in cells/step times length in cells)."
+    static let loopInvalid = "No reading: the loop must stay at least two cells inside the edge, with a radius of at least 4 cells."
+    static let contoursHelp = "Contours at ±25%, ±50% and ±75% of the locked curl range: solid blue anticlockwise, dashed orange clockwise."
+    static let sampling = "Sampling…"
+
+    static func fixed(_ value: Double, _ places: Int) -> String {
+        let text = String(format: "%.\(places)f", abs(value))
+        return (value < 0 && Double(text) != 0 ? "−" : "") + text
+    }
+
+    static func gridReadout(_ shape: ShapeLab, step: Int) -> String {
+        let cell = "Cell (\(shape.cell.x + 1), \(shape.cell.y + 1))"
+        if shape.result.unavailable { return "\(cell): area unavailable for this step." }
+        guard let value = shape.result.value, let id = shape.result.id else { return "\(cell) · \(sampling)" }
+        return "\(cell) · step \(id.step)\nArea A/A₀ = \(fixed(value.ratio, 3)) · outline length ×\(fixed(value.stretch, 2))\n\(value.reliability.description)"
+    }
+    static func gridCalculation(_ value: CellAreaAssessment?) -> String {
+        guard let value else { return "" }
+        return "A = ½ Σ (xₖ yₖ₊₁ − xₖ₊₁ yₖ) over the ordered outline, in cells².\n32 boundary points: A = \(fixed(value.area, 2)); 16 points: \(fixed(value.coarseArea, 2)); disagreement \(fixed(100 * value.refinementDisagreement, 2))% (limit 1%).\nA₀ = \(fixed(value.initialArea, 0)) cells², so A/A₀ = \(fixed(value.ratio, 4))."
+    }
+    static func gridFeedback(_ shape: ShapeLab) -> String {
+        guard let prediction = shape.prediction, let value = shape.result.value, value.reliability == .reliable else { return "" }
+        let observed: ShapePrediction = value.ratio > 1.01 ? .grows : (value.ratio < 0.99 ? .shrinks : .same)
+        return "You predicted: \(prediction.title.lowercased()). Measured: area ×\(fixed(value.ratio, 3)) while the outline is ×\(fixed(value.stretch, 2)) longer" +
+            (observed == prediction ? " — as you predicted." : ".")
+    }
+    static func pathReadout(_ paths: PathLab) -> String {
+        if paths.result.unavailable { return "Streamline unavailable for this step." }
+        guard let value = paths.result.value, let id = paths.result.id else { return sampling }
+        return "Step \(id.step) · seed (\(fixed(Double(paths.seed.x), 1)), \(fixed(Double(paths.seed.y), 1)))\nTrail since step \(value.trailStartStep): farthest \(fixed(value.maximumDeparture, 2)) cells from the dashed streamline; now \(fixed(value.currentDeparture, 2))."
+    }
+    static func pathCalculation(_ value: PathComparison?) -> String {
+        guard let value else { return "" }
+        return "Streamline: midpoint steps of 0.5 cell along u/|u| through the frozen velocity, both directions, \(value.streamlinePoints) points; stopped by \(value.endReasons.forward) (forward) and \(value.endReasons.backward) (backward). Trail: the marker moves u·Δt per step with the same sampling as the particles, \(value.trailPoints) positions."
+    }
+    static func loopReadout(_ loop: LoopLab) -> String {
+        guard loop.circle.isValid() else { return loopInvalid }
+        if loop.result.unavailable { return "Circulation unavailable for this step." }
+        guard let result = loop.result.value, let id = loop.result.id else { return sampling }
+        let value = result.primary
+        var text = "Step \(id.step) · centre (\(fixed(Double(value.circle.centre.x), 1)), \(fixed(Double(value.circle.centre.y), 1))) · radius \(fixed(Double(value.circle.radius), 1))\n∮ u·dl = \(fixed(value.lineIntegral, 2)) · ∬ ω dA = \(fixed(value.areaIntegral, 2)) cells²/step"
+        if let reference = result.reference {
+            let ratio = abs(reference.lineIntegral) > 1e-9 ? value.lineIntegral / reference.lineIntegral : .nan
+            text += "\nOne core alone: \(fixed(reference.lineIntegral, 2)) · both cores ÷ one core = \(ratio.isFinite ? fixed(ratio, 3) : "—")"
+        }
+        return text
+    }
+    static func loopCalculation(_ value: CirculationReading?) -> String {
+        guard let value else { return "" }
+        return "Line: \(value.resolution.boundarySamples) midpoint samples of bilinear velocity, anticlockwise (y up).\nArea: final curl × cell coverage, \(value.resolution.coverageSamples)×\(value.resolution.coverageSamples) subsamples per boundary cell; covered area \(fixed(value.coveredArea, 1)) cells² (πr² = \(fixed(Double.pi * Double(value.circle.radius * value.circle.radius), 1))).\n|difference| = \(fixed(value.discrepancy, 3)) cells²/step. Near cancellation the relative error is not meaningful; compare absolute values.\n\(loopUnits)"
+    }
+    static func loopFeedback(_ loop: LoopLab, rotation: RotationPair?) -> String {
+        guard let prediction = loop.prediction, let value = loop.result.value?.primary,
+              let reference = loop.result.value?.reference, abs(reference.lineIntegral) > 1e-9 else { return "" }
+        let ratio = value.lineIntegral / reference.lineIntegral
+        let observed: LoopPrediction = abs(ratio) < 0.1 ? .nearZero : (abs(ratio) > 1.5 ? .double : .same)
+        let pair = rotation == .opposite ? "opposite rotation" : "same rotation"
+        return "You predicted: \(prediction.title.lowercased()). With \(pair), both cores ÷ one core = \(fixed(ratio, 3))" + (observed == prediction ? " — as you predicted." : ".")
+    }
+    static func contourLegend(_ extent: Float?) -> String {
+        guard let extent else { return contoursHelp }
+        let levels = [0.25, 0.5, 0.75].map { fixed(Double(extent) * $0, 3) }.joined(separator: ", ")
+        return "Contours at ω = ±\(levels) per step (locked range ±\(fixed(Double(extent), 3))): solid blue anticlockwise, dashed orange clockwise."
+    }
+}

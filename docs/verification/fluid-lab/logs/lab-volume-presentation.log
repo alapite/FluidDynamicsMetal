@@ -1,0 +1,12 @@
+24 steps × 3 presentations of 108 cycled states: evolution and tracers bit-identical to the unpresented run; tracers moved up to 0.0596
+Combined equals Volume at all 204787 pixels outside the sheet footprint (rays not stopped by the sheet)
+clip: empty half-spaces show only background and guides; a mid-depth clip changes the image
+| w | camera yaw | changed pixels inside sheet | changed pixels outside sheet |
+|---|---|---|---|
+| 0.3 | 20.0 | 0 | 193 |
+| 0.3 | -160.0 | 4640 | 1948 |
+| -0.3 | 20.0 | 4640 | 1948 |
+| -0.3 | -160.0 | 1 | 193 |
+camera reversal: tubes behind the sheet are hidden within its footprint and appear when the camera moves to the other side
+PASS: presentation
+2026-12-17 20:51:40.687 lab-volume[62717:115930451] Metal API Validation Enabled

@@ -1,0 +1,72 @@
+== /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Resources/default.metallib
+Two interacting vortices round=0 baseline: median 1.304 p95 4.456 ms/buffer | span 1.783, GPU busy 1.777, CPU encode 0.841, CPU blocked 0.939 ms/frame
+Two interacting vortices round=0 overlays: median 1.770 p95 4.622 ms/buffer | span 2.236, GPU busy 2.223, CPU encode 1.054, CPU blocked 1.171 ms/frame
+Two interacting vortices round=0 overlays − trace: median 1.688 p95 4.639 ms/buffer | span 2.103, GPU busy 2.096, CPU encode 0.947, CPU blocked 1.153 ms/frame
+Two interacting vortices round=0 overlays − loop measurement: median 1.491 p95 4.546 ms/buffer | span 1.934, GPU busy 1.932, CPU encode 0.714, CPU blocked 1.209 ms/frame
+Two interacting vortices round=0 overlays − contours: median 1.667 p95 4.461 ms/buffer | span 2.088, GPU busy 2.082, CPU encode 0.915, CPU blocked 1.164 ms/frame
+Two interacting vortices round=0 overlays − loop glyph: median 1.360 p95 4.154 ms/buffer | span 1.871, GPU busy 1.868, CPU encode 0.901, CPU blocked 0.966 ms/frame
+Two interacting vortices round=0 overlays − streamline/trail draw: median 1.698 p95 4.390 ms/buffer | span 1.960, GPU busy 1.956, CPU encode 0.892, CPU blocked 1.062 ms/frame
+Two interacting vortices round=1 overlays − streamline/trail draw: median 1.612 p95 4.289 ms/buffer | span 1.885, GPU busy 1.877, CPU encode 0.826, CPU blocked 1.056 ms/frame
+Two interacting vortices round=1 overlays − loop glyph: median 1.521 p95 4.332 ms/buffer | span 1.994, GPU busy 1.987, CPU encode 0.783, CPU blocked 1.207 ms/frame
+Two interacting vortices round=1 overlays − contours: median 1.564 p95 4.337 ms/buffer | span 1.988, GPU busy 1.982, CPU encode 0.912, CPU blocked 1.072 ms/frame
+Two interacting vortices round=1 overlays − loop measurement: median 1.535 p95 4.499 ms/buffer | span 1.994, GPU busy 1.992, CPU encode 0.940, CPU blocked 1.050 ms/frame
+Two interacting vortices round=1 overlays − trace: median 1.685 p95 4.527 ms/buffer | span 2.013, GPU busy 2.012, CPU encode 0.848, CPU blocked 1.162 ms/frame
+Two interacting vortices round=1 overlays: median 1.608 p95 4.539 ms/buffer | span 2.060, GPU busy 2.059, CPU encode 0.766, CPU blocked 1.291 ms/frame
+Two interacting vortices round=1 baseline: median 1.208 p95 4.363 ms/buffer | span 1.702, GPU busy 1.699, CPU encode 0.841, CPU blocked 0.851 ms/frame
+Two interacting vortices round=2 baseline: median 1.205 p95 4.051 ms/buffer | span 1.639, GPU busy 1.636, CPU encode 0.776, CPU blocked 0.858 ms/frame
+Two interacting vortices round=2 overlays: median 1.569 p95 4.308 ms/buffer | span 2.007, GPU busy 1.977, CPU encode 0.940, CPU blocked 1.064 ms/frame
+Two interacting vortices round=2 overlays − trace: median 1.753 p95 4.548 ms/buffer | span 2.056, GPU busy 2.055, CPU encode 0.663, CPU blocked 1.390 ms/frame
+Two interacting vortices round=2 overlays − loop measurement: median 1.566 p95 4.392 ms/buffer | span 1.966, GPU busy 1.955, CPU encode 0.896, CPU blocked 1.067 ms/frame
+Two interacting vortices round=2 overlays − contours: median 1.636 p95 4.316 ms/buffer | span 2.031, GPU busy 2.014, CPU encode 0.923, CPU blocked 1.101 ms/frame
+Two interacting vortices round=2 overlays − loop glyph: median 1.428 p95 4.225 ms/buffer | span 1.930, GPU busy 1.927, CPU encode 0.912, CPU blocked 1.014 ms/frame
+Two interacting vortices round=2 overlays − streamline/trail draw: median 1.735 p95 4.429 ms/buffer | span 1.934, GPU busy 1.933, CPU encode 0.672, CPU blocked 1.259 ms/frame
+Two interacting vortices round=3 overlays − streamline/trail draw: median 1.653 p95 4.333 ms/buffer | span 1.911, GPU busy 1.911, CPU encode 0.905, CPU blocked 1.002 ms/frame
+Two interacting vortices round=3 overlays − loop glyph: median 1.424 p95 3.967 ms/buffer | span 1.901, GPU busy 1.889, CPU encode 0.900, CPU blocked 0.998 ms/frame
+Two interacting vortices round=3 overlays − contours: median 1.571 p95 4.172 ms/buffer | span 1.974, GPU busy 1.971, CPU encode 0.907, CPU blocked 1.063 ms/frame
+Two interacting vortices round=3 overlays − loop measurement: median 1.668 p95 4.529 ms/buffer | span 2.058, GPU busy 2.058, CPU encode 0.795, CPU blocked 1.259 ms/frame
+Two interacting vortices round=3 overlays − trace: median 1.632 p95 4.524 ms/buffer | span 2.003, GPU busy 2.001, CPU encode 0.845, CPU blocked 1.155 ms/frame
+Two interacting vortices round=3 overlays: median 1.503 p95 4.374 ms/buffer | span 1.948, GPU busy 1.944, CPU encode 0.913, CPU blocked 1.032 ms/frame
+Two interacting vortices round=3 baseline: median 1.255 p95 4.327 ms/buffer | span 1.752, GPU busy 1.741, CPU encode 0.853, CPU blocked 0.894 ms/frame
+SUMMARY baseline: GPU busy median 1.741 ms/frame, ratio 1.000, vs all overlays -0.318 ms
+SUMMARY overlays: GPU busy median 2.059 ms/frame, ratio 1.183, vs all overlays +0.000 ms
+SUMMARY overlays − trace: GPU busy median 2.055 ms/frame, ratio 1.180, vs all overlays -0.004 ms
+SUMMARY overlays − loop measurement: GPU busy median 1.992 ms/frame, ratio 1.144, vs all overlays -0.066 ms
+SUMMARY overlays − contours: GPU busy median 2.014 ms/frame, ratio 1.157, vs all overlays -0.045 ms
+SUMMARY overlays − loop glyph: GPU busy median 1.927 ms/frame, ratio 1.107, vs all overlays -0.131 ms
+SUMMARY overlays − streamline/trail draw: GPU busy median 1.933 ms/frame, ratio 1.110, vs all overlays -0.126 ms
+== /private/tmp/claude-501/s/058454406722/scratchpad/overlay/lib-exact/default.metallib
+Two interacting vortices round=0 baseline: median 1.267 p95 4.111 ms/buffer | span 1.722, GPU busy 1.713, CPU encode 0.799, CPU blocked 0.920 ms/frame
+Two interacting vortices round=0 overlays: median 1.554 p95 4.452 ms/buffer | span 2.018, GPU busy 2.016, CPU encode 0.726, CPU blocked 1.288 ms/frame
+Two interacting vortices round=0 overlays − trace: median 1.523 p95 4.195 ms/buffer | span 1.907, GPU busy 1.904, CPU encode 0.882, CPU blocked 1.015 ms/frame
+Two interacting vortices round=0 overlays − loop measurement: median 1.388 p95 4.260 ms/buffer | span 1.880, GPU busy 1.879, CPU encode 0.915, CPU blocked 0.957 ms/frame
+Two interacting vortices round=0 overlays − contours: median 1.408 p95 3.978 ms/buffer | span 1.890, GPU busy 1.880, CPU encode 0.940, CPU blocked 0.947 ms/frame
+Two interacting vortices round=0 overlays − loop glyph: median 1.445 p95 4.144 ms/buffer | span 1.930, GPU busy 1.922, CPU encode 0.671, CPU blocked 1.247 ms/frame
+Two interacting vortices round=0 overlays − streamline/trail draw: median 1.518 p95 4.218 ms/buffer | span 1.869, GPU busy 1.863, CPU encode 0.868, CPU blocked 0.998 ms/frame
+Two interacting vortices round=1 overlays − streamline/trail draw: median 1.519 p95 4.291 ms/buffer | span 1.883, GPU busy 1.874, CPU encode 0.890, CPU blocked 0.990 ms/frame
+Two interacting vortices round=1 overlays − loop glyph: median 1.379 p95 4.135 ms/buffer | span 1.909, GPU busy 1.904, CPU encode 0.887, CPU blocked 1.020 ms/frame
+Two interacting vortices round=1 overlays − contours: median 1.429 p95 3.881 ms/buffer | span 1.913, GPU busy 1.905, CPU encode 0.860, CPU blocked 1.049 ms/frame
+Two interacting vortices round=1 overlays − loop measurement: median 1.478 p95 4.195 ms/buffer | span 1.934, GPU busy 1.933, CPU encode 0.702, CPU blocked 1.229 ms/frame
+Two interacting vortices round=1 overlays − trace: median 1.467 p95 4.349 ms/buffer | span 1.874, GPU busy 1.872, CPU encode 0.925, CPU blocked 0.946 ms/frame
+Two interacting vortices round=1 overlays: median 1.474 p95 4.406 ms/buffer | span 1.959, GPU busy 1.956, CPU encode 0.935, CPU blocked 1.016 ms/frame
+Two interacting vortices round=1 baseline: median 1.289 p95 4.153 ms/buffer | span 1.747, GPU busy 1.744, CPU encode 0.781, CPU blocked 0.960 ms/frame
+Two interacting vortices round=2 baseline: median 1.326 p95 4.180 ms/buffer | span 1.751, GPU busy 1.747, CPU encode 0.575, CPU blocked 1.173 ms/frame
+Two interacting vortices round=2 overlays: median 1.481 p95 4.179 ms/buffer | span 1.944, GPU busy 1.939, CPU encode 0.932, CPU blocked 1.003 ms/frame
+Two interacting vortices round=2 overlays − trace: median 1.554 p95 4.199 ms/buffer | span 1.925, GPU busy 1.921, CPU encode 0.895, CPU blocked 1.025 ms/frame
+Two interacting vortices round=2 overlays − loop measurement: median 1.461 p95 4.349 ms/buffer | span 1.964, GPU busy 1.963, CPU encode 0.935, CPU blocked 1.020 ms/frame
+Two interacting vortices round=2 overlays − contours: median 1.510 p95 4.101 ms/buffer | span 1.990, GPU busy 1.985, CPU encode 0.697, CPU blocked 1.283 ms/frame
+Two interacting vortices round=2 overlays − loop glyph: median 1.332 p95 3.874 ms/buffer | span 1.829, GPU busy 1.823, CPU encode 0.908, CPU blocked 0.910 ms/frame
+Two interacting vortices round=2 overlays − streamline/trail draw: median 1.714 p95 4.514 ms/buffer | span 2.065, GPU busy 2.056, CPU encode 0.939, CPU blocked 1.122 ms/frame
+Two interacting vortices round=3 overlays − streamline/trail draw: median 1.509 p95 4.083 ms/buffer | span 1.860, GPU busy 1.837, CPU encode 0.953, CPU blocked 0.903 ms/frame
+Two interacting vortices round=3 overlays − loop glyph: median 1.466 p95 4.247 ms/buffer | span 2.021, GPU busy 2.008, CPU encode 0.813, CPU blocked 1.205 ms/frame
+Two interacting vortices round=3 overlays − contours: median 1.450 p95 4.049 ms/buffer | span 1.918, GPU busy 1.909, CPU encode 0.771, CPU blocked 1.138 ms/frame
+Two interacting vortices round=3 overlays − loop measurement: median 1.452 p95 4.299 ms/buffer | span 1.946, GPU busy 1.941, CPU encode 0.912, CPU blocked 1.030 ms/frame
+Two interacting vortices round=3 overlays − trace: median 1.499 p95 4.426 ms/buffer | span 1.935, GPU busy 1.925, CPU encode 0.906, CPU blocked 1.019 ms/frame
+Two interacting vortices round=3 overlays: median 1.497 p95 4.284 ms/buffer | span 1.987, GPU busy 1.984, CPU encode 0.884, CPU blocked 1.100 ms/frame
+Two interacting vortices round=3 baseline: median 1.277 p95 4.027 ms/buffer | span 1.712, GPU busy 1.706, CPU encode 0.587, CPU blocked 1.122 ms/frame
+SUMMARY baseline: GPU busy median 1.744 ms/frame, ratio 1.000, vs all overlays -0.240 ms
+SUMMARY overlays: GPU busy median 1.984 ms/frame, ratio 1.138, vs all overlays +0.000 ms
+SUMMARY overlays − trace: GPU busy median 1.921 ms/frame, ratio 1.102, vs all overlays -0.063 ms
+SUMMARY overlays − loop measurement: GPU busy median 1.941 ms/frame, ratio 1.113, vs all overlays -0.042 ms
+SUMMARY overlays − contours: GPU busy median 1.909 ms/frame, ratio 1.095, vs all overlays -0.074 ms
+SUMMARY overlays − loop glyph: GPU busy median 1.922 ms/frame, ratio 1.102, vs all overlays -0.062 ms
+SUMMARY overlays − streamline/trail draw: GPU busy median 1.874 ms/frame, ratio 1.075, vs all overlays -0.110 ms

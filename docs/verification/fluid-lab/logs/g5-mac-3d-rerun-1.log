@@ -1,0 +1,199 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO test "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: ef9d74f92a8f9bb14acffc32b6a5da0e
+Build description path: /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/XCBuildData/ef9d74f92a8f9bb14acffc32b6a5da0e.xcbuilddata
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/empty-FluidDynamicsMetalStateTests.plist (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/empty-FluidDynamicsMetalStateTests.plist -producttype com.apple.product-type.bundle.unit-test -expandbuildsettings -platform macosx -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest (in target 'FluidDynamicsMetalStateTests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/MacOS/FluidDynamicsMetalStateTests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalStateTests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalStateTests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/macOS/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PkgInfo -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/Base.lproj/Main-SBPartialInfo.plist -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/assetcatalog_generated_info.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Info.plist
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app (in target 'FluidDynamicsMetalOSX' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/MacOS/FluidDynamicsMetalOSX.debug.dylib --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSX.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSX.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Info.plist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/empty-FluidDynamicsMetalOSXUITests.plist (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-infoPlistUtility /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/empty-FluidDynamicsMetalOSXUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -platform macosx -additionalcontentfile /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Info.plist
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-12-17 11:40:48.643.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 11:40:48.643.
+Test Suite 'HUDUITests' started at 2026-12-17 11:40:48.643.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' started.
+    t =     0.00s Start Test at 2026-12-17 11:40:48.643
+    t =     0.06s Set Up
+    t =     0.07s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.13s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 11:40:48.860 xcodebuild[76954:114413472] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 11:40:48.860 xcodebuild[76954:114413472] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.82s             Wait for accessibility to load
+    t =     0.90s             Setting up automation session
+    t =     0.91s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     0.97s Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:76997
+    t =     2.10s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     2.17s     Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 11:40:50.816 xcodebuild[76954:114413472] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 11:40:50.816 xcodebuild[76954:114413472] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.63s         Wait for accessibility to load
+    t =     2.70s         Setting up automation session
+    t =     2.70s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.75s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     3.79s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     3.79s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     4.13s Click "experimentSelector" PopUpButton
+    t =     4.13s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.20s     Find the "experimentSelector" PopUpButton
+    t =     4.24s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     4.24s     Synthesize event
+    t =     4.72s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.77s Click "3D Dye Advection" MenuItem
+    t =     4.77s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.88s     Find the "3D Dye Advection" MenuItem
+    t =     4.93s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.93s     Synthesize event
+    t =     4.97s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     5.00s         Hover menu item '3D Dye Advection'
+    t =     5.00s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.05s             Find the "_popUpItemAction:" MenuItem
+    t =     5.08s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     5.08s             Synthesize event
+    t =     5.41s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.45s         Find the "_popUpItemAction:" MenuItem
+    t =     7.01s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.06s Find the "experimentSelector" PopUpButton
+    t =     7.12s Find the "FluidDynamicsMetalOSX" Window
+    t =     7.17s Click and drag from "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) to "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) -> (-100.0, -60.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds
+    t =     7.17s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.20s     Find the "FluidDynamicsMetalOSX" Window
+    t =     7.25s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =     7.25s     Found 1 interrupting element:
+    t =     7.25s Window at {{516.0, 30.0}, {368.0, 714.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     7.25s     Invoking UI interruption monitors for Window at {{516.0, 30.0}, {368.0, 714.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     7.25s Checking for user permission dialogs...
+    t =     7.26s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =     7.29s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =     7.33s Checking for Bluetooth Setup Assistant...
+    t =     7.33s             Find the Window at {{516.0, 30.0}, {368.0, 714.0}}
+    t =     7.39s Checking for Notification Center Banners...
+    t =     7.39s Checking for basic alerts
+    t =     7.40s             Checking existence of `"simulationControls" Window`
+    t =     7.43s             Find the "simulationControls" Window
+    t =     7.46s             Find the "simulationControls" Window
+    t =     7.49s No monitors handled UI interruption, checking to see if element still exists...
+    t =     7.50s             Checking existence of `"simulationControls" Window`
+    t =     7.53s Did not handle the interruption, but will attempt to continue…
+    t =     7.53s     Synthesize event
+    t =     7.56s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.61s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.65s         Find the "FluidDynamicsMetalOSX" Window
+    t =     7.69s         Find the "FluidDynamicsMetalOSX" Window
+    t =     8.44s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     8.50s Find the "FluidDynamicsMetalOSX" Window
+    t =     8.56s Waiting 10.0s for Dialog (First Match) to exist
+    t =     9.60s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =     9.60s         Checking existence of `Dialog (First Match)`
+    t =     9.61s Find the StaticText (First Match)
+    t =     9.62s Find the StaticText (Element at index 1)
+    t =     9.63s Find the "experimentSelector" PopUpButton
+    t =     9.71s Find the "transport.pause" Button
+    t =     9.79s Find the "stepCount" StaticText
+    t =     9.85s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =     9.85s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     9.91s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =     9.95s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =     9.95s     Synthesize event
+    t =    10.04s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.11s Click "experimentSelector" PopUpButton
+    t =    10.11s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.18s     Find the "experimentSelector" PopUpButton
+    t =    10.22s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =    10.23s     Synthesize event
+    t =    10.72s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.76s Click "3D Dye Advection" MenuItem
+    t =    10.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.86s     Find the "3D Dye Advection" MenuItem
+    t =    10.91s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    10.91s     Synthesize event
+    t =    10.95s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    10.98s         Hover menu item '3D Dye Advection'
+    t =    10.98s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    11.03s             Find the "_popUpItemAction:" MenuItem
+    t =    11.06s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    11.06s             Synthesize event
+    t =    11.33s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    11.38s         Find the "_popUpItemAction:" MenuItem
+    t =    12.94s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.99s Find the "experimentSelector" PopUpButton
+    t =    13.05s Checking existence of `"Run" Button`
+    t =    13.09s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDActiveDepthFailureRestoresFreePlayBeforeAlertAndRetries]' passed (13.119 seconds).
+Test Suite 'HUDUITests' passed at 2026-12-17 11:41:01.762.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.119 (13.119) seconds
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-17 11:41:01.763.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.119 (13.120) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 11:41:01.763.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.119 (13.121) seconds
+2026-12-17 11:41:02.077 xcodebuild[76954:114413472] [MT] IDETestOperationsObserverDebug: 13.691 elapsed -- Testing started completed.
+2026-12-17 11:41:02.077 xcodebuild[76954:114413472] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 11:41:02.077 xcodebuild[76954:114413472] [MT] IDETestOperationsObserverDebug: 13.691 sec, +13.691 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Logs/Test/Test-FluidDynamicsMetalOSX-2026.12.17_11-40-46-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

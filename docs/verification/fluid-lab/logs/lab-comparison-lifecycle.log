@@ -1,0 +1,6 @@
+lifecycle: refused B allocation → "There was not enough GPU memory for a second run. A continues on its own."; A unchanged at step 3
+lifecycle: one clock — after 5 accepted steps A and B equal independent same- and opposite-rotation runs; paused redraws added no sample
+lifecycle: restart, setting and parameter changes restart both; a failed sample → "A comparison step did not complete on the GPU, so both runs restarted together."
+lifecycle: both completed at step 600 with 601 samples; cursor moved to 550 and back; exit released B, A kept at step 600 unchanged
+PASS: lifecycle
+2026-12-17 11:09:02.947 lab-comparison[55274:114320437] Metal API Validation Enabled

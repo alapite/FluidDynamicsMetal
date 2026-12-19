@@ -1,0 +1,1904 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination platform=macOS,arch=arm64 CODE_SIGNING_ALLOWED=NO -resultBundlePath .build/h3-ui-rerun-2-1797546748.xcresult "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testVolumeViewPredictionComparesWithoutStepping" "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn" "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries" "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testThreeDCombinedViewWithStreamtubesRunsTheFull1200StepPreview" "-only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testRepeatedTwoDThreeDTransitionsKeepEveryModeUsable"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/h3-ui-rerun-2-1797546748.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'FluidDynamicsMetalOSXUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetalStateTests' in project 'FluidDynamicsMetal' (no dependencies)
+    Target 'FluidDynamicsMetalOSX' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache
+
+SwiftDriver FluidDynamicsMetalOSXUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FluidDynamicsMetalOSXUITests -Onone @/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -parse-as-library -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-generated-files.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-own-target-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-project-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/include -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-Swift.h -working-directory /Users/abiola/Code/Swift/FluidDynamicsMetal -experimental-emit-module-separately -disable-cmo
+
+SwiftCompile normal arm64 Compiling\ HUDUITests.swift /Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+
+SwiftCompile normal arm64 /Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-SwiftPerFileCompile HUDUITests.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ FluidDynamicsMetalOSXUITests (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+
+SwiftCompile normal arm64 (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for FluidDynamicsMetalOSXUITests (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+
+SwiftDriver\ Compilation\ Requirements FluidDynamicsMetalOSXUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FluidDynamicsMetalOSXUITests -Onone @/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -parse-as-library -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-generated-files.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-own-target-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-project-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/include -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-Swift.h -working-directory /Users/abiola/Code/Swift/FluidDynamicsMetal -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.swiftsourceinfo (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.swiftsourceinfo /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+Copy /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests.swiftmodule/arm64-apple-macos.abi.json /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.abi.json (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.abi.json /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests.swiftmodule/arm64-apple-macos.abi.json
+
+SwiftDriverJobDiscovery normal arm64 Compiling HUDUITests.swift (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+
+SwiftDriver\ Compilation FluidDynamicsMetalOSXUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name FluidDynamicsMetalOSXUITests -Onone @/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.SwiftFileList -DDEBUG -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -target arm64-apple-macos26.0 -g -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -parse-as-library -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx27.3-26C57-9839732bbbaeb55941afa31d70fd75ba60bbb079a850423d2fe444141f48ebf6.sdkstatcache -output-file-map /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/abiola/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-generated-files.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-own-target-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests-project-headers.hmap -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/include -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources/arm64 -Xcc -I/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests-Swift.h -working-directory /Users/abiola/Code/Swift/FluidDynamicsMetal -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/MacOS/FluidDynamicsMetalOSXUITests normal (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos26.0 -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -L/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -object_path_lto -Xlinker /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.swiftmodule -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -o /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/MacOS/FluidDynamicsMetalOSXUITests
+
+CopySwiftLibs /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/MacOS/FluidDynamicsMetalOSXUITests --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Frameworks --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/PlugIns --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'FluidDynamicsMetalOSXUITests' from project 'FluidDynamicsMetal')
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.3.47.0.GSRceH/Metal.xctoolchain --module-name FluidDynamicsMetalOSXUITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk --xcode-version 27C47 --platform-family macOS --deployment-target 26.0 --bundle-identifier com.andreisergiupitis.FluidDynamicsMetalOSXUITests --output /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/Resources --target-triple arm64-apple-macos26.0 --binary-file /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Products/Debug/FluidDynamicsMetalOSXUITests-Runner.app/Contents/PlugIns/FluidDynamicsMetalOSXUITests.xctest/Contents/MacOS/FluidDynamicsMetalOSXUITests --dependency-file /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests_dependency_info.dat --stringsdata-file /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.SwiftFileList --metadata-file-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests.DependencyMetadataFileList --static-metadata-file-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/FluidDynamicsMetalOSXUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/FluidDynamicsMetal.build/Debug/FluidDynamicsMetalOSXUITests.build/Objects-normal/arm64/FluidDynamicsMetalOSXUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-17 22:32:32.289 appintentsmetadataprocessor[38415:116214616] Starting App Intents metadata extraction
+2026-12-17 22:32:32.290 appintentsmetadataprocessor[38415:116214616] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+Test Suite 'Selected tests' started at 2026-12-17 22:32:32.579.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 22:32:32.579.
+Test Suite 'HUDUITests' started at 2026-12-17 22:32:32.579.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testRepeatedTwoDThreeDTransitionsKeepEveryModeUsable]' started.
+    t =     0.00s Start Test at 2026-12-17 22:32:32.580
+    t =     0.28s Set Up
+    t =     0.28s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.52s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 22:32:33.190 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 22:32:33.190 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.08s             Wait for accessibility to load
+    t =     1.17s             Setting up automation session
+    t =     1.18s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     1.41s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     2.45s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     2.45s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     2.56s Click "experimentSelector" PopUpButton
+    t =     2.56s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.79s     Find the "experimentSelector" PopUpButton
+    t =     2.84s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     2.85s     Synthesize event
+    t =     3.32s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.56s Click "3D Dye Advection" MenuItem
+    t =     3.56s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.80s     Find the "3D Dye Advection" MenuItem
+    t =     3.86s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     3.86s     Synthesize event
+    t =     3.90s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     3.94s         Hover menu item '3D Dye Advection'
+    t =     3.94s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.24s             Find the "_popUpItemAction:" MenuItem
+    t =     4.28s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.28s             Synthesize event
+    t =     4.55s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.77s         Find the "_popUpItemAction:" MenuItem
+    t =     6.34s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.61s Checking `Expect predicate `value == "3D Dye Advection"` for object "experimentSelector" PopUpButton`
+    t =     7.61s     Find the "experimentSelector" PopUpButton
+    t =     8.01s Find the "stepCount" StaticText
+    t =     8.06s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =     9.10s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =     9.10s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =     9.20s Find the "lab.volume.display" RadioGroup
+    t =     9.32s Find the "lab.volume.display" RadioGroup
+    t =     9.41s Find the "lab.volume.display" RadioGroup
+    t =     9.76s Find the "lab.volume.display" RadioGroup
+    t =     9.89s Find the "lab.volume.display" RadioGroup
+    t =     9.99s Find the "lab.volume.display" RadioGroup
+    t =    10.08s Find the "lab.volume.display" RadioGroup
+    t =    10.17s Find the "lab.volume.display" RadioGroup
+    t =    10.28s Find the "lab.volume.display" RadioGroup
+    t =    10.38s Find the "lab.volume.display" RadioGroup
+    t =    10.47s Find the "lab.volume.display" RadioGroup
+    t =    10.55s Find the "lab.volume.display" RadioGroup
+    t =    10.64s Find the "lab.volume.display" RadioGroup
+    t =    10.74s Find the "lab.volume.display" RadioGroup
+    t =    10.83s Find the "lab.volume.display" RadioGroup
+    t =    10.92s Find the "lab.volume.display" RadioGroup
+    t =    11.01s Find the "lab.volume.display" RadioGroup
+    t =    11.23s Find the "lab.volume.display" RadioGroup
+    t =    11.36s Find the "lab.volume.display" RadioGroup
+    t =    11.57s Find the "lab.volume.display" RadioGroup
+    t =    11.71s Find the "lab.volume.display" RadioGroup
+    t =    11.92s Find the "lab.volume.display" RadioGroup
+    t =    12.06s Find the "lab.volume.display" RadioGroup
+    t =    12.17s Find the "lab.volume.display" RadioGroup
+    t =    12.26s Find the "lab.volume.display" RadioGroup
+    t =    12.36s Find the "lab.volume.help" StaticText
+    t =    12.42s Click "Volume" RadioButton
+    t =    12.42s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    12.72s     Find the "Volume" RadioButton
+    t =    12.77s     Check for interrupting elements affecting "Volume" RadioButton
+    t =    12.78s     Synthesize event
+    t =    13.31s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.57s Click "transport.step" Button
+    t =    13.57s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.80s     Find the "transport.step" Button
+    t =    13.86s     Check for interrupting elements affecting "transport.step" Button
+    t =    13.86s     Synthesize event
+    t =    14.32s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    15.61s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    15.61s     Find the "stepCount" StaticText
+    t =    16.00s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    16.23s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    16.24s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.47s Type '1' key with modifiers '⌘' (0x10)
+    t =    16.47s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.71s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    16.75s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    16.75s     Synthesize event
+    t =    16.89s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.08s Find the "experimentSelector" PopUpButton
+    t =    17.13s Checking existence of `Dialog (First Match)`
+    t =    17.17s Find the "transport.pause" Button
+    t =    17.21s Click "experimentSelector" PopUpButton
+    t =    17.21s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.39s     Find the "experimentSelector" PopUpButton
+    t =    17.43s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =    17.43s     Synthesize event
+    t =    17.94s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.18s Click "3D Dye Advection" MenuItem
+    t =    18.18s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.41s     Find the "3D Dye Advection" MenuItem
+    t =    18.46s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    18.46s     Synthesize event
+    t =    18.51s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    18.54s         Hover menu item '3D Dye Advection'
+    t =    18.54s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.79s             Find the "_popUpItemAction:" MenuItem
+    t =    18.84s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    18.84s             Synthesize event
+    t =    19.10s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    19.29s         Find the "_popUpItemAction:" MenuItem
+    t =    20.87s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    22.15s Checking `Expect predicate `value == "3D Dye Advection"` for object "experimentSelector" PopUpButton`
+    t =    22.16s     Find the "experimentSelector" PopUpButton
+    t =    22.54s Find the "stepCount" StaticText
+    t =    22.60s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    23.62s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    23.62s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    23.73s Find the "lab.volume.display" RadioGroup
+    t =    23.96s Find the "lab.volume.display" RadioGroup
+    t =    24.09s Find the "lab.volume.display" RadioGroup
+    t =    24.19s Find the "lab.volume.display" RadioGroup
+    t =    24.29s Find the "lab.volume.display" RadioGroup
+    t =    24.38s Find the "lab.volume.display" RadioGroup
+    t =    24.46s Find the "lab.volume.display" RadioGroup
+    t =    24.55s Find the "lab.volume.display" RadioGroup
+    t =    24.63s Find the "lab.volume.display" RadioGroup
+    t =    24.84s Find the "lab.volume.display" RadioGroup
+    t =    24.96s Find the "lab.volume.display" RadioGroup
+    t =    25.21s Find the "lab.volume.display" RadioGroup
+    t =    25.33s Find the "lab.volume.display" RadioGroup
+    t =    25.44s Find the "lab.volume.display" RadioGroup
+    t =    25.65s Find the "lab.volume.display" RadioGroup
+    t =    25.79s Find the "lab.volume.display" RadioGroup
+    t =    25.88s Find the "lab.volume.display" RadioGroup
+    t =    25.99s Find the "lab.volume.display" RadioGroup
+    t =    26.08s Find the "lab.volume.display" RadioGroup
+    t =    26.17s Find the "lab.volume.display" RadioGroup
+    t =    26.26s Find the "lab.volume.display" RadioGroup
+    t =    26.35s Find the "lab.volume.display" RadioGroup
+    t =    26.44s Find the "lab.volume.display" RadioGroup
+    t =    26.53s Find the "lab.volume.display" RadioGroup
+    t =    26.62s Find the "lab.volume.display" RadioGroup
+    t =    26.70s Find the "lab.volume.help" StaticText
+    t =    26.76s Click "Combined" RadioButton
+    t =    26.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    27.01s     Find the "Combined" RadioButton
+    t =    27.06s     Check for interrupting elements affecting "Combined" RadioButton
+    t =    27.07s     Synthesize event
+    t =    27.53s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    27.79s Click "transport.step" Button
+    t =    27.79s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    28.00s     Find the "transport.step" Button
+    t =    28.06s     Check for interrupting elements affecting "transport.step" Button
+    t =    28.06s     Synthesize event
+    t =    28.58s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    29.86s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    29.86s     Find the "stepCount" StaticText
+    t =    30.20s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    30.41s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    30.41s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.63s Type '2' key with modifiers '⌘' (0x10)
+    t =    30.63s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.85s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    30.89s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    30.89s     Synthesize event
+    t =    31.13s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.33s Find the "experimentSelector" PopUpButton
+    t =    31.39s Checking existence of `Dialog (First Match)`
+    t =    31.43s Click "transport.step" Button
+    t =    31.43s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.63s     Find the "transport.step" Button
+    t =    31.68s     Check for interrupting elements affecting "transport.step" Button
+    t =    31.68s     Synthesize event
+    t =    32.19s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    33.46s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    33.46s     Find the "stepCount" StaticText
+    t =    33.82s Click "experimentSelector" PopUpButton
+    t =    33.82s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    34.04s     Find the "experimentSelector" PopUpButton
+    t =    34.08s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =    34.09s     Synthesize event
+    t =    34.55s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    34.80s Click "3D Dye Advection" MenuItem
+    t =    34.80s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    35.01s     Find the "3D Dye Advection" MenuItem
+    t =    35.06s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    35.06s     Synthesize event
+    t =    35.10s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    35.24s         Hover menu item '3D Dye Advection'
+    t =    35.24s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    35.46s             Find the "_popUpItemAction:" MenuItem
+    t =    35.50s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    35.50s             Synthesize event
+    t =    35.75s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    35.98s         Find the "_popUpItemAction:" MenuItem
+    t =    37.56s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    38.83s Checking `Expect predicate `value == "3D Dye Advection"` for object "experimentSelector" PopUpButton`
+    t =    38.83s     Find the "experimentSelector" PopUpButton
+    t =    39.21s Find the "stepCount" StaticText
+    t =    39.26s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    40.27s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    40.27s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    40.37s Find the "lab.volume.display" RadioGroup
+    t =    40.47s Find the "lab.volume.display" RadioGroup
+    t =    40.56s Find the "lab.volume.display" RadioGroup
+    t =    40.65s Find the "lab.volume.display" RadioGroup
+    t =    40.74s Find the "lab.volume.display" RadioGroup
+    t =    40.83s Find the "lab.volume.display" RadioGroup
+    t =    40.92s Find the "lab.volume.display" RadioGroup
+    t =    41.02s Find the "lab.volume.display" RadioGroup
+    t =    41.11s Find the "lab.volume.display" RadioGroup
+    t =    41.20s Find the "lab.volume.display" RadioGroup
+    t =    41.28s Find the "lab.volume.display" RadioGroup
+    t =    41.37s Find the "lab.volume.display" RadioGroup
+    t =    41.47s Find the "lab.volume.display" RadioGroup
+    t =    41.55s Find the "lab.volume.display" RadioGroup
+    t =    41.65s Find the "lab.volume.display" RadioGroup
+    t =    41.86s Find the "lab.volume.display" RadioGroup
+    t =    41.98s Find the "lab.volume.display" RadioGroup
+    t =    42.09s Find the "lab.volume.display" RadioGroup
+    t =    42.18s Find the "lab.volume.display" RadioGroup
+    t =    42.28s Find the "lab.volume.display" RadioGroup
+    t =    42.37s Find the "lab.volume.display" RadioGroup
+    t =    42.48s Find the "lab.volume.display" RadioGroup
+    t =    42.58s Find the "lab.volume.display" RadioGroup
+    t =    42.66s Find the "lab.volume.display" RadioGroup
+    t =    42.75s Find the "lab.volume.display" RadioGroup
+    t =    42.84s Find the "lab.volume.help" StaticText
+    t =    42.90s Click "Slice" RadioButton
+    t =    42.90s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    43.19s     Find the "Slice" RadioButton
+    t =    43.24s     Check for interrupting elements affecting "Slice" RadioButton
+    t =    43.24s     Synthesize event
+    t =    43.73s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    43.97s Click "transport.step" Button
+    t =    43.97s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    44.21s     Find the "transport.step" Button
+    t =    44.26s     Check for interrupting elements affecting "transport.step" Button
+    t =    44.27s     Synthesize event
+    t =    44.77s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    46.02s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    46.03s     Find the "stepCount" StaticText
+    t =    46.40s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    46.64s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    46.64s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    46.86s Type '3' key with modifiers '⌘' (0x10)
+    t =    46.86s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    47.07s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    47.11s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    47.11s     Synthesize event
+    t =    47.37s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    47.58s Find the "experimentSelector" PopUpButton
+    t =    47.63s Checking existence of `Dialog (First Match)`
+    t =    47.68s Click "transport.step" Button
+    t =    47.68s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    47.88s     Find the "transport.step" Button
+    t =    47.93s     Check for interrupting elements affecting "transport.step" Button
+    t =    47.93s     Synthesize event
+    t =    48.40s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    49.66s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    49.66s     Find the "stepCount" StaticText
+    t =    50.05s Click "experimentSelector" PopUpButton
+    t =    50.05s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    50.28s     Find the "experimentSelector" PopUpButton
+    t =    50.33s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =    50.34s     Synthesize event
+    t =    50.86s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    51.08s Click "3D Dye Advection" MenuItem
+    t =    51.08s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    51.33s     Find the "3D Dye Advection" MenuItem
+    t =    51.38s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    51.38s     Synthesize event
+    t =    51.42s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    51.45s         Hover menu item '3D Dye Advection'
+    t =    51.45s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    51.76s             Find the "_popUpItemAction:" MenuItem
+    t =    51.80s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    51.80s             Synthesize event
+    t =    52.06s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    52.29s         Find the "_popUpItemAction:" MenuItem
+    t =    53.86s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    55.12s Checking `Expect predicate `value == "3D Dye Advection"` for object "experimentSelector" PopUpButton`
+    t =    55.12s     Find the "experimentSelector" PopUpButton
+    t =    55.50s Find the "stepCount" StaticText
+    t =    55.55s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    56.55s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    56.56s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    56.66s Find the "lab.volume.display" RadioGroup
+    t =    56.78s Find the "lab.volume.display" RadioGroup
+    t =    56.88s Find the "lab.volume.display" RadioGroup
+    t =    56.99s Find the "lab.volume.display" RadioGroup
+    t =    57.23s Find the "lab.volume.display" RadioGroup
+    t =    57.35s Find the "lab.volume.display" RadioGroup
+    t =    57.45s Find the "lab.volume.display" RadioGroup
+    t =    57.55s Find the "lab.volume.display" RadioGroup
+    t =    57.64s Find the "lab.volume.display" RadioGroup
+    t =    57.75s Find the "lab.volume.display" RadioGroup
+    t =    57.84s Find the "lab.volume.display" RadioGroup
+    t =    58.07s Find the "lab.volume.display" RadioGroup
+    t =    58.34s Find the "lab.volume.display" RadioGroup
+    t =    58.47s Find the "lab.volume.display" RadioGroup
+    t =    58.71s Find the "lab.volume.display" RadioGroup
+    t =    58.96s Find the "lab.volume.display" RadioGroup
+    t =    59.23s Find the "lab.volume.display" RadioGroup
+    t =    59.37s Find the "lab.volume.display" RadioGroup
+    t =    59.47s Find the "lab.volume.display" RadioGroup
+    t =    59.56s Find the "lab.volume.display" RadioGroup
+    t =    59.65s Find the "lab.volume.display" RadioGroup
+    t =    59.74s Find the "lab.volume.display" RadioGroup
+    t =    59.98s Find the "lab.volume.display" RadioGroup
+    t =    60.10s Find the "lab.volume.display" RadioGroup
+    t =    60.19s Find the "lab.volume.display" RadioGroup
+    t =    60.30s Find the "lab.volume.help" StaticText
+    t =    60.36s Click "Volume" RadioButton
+    t =    60.36s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    60.62s     Find the "Volume" RadioButton
+    t =    60.67s     Check for interrupting elements affecting "Volume" RadioButton
+    t =    60.67s     Synthesize event
+    t =    61.22s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    61.46s Click "transport.step" Button
+    t =    61.46s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    61.71s     Find the "transport.step" Button
+    t =    61.77s     Check for interrupting elements affecting "transport.step" Button
+    t =    61.77s     Synthesize event
+    t =    62.22s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    63.49s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    63.49s     Find the "stepCount" StaticText
+    t =    63.85s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    64.10s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    64.11s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    64.33s Type '4' key with modifiers '⌘' (0x10)
+    t =    64.33s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    64.57s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    64.60s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    64.60s     Synthesize event
+    t =    64.92s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    65.12s Find the "experimentSelector" PopUpButton
+    t =    65.17s Checking existence of `Dialog (First Match)`
+    t =    65.22s Click "transport.step" Button
+    t =    65.22s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    65.45s     Find the "transport.step" Button
+    t =    65.50s     Check for interrupting elements affecting "transport.step" Button
+    t =    65.50s     Synthesize event
+    t =    65.94s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    67.23s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    67.23s     Find the "stepCount" StaticText
+    t =    67.57s Click "experimentSelector" PopUpButton
+    t =    67.57s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    67.79s     Find the "experimentSelector" PopUpButton
+    t =    67.84s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =    67.84s     Synthesize event
+    t =    68.34s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    68.59s Click "3D Dye Advection" MenuItem
+    t =    68.59s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    68.80s     Find the "3D Dye Advection" MenuItem
+    t =    68.85s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    68.85s     Synthesize event
+    t =    68.89s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    68.92s         Hover menu item '3D Dye Advection'
+    t =    68.92s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    69.16s             Find the "_popUpItemAction:" MenuItem
+    t =    69.20s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    69.20s             Synthesize event
+    t =    69.46s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    69.72s         Find the "_popUpItemAction:" MenuItem
+    t =    71.24s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    72.51s Checking `Expect predicate `value == "3D Dye Advection"` for object "experimentSelector" PopUpButton`
+    t =    72.51s     Find the "experimentSelector" PopUpButton
+    t =    72.89s Find the "stepCount" StaticText
+    t =    72.94s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    73.95s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    73.95s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    74.05s Find the "lab.volume.display" RadioGroup
+    t =    74.16s Find the "lab.volume.display" RadioGroup
+    t =    74.37s Find the "lab.volume.display" RadioGroup
+    t =    74.50s Find the "lab.volume.display" RadioGroup
+    t =    74.61s Find the "lab.volume.display" RadioGroup
+    t =    74.71s Find the "lab.volume.display" RadioGroup
+    t =    74.80s Find the "lab.volume.display" RadioGroup
+    t =    74.88s Find the "lab.volume.display" RadioGroup
+    t =    74.97s Find the "lab.volume.display" RadioGroup
+    t =    75.06s Find the "lab.volume.display" RadioGroup
+    t =    75.16s Find the "lab.volume.display" RadioGroup
+    t =    75.24s Find the "lab.volume.display" RadioGroup
+    t =    75.34s Find the "lab.volume.display" RadioGroup
+    t =    75.42s Find the "lab.volume.display" RadioGroup
+    t =    75.51s Find the "lab.volume.display" RadioGroup
+    t =    75.60s Find the "lab.volume.display" RadioGroup
+    t =    75.69s Find the "lab.volume.display" RadioGroup
+    t =    75.77s Find the "lab.volume.display" RadioGroup
+    t =    75.85s Find the "lab.volume.display" RadioGroup
+    t =    75.94s Find the "lab.volume.display" RadioGroup
+    t =    76.03s Find the "lab.volume.display" RadioGroup
+    t =    76.14s Find the "lab.volume.display" RadioGroup
+    t =    76.23s Find the "lab.volume.display" RadioGroup
+    t =    76.45s Find the "lab.volume.display" RadioGroup
+    t =    76.58s Find the "lab.volume.display" RadioGroup
+    t =    76.69s Find the "lab.volume.help" StaticText
+    t =    76.75s Click "Combined" RadioButton
+    t =    76.75s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    77.05s     Find the "Combined" RadioButton
+    t =    77.10s     Check for interrupting elements affecting "Combined" RadioButton
+    t =    77.11s     Synthesize event
+    t =    77.60s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    77.83s Click "transport.step" Button
+    t =    77.83s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    78.04s     Find the "transport.step" Button
+    t =    78.10s     Check for interrupting elements affecting "transport.step" Button
+    t =    78.10s     Synthesize event
+    t =    78.57s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    79.84s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    79.84s     Find the "stepCount" StaticText
+    t =    80.23s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    80.47s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    80.47s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    80.70s Type '1' key with modifiers '⌘' (0x10)
+    t =    80.70s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    80.93s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    80.97s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    80.97s     Synthesize event
+    t =    81.08s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    81.29s Find the "experimentSelector" PopUpButton
+    t =    81.34s Checking existence of `Dialog (First Match)`
+    t =    81.38s Find the "transport.pause" Button
+    t =    81.45s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testRepeatedTwoDThreeDTransitionsKeepEveryModeUsable]' passed (81.448 seconds).
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDCombinedViewWithStreamtubesRunsTheFull1200StepPreview]' started.
+    t =     0.00s Start Test at 2026-12-17 22:33:54.028
+    t =     0.19s Set Up
+    t =     0.19s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.42s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.42s             Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:38423
+2026-12-17 22:33:55.737 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 22:33:55.737 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.17s             Wait for accessibility to load
+    t =     2.28s             Setting up automation session
+    t =     2.29s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.52s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     3.52s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     3.53s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     3.66s Click "experimentSelector" PopUpButton
+    t =     3.67s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.89s     Find the "experimentSelector" PopUpButton
+    t =     3.93s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     3.93s     Synthesize event
+    t =     4.42s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.65s Click "3D Dye Advection" MenuItem
+    t =     4.65s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.89s     Find the "3D Dye Advection" MenuItem
+    t =     4.95s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.95s     Synthesize event
+    t =     4.99s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     5.02s         Hover menu item '3D Dye Advection'
+    t =     5.02s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.33s             Find the "_popUpItemAction:" MenuItem
+    t =     5.37s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     5.37s             Synthesize event
+    t =     5.63s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.85s         Find the "_popUpItemAction:" MenuItem
+    t =     7.41s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.65s Find the "experimentSelector" PopUpButton
+    t =     7.70s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =     8.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =     8.71s         Checking existence of `"Simulation Controls" Window`
+    t =     8.80s Waiting 5.0s for ScrollView (First Match) to exist
+    t =     9.80s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =     9.80s         Checking existence of `ScrollView (First Match)`
+    t =     9.81s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    10.82s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    10.82s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    10.91s Find the "lab.volume.display" RadioGroup
+    t =    11.14s Find the "lab.volume.display" RadioGroup
+    t =    11.38s Find the "lab.volume.display" RadioGroup
+    t =    11.51s Find the "lab.volume.display" RadioGroup
+    t =    11.62s Find the "lab.volume.display" RadioGroup
+    t =    11.84s Find the "lab.volume.display" RadioGroup
+    t =    11.97s Find the "lab.volume.display" RadioGroup
+    t =    12.07s Find the "lab.volume.display" RadioGroup
+    t =    12.17s Find the "lab.volume.display" RadioGroup
+    t =    12.26s Find the "lab.volume.display" RadioGroup
+    t =    12.36s Find the "lab.volume.display" RadioGroup
+    t =    12.45s Find the "lab.volume.display" RadioGroup
+    t =    12.54s Find the "lab.volume.display" RadioGroup
+    t =    12.62s Find the "lab.volume.display" RadioGroup
+    t =    12.71s Find the "lab.volume.display" RadioGroup
+    t =    12.80s Find the "lab.volume.display" RadioGroup
+    t =    12.88s Find the "lab.volume.display" RadioGroup
+    t =    12.98s Find the "lab.volume.display" RadioGroup
+    t =    13.07s Find the "lab.volume.display" RadioGroup
+    t =    13.27s Find the "lab.volume.display" RadioGroup
+    t =    13.38s Find the "lab.volume.display" RadioGroup
+    t =    13.49s Find the "lab.volume.display" RadioGroup
+    t =    13.59s Find the "lab.volume.display" RadioGroup
+    t =    13.69s Find the "lab.volume.display" RadioGroup
+    t =    13.91s Find the "lab.volume.display" RadioGroup
+    t =    14.17s Click "Combined" RadioButton
+    t =    14.18s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.44s     Find the "Combined" RadioButton
+    t =    14.49s     Check for interrupting elements affecting "Combined" RadioButton
+    t =    14.50s     Synthesize event
+    t =    15.04s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    15.30s Waiting 5.0s for "lab.volume.tubes" CheckBox to exist
+    t =    16.32s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.tubes" CheckBox`
+    t =    16.32s         Checking existence of `"lab.volume.tubes" CheckBox`
+    t =    16.41s Find the "lab.volume.tubes" CheckBox
+    t =    16.58s Find the "lab.volume.tubes" CheckBox
+    t =    16.67s Find the "lab.volume.tubes" CheckBox
+    t =    16.74s Find the "lab.volume.tubes" CheckBox
+    t =    16.81s Find the "lab.volume.tubes" CheckBox
+    t =    16.88s Find the "lab.volume.tubes" CheckBox
+    t =    16.95s Find the "lab.volume.tubes" CheckBox
+    t =    17.01s Find the "lab.volume.tubes" CheckBox
+    t =    17.09s Find the "lab.volume.tubes" CheckBox
+    t =    17.15s Find the "lab.volume.tubes" CheckBox
+    t =    17.33s Find the "lab.volume.tubes" CheckBox
+    t =    17.41s Find the "lab.volume.tubes" CheckBox
+    t =    17.59s Find the "lab.volume.tubes" CheckBox
+    t =    17.66s Find the "lab.volume.tubes" CheckBox
+    t =    17.73s Find the "lab.volume.tubes" CheckBox
+    t =    17.80s Find the "lab.volume.tubes" CheckBox
+    t =    17.96s Find the "lab.volume.tubes" CheckBox
+    t =    18.05s Find the "lab.volume.tubes" CheckBox
+    t =    18.12s Find the "lab.volume.tubes" CheckBox
+    t =    18.19s Find the "lab.volume.tubes" CheckBox
+    t =    18.25s Find the "lab.volume.tubes" CheckBox
+    t =    18.33s Find the "lab.volume.tubes" CheckBox
+    t =    18.40s Find the "lab.volume.tubes" CheckBox
+    t =    18.58s Find the "lab.volume.tubes" CheckBox
+    t =    18.78s Find the "lab.volume.tubes" CheckBox
+    t =    18.88s Click "lab.volume.tubes" CheckBox
+    t =    18.88s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    19.17s     Find the "lab.volume.tubes" CheckBox
+    t =    19.21s     Check for interrupting elements affecting "lab.volume.tubes" CheckBox
+    t =    19.22s     Synthesize event
+    t =    19.75s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.00s Click "transport.pause" Button
+    t =    20.00s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.26s     Find the "transport.pause" Button
+    t =    20.31s     Check for interrupting elements affecting "transport.pause" Button
+    t =    20.32s     Synthesize event
+    t =    20.80s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    22.07s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    22.07s     Find the "stepCount" StaticText
+    t =    22.39s     Capturing element debug description
+    t =    22.39s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    22.45s         Find: Descendants matching type StaticText
+    t =    22.45s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    22.46s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    22.46s Using snapshot previously cached by application
+    t =    22.46s         Find: Descendants matching type StaticText
+    t =    22.46s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    22.46s Using snapshot previously cached by application
+    t =    23.09s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    23.10s     Find the "stepCount" StaticText
+    t =    23.41s     Capturing element debug description
+    t =    23.41s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    23.48s         Find: Descendants matching type StaticText
+    t =    23.48s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    23.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    23.49s Using snapshot previously cached by application
+    t =    23.49s         Find: Descendants matching type StaticText
+    t =    23.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    23.49s Using snapshot previously cached by application
+    t =    24.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    24.12s     Find the "stepCount" StaticText
+    t =    24.41s     Capturing element debug description
+    t =    24.42s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    24.48s         Find: Descendants matching type StaticText
+    t =    24.49s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    24.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    24.49s Using snapshot previously cached by application
+    t =    24.49s         Find: Descendants matching type StaticText
+    t =    24.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    24.49s Using snapshot previously cached by application
+    t =    25.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    25.13s     Find the "stepCount" StaticText
+    t =    25.44s     Capturing element debug description
+    t =    25.45s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    25.51s         Find: Descendants matching type StaticText
+    t =    25.51s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    25.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    25.51s Using snapshot previously cached by application
+    t =    25.51s         Find: Descendants matching type StaticText
+    t =    25.52s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    25.52s Using snapshot previously cached by application
+    t =    26.14s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    26.14s     Find the "stepCount" StaticText
+    t =    26.43s     Capturing element debug description
+    t =    26.44s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    26.50s         Find: Descendants matching type StaticText
+    t =    26.50s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    26.50s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    26.50s Using snapshot previously cached by application
+    t =    26.50s         Find: Descendants matching type StaticText
+    t =    26.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    26.51s Using snapshot previously cached by application
+    t =    27.14s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    27.15s     Find the "stepCount" StaticText
+    t =    27.43s     Capturing element debug description
+    t =    27.45s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    27.51s         Find: Descendants matching type StaticText
+    t =    27.51s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    27.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    27.51s Using snapshot previously cached by application
+    t =    27.51s         Find: Descendants matching type StaticText
+    t =    27.52s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    27.52s Using snapshot previously cached by application
+    t =    28.16s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    28.16s     Find the "stepCount" StaticText
+    t =    28.46s     Capturing element debug description
+    t =    28.47s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    28.54s         Find: Descendants matching type StaticText
+    t =    28.54s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    28.54s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    28.54s Using snapshot previously cached by application
+    t =    28.55s         Find: Descendants matching type StaticText
+    t =    28.55s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    28.55s Using snapshot previously cached by application
+    t =    29.08s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    29.08s     Find the "stepCount" StaticText
+    t =    29.37s     Capturing element debug description
+    t =    29.38s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    29.44s         Find: Descendants matching type StaticText
+    t =    29.44s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    29.44s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    29.45s Using snapshot previously cached by application
+    t =    29.45s         Find: Descendants matching type StaticText
+    t =    29.45s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    29.45s Using snapshot previously cached by application
+    t =    30.07s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    30.07s     Find the "stepCount" StaticText
+    t =    30.36s     Capturing element debug description
+    t =    30.37s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    30.44s         Find: Descendants matching type StaticText
+    t =    30.44s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    30.44s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    30.44s Using snapshot previously cached by application
+    t =    30.44s         Find: Descendants matching type StaticText
+    t =    30.45s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    30.45s Using snapshot previously cached by application
+    t =    31.07s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    31.07s     Find the "stepCount" StaticText
+    t =    31.46s     Capturing element debug description
+    t =    31.47s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    31.55s         Find: Descendants matching type StaticText
+    t =    31.55s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    31.55s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    31.55s Using snapshot previously cached by application
+    t =    31.55s         Find: Descendants matching type StaticText
+    t =    31.56s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    31.56s Using snapshot previously cached by application
+    t =    32.09s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    32.09s     Find the "stepCount" StaticText
+    t =    32.39s     Capturing element debug description
+    t =    32.40s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    32.48s         Find: Descendants matching type StaticText
+    t =    32.48s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    32.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    32.48s Using snapshot previously cached by application
+    t =    32.48s         Find: Descendants matching type StaticText
+    t =    32.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    32.49s Using snapshot previously cached by application
+    t =    33.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    33.13s     Find the "stepCount" StaticText
+    t =    33.42s     Capturing element debug description
+    t =    33.44s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    33.50s         Find: Descendants matching type StaticText
+    t =    33.50s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    33.50s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    33.50s Using snapshot previously cached by application
+    t =    33.50s         Find: Descendants matching type StaticText
+    t =    33.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    33.51s Using snapshot previously cached by application
+    t =    34.13s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    34.13s     Find the "stepCount" StaticText
+    t =    34.41s     Capturing element debug description
+    t =    34.41s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    34.47s         Find: Descendants matching type StaticText
+    t =    34.47s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    34.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    34.48s Using snapshot previously cached by application
+    t =    34.48s         Find: Descendants matching type StaticText
+    t =    34.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    34.48s Using snapshot previously cached by application
+    t =    35.11s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    35.11s     Find the "stepCount" StaticText
+    t =    35.39s     Capturing element debug description
+    t =    35.41s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    35.48s         Find: Descendants matching type StaticText
+    t =    35.48s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    35.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    35.49s Using snapshot previously cached by application
+    t =    35.49s         Find: Descendants matching type StaticText
+    t =    35.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    35.49s Using snapshot previously cached by application
+    t =    36.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    36.12s     Find the "stepCount" StaticText
+    t =    36.39s     Capturing element debug description
+    t =    36.40s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    36.46s         Find: Descendants matching type StaticText
+    t =    36.46s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    36.46s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    36.46s Using snapshot previously cached by application
+    t =    36.46s         Find: Descendants matching type StaticText
+    t =    36.47s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    36.47s Using snapshot previously cached by application
+    t =    37.10s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    37.10s     Find the "stepCount" StaticText
+    t =    37.39s     Capturing element debug description
+    t =    37.40s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    37.46s         Find: Descendants matching type StaticText
+    t =    37.46s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    37.46s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    37.46s Using snapshot previously cached by application
+    t =    37.46s         Find: Descendants matching type StaticText
+    t =    37.47s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    37.47s Using snapshot previously cached by application
+    t =    38.09s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    38.09s     Find the "stepCount" StaticText
+    t =    38.39s     Capturing element debug description
+    t =    38.41s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    38.48s         Find: Descendants matching type StaticText
+    t =    38.48s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    38.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    38.48s Using snapshot previously cached by application
+    t =    38.48s         Find: Descendants matching type StaticText
+    t =    38.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    38.49s Using snapshot previously cached by application
+    t =    39.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    39.12s     Find the "stepCount" StaticText
+    t =    39.42s     Capturing element debug description
+    t =    39.43s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    39.50s         Find: Descendants matching type StaticText
+    t =    39.50s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    39.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    39.51s Using snapshot previously cached by application
+    t =    39.51s         Find: Descendants matching type StaticText
+    t =    39.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    39.51s Using snapshot previously cached by application
+    t =    40.16s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    40.16s     Find the "stepCount" StaticText
+    t =    40.46s     Capturing element debug description
+    t =    40.46s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    40.54s         Find: Descendants matching type StaticText
+    t =    40.54s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    40.54s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    40.54s Using snapshot previously cached by application
+    t =    40.54s         Find: Descendants matching type StaticText
+    t =    40.55s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    40.55s Using snapshot previously cached by application
+    t =    41.07s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    41.07s     Find the "stepCount" StaticText
+    t =    41.38s     Capturing element debug description
+    t =    41.40s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    41.47s         Find: Descendants matching type StaticText
+    t =    41.47s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    41.47s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    41.47s Using snapshot previously cached by application
+    t =    41.47s         Find: Descendants matching type StaticText
+    t =    41.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    41.48s Using snapshot previously cached by application
+    t =    42.11s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    42.11s     Find the "stepCount" StaticText
+    t =    42.40s     Capturing element debug description
+    t =    42.41s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    42.48s         Find: Descendants matching type StaticText
+    t =    42.48s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    42.48s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    42.49s Using snapshot previously cached by application
+    t =    42.49s         Find: Descendants matching type StaticText
+    t =    42.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    42.49s Using snapshot previously cached by application
+    t =    43.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    43.13s     Find the "stepCount" StaticText
+    t =    43.41s     Capturing element debug description
+    t =    43.42s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    43.49s         Find: Descendants matching type StaticText
+    t =    43.49s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    43.49s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    43.49s Using snapshot previously cached by application
+    t =    43.49s         Find: Descendants matching type StaticText
+    t =    43.50s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    43.50s Using snapshot previously cached by application
+    t =    44.12s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    44.12s     Find the "stepCount" StaticText
+    t =    44.41s     Capturing element debug description
+    t =    44.42s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    44.50s         Find: Descendants matching type StaticText
+    t =    44.50s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    44.50s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    44.50s Using snapshot previously cached by application
+    t =    44.50s         Find: Descendants matching type StaticText
+    t =    44.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    44.51s Using snapshot previously cached by application
+    t =    45.14s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    45.14s     Find the "stepCount" StaticText
+    t =    45.42s     Capturing element debug description
+    t =    45.43s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    45.50s         Find: Descendants matching type StaticText
+    t =    45.50s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    45.50s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    45.50s Using snapshot previously cached by application
+    t =    45.50s         Find: Descendants matching type StaticText
+    t =    45.51s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    45.51s Using snapshot previously cached by application
+    t =    46.16s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    46.16s     Find the "stepCount" StaticText
+    t =    46.46s     Capturing element debug description
+    t =    46.46s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    46.53s         Find: Descendants matching type StaticText
+    t =    46.53s         Find: Elements matching predicate '"stepCount" IN identifiers'
+    t =    46.53s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    46.53s Using snapshot previously cached by application
+    t =    46.53s         Find: Descendants matching type StaticText
+    t =    46.54s         Requesting snapshot of accessibility hierarchy for app with pid 39277
+    t =    46.54s Using snapshot previously cached by application
+    t =    47.15s Checking `Expect predicate `value == "Experiment complete. Restart to compare."` for object "stepCount" StaticText`
+    t =    47.15s     Find the "stepCount" StaticText
+    t =    47.53s Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    47.71s Added attachment named 'G7 Combined view with streamtubes at step 1200'
+    t =    47.72s Find the "transport.step" Button
+    t =    47.79s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    48.02s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    48.03s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    48.26s Type 'r' key with modifiers '⌘' (0x10)
+    t =    48.27s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    48.48s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    48.51s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    48.51s     Synthesize event
+    t =    49.23s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    50.46s Checking `Expect predicate `value == "Step 0"` for object "stepCount" StaticText`
+    t =    50.46s     Find the "stepCount" StaticText
+    t =    50.79s Find the "lab.volume.help" StaticText
+    t =    50.84s Find the "lab.volume.tubes" CheckBox
+    t =    50.89s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testThreeDCombinedViewWithStreamtubesRunsTheFull1200StepPreview]' passed (50.889 seconds).
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn]' started.
+    t =     0.00s Start Test at 2026-12-17 22:34:44.918
+    t =     0.23s Set Up
+    t =     0.23s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.46s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.46s             Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:39277
+2026-12-17 22:34:46.655 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 22:34:46.655 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.17s             Wait for accessibility to load
+    t =     2.28s             Setting up automation session
+    t =     2.29s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.53s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     3.53s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     3.53s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     3.64s Click "experimentSelector" PopUpButton
+    t =     3.64s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.86s     Find the "experimentSelector" PopUpButton
+    t =     3.91s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     3.91s     Synthesize event
+    t =     4.43s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.67s Click "3D Dye Advection" MenuItem
+    t =     4.67s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.91s     Find the "3D Dye Advection" MenuItem
+    t =     4.97s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.97s     Synthesize event
+    t =     5.02s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     5.05s         Hover menu item '3D Dye Advection'
+    t =     5.05s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.35s             Find the "_popUpItemAction:" MenuItem
+    t =     5.39s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     5.39s             Synthesize event
+    t =     5.66s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.88s         Find the "_popUpItemAction:" MenuItem
+    t =     7.43s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.71s Find the "experimentSelector" PopUpButton
+    t =     7.76s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =     8.77s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =     8.77s         Checking existence of `"Simulation Controls" Window`
+    t =     8.87s Waiting 5.0s for ScrollView (First Match) to exist
+    t =     9.88s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =     9.88s         Checking existence of `ScrollView (First Match)`
+    t =     9.89s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    10.89s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    10.89s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    10.98s Find the "lab.volume.display" RadioGroup
+    t =    11.19s Find the "lab.volume.display" RadioGroup
+    t =    11.31s Find the "lab.volume.display" RadioGroup
+    t =    11.41s Find the "lab.volume.display" RadioGroup
+    t =    11.64s Find the "lab.volume.display" RadioGroup
+    t =    11.76s Find the "lab.volume.display" RadioGroup
+    t =    11.86s Find the "lab.volume.display" RadioGroup
+    t =    12.08s Find the "lab.volume.display" RadioGroup
+    t =    12.33s Find the "lab.volume.display" RadioGroup
+    t =    12.46s Find the "lab.volume.display" RadioGroup
+    t =    12.69s Find the "lab.volume.display" RadioGroup
+    t =    12.81s Find the "lab.volume.display" RadioGroup
+    t =    13.03s Find the "lab.volume.display" RadioGroup
+    t =    13.15s Find the "lab.volume.display" RadioGroup
+    t =    13.26s Find the "lab.volume.display" RadioGroup
+    t =    13.35s Find the "lab.volume.display" RadioGroup
+    t =    13.45s Find the "lab.volume.display" RadioGroup
+    t =    13.53s Find the "lab.volume.display" RadioGroup
+    t =    13.63s Find the "lab.volume.display" RadioGroup
+    t =    13.73s Find the "lab.volume.display" RadioGroup
+    t =    13.82s Find the "lab.volume.display" RadioGroup
+    t =    13.91s Find the "lab.volume.display" RadioGroup
+    t =    14.00s Find the "lab.volume.display" RadioGroup
+    t =    14.10s Find the "lab.volume.display" RadioGroup
+    t =    14.19s Find the "lab.volume.display" RadioGroup
+    t =    14.29s Click "Combined" RadioButton
+    t =    14.29s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.54s     Find the "Combined" RadioButton
+    t =    14.58s     Check for interrupting elements affecting "Combined" RadioButton
+    t =    14.59s     Synthesize event
+    t =    15.13s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    15.38s Click "lab.volume.clip" PopUpButton
+    t =    15.38s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    15.62s     Find the "lab.volume.clip" PopUpButton
+    t =    15.67s     Check for interrupting elements affecting "lab.volume.clip" PopUpButton
+    t =    15.67s     Synthesize event
+    t =    16.19s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.45s Click "Keep Z ≥ 50%" MenuItem
+    t =    16.45s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.67s     Find the "Keep Z ≥ 50%" MenuItem
+    t =    16.72s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    16.72s     Synthesize event
+    t =    16.76s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    16.89s         Hover menu item 'Keep Z ≥ 50%'
+    t =    16.89s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.10s             Find the "_popUpItemAction:" MenuItem
+    t =    17.14s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    17.14s             Synthesize event
+    t =    17.39s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.61s         Find the "_popUpItemAction:" MenuItem
+    t =    18.48s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.72s Waiting 5.0s for "lab.volume.tubes" CheckBox to exist
+    t =    19.74s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.tubes" CheckBox`
+    t =    19.74s         Checking existence of `"lab.volume.tubes" CheckBox`
+    t =    19.82s Find the "lab.volume.tubes" CheckBox
+    t =    19.90s Find the "lab.volume.tubes" CheckBox
+    t =    19.96s Find the "lab.volume.tubes" CheckBox
+    t =    20.02s Find the "lab.volume.tubes" CheckBox
+    t =    20.09s Find the "lab.volume.tubes" CheckBox
+    t =    20.15s Find the "lab.volume.tubes" CheckBox
+    t =    20.21s Find the "lab.volume.tubes" CheckBox
+    t =    20.38s Find the "lab.volume.tubes" CheckBox
+    t =    20.46s Find the "lab.volume.tubes" CheckBox
+    t =    20.54s Find the "lab.volume.tubes" CheckBox
+    t =    20.60s Find the "lab.volume.tubes" CheckBox
+    t =    20.67s Find the "lab.volume.tubes" CheckBox
+    t =    20.74s Find the "lab.volume.tubes" CheckBox
+    t =    20.80s Find the "lab.volume.tubes" CheckBox
+    t =    20.87s Find the "lab.volume.tubes" CheckBox
+    t =    21.04s Find the "lab.volume.tubes" CheckBox
+    t =    21.13s Find the "lab.volume.tubes" CheckBox
+    t =    21.20s Find the "lab.volume.tubes" CheckBox
+    t =    21.26s Find the "lab.volume.tubes" CheckBox
+    t =    21.33s Find the "lab.volume.tubes" CheckBox
+    t =    21.40s Find the "lab.volume.tubes" CheckBox
+    t =    21.46s Find the "lab.volume.tubes" CheckBox
+    t =    21.52s Find the "lab.volume.tubes" CheckBox
+    t =    21.59s Find the "lab.volume.tubes" CheckBox
+    t =    21.66s Find the "lab.volume.tubes" CheckBox
+    t =    21.83s Click "lab.volume.tubes" CheckBox
+    t =    21.83s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    22.11s     Find the "lab.volume.tubes" CheckBox
+    t =    22.16s     Check for interrupting elements affecting "lab.volume.tubes" CheckBox
+    t =    22.16s     Synthesize event
+    t =    22.64s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    22.89s Waiting 5.0s for "inspection3d.plane" RadioGroup to exist
+    t =    23.91s     Checking `Expect predicate `existsNoRetry == 1` for object "inspection3d.plane" RadioGroup`
+    t =    23.91s         Checking existence of `"inspection3d.plane" RadioGroup`
+    t =    23.98s Find the "inspection3d.plane" RadioGroup
+    t =    24.43s Swipe up ScrollView (First Match) with velocity 5000.00
+    t =    24.43s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    24.67s     Find the ScrollView (First Match)
+    t =    24.67s     Check for interrupting elements affecting ScrollView
+    t =    24.68s     Synthesize event
+    t =    27.18s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    27.46s Find the "inspection3d.plane" RadioGroup
+    t =    27.87s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    27.87s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    28.08s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    28.09s     Check for interrupting elements affecting ScrollView
+    t =    28.10s     Synthesize event
+    t =    30.59s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.88s Find the "inspection3d.plane" RadioGroup
+    t =    31.32s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    31.32s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.53s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    31.53s     Check for interrupting elements affecting ScrollView
+    t =    31.54s     Synthesize event
+    t =    34.05s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    34.31s Find the "inspection3d.plane" RadioGroup
+    t =    34.73s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    34.73s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    34.96s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    34.96s     Check for interrupting elements affecting ScrollView
+    t =    34.97s     Synthesize event
+    t =    37.47s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    37.72s Find the "inspection3d.plane" RadioGroup
+    t =    38.15s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    38.15s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    38.36s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    38.36s     Check for interrupting elements affecting ScrollView
+    t =    38.37s     Synthesize event
+    t =    40.87s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    41.15s Find the "inspection3d.plane" RadioGroup
+    t =    41.55s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    41.55s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    41.77s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    41.77s     Check for interrupting elements affecting ScrollView
+    t =    41.89s     Synthesize event
+    t =    44.38s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    44.65s Find the "inspection3d.plane" RadioGroup
+    t =    45.06s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    45.06s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    45.27s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    45.28s     Check for interrupting elements affecting ScrollView
+    t =    45.29s     Synthesize event
+    t =    47.79s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    48.06s Find the "inspection3d.plane" RadioGroup
+    t =    48.52s Swipe up ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    48.52s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    48.71s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    48.72s     Check for interrupting elements affecting ScrollView
+    t =    48.72s     Synthesize event
+    t =    51.23s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    51.51s Find the "inspection3d.plane" RadioGroup
+    t =    51.94s Swipe down ScrollView at {{132.0, 162.0}, {336.0, 850.0}} with velocity 5000.00
+    t =    51.94s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    52.15s     Find the ScrollView at {{132.0, 162.0}, {336.0, 850.0}}
+    t =    52.16s     Check for interrupting elements affecting ScrollView
+    t =    52.16s     Synthesize event
+    t =    54.67s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    54.95s Find the "inspection3d.plane" RadioGroup
+    t =    55.03s Find the "inspection3d.plane" RadioGroup
+    t =    55.09s Find the "inspection3d.plane" RadioGroup
+    t =    55.16s Find the "inspection3d.plane" RadioGroup
+    t =    55.22s Find the "inspection3d.plane" RadioGroup
+    t =    55.28s Find the "inspection3d.plane" RadioGroup
+    t =    55.37s Find the "inspection3d.plane" RadioGroup
+    t =    55.46s Find the "inspection3d.plane" RadioGroup
+    t =    55.55s Find the "inspection3d.plane" RadioGroup
+    t =    55.78s Find the "inspection3d.plane" RadioGroup
+    t =    55.90s Find the "inspection3d.plane" RadioGroup
+    t =    56.00s Find the "inspection3d.plane" RadioGroup
+    t =    56.11s Find the "inspection3d.plane" RadioGroup
+    t =    56.21s Find the "inspection3d.plane" RadioGroup
+    t =    56.30s Find the "inspection3d.plane" RadioGroup
+    t =    56.40s Find the "inspection3d.plane" RadioGroup
+    t =    56.48s Click "YZ" RadioButton
+    t =    56.48s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    56.71s     Find the "YZ" RadioButton
+    t =    56.76s     Check for interrupting elements affecting "YZ" RadioButton
+    t =    56.77s     Synthesize event
+    t =    57.25s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    57.49s Find the "lesson3d.slice" StaticText
+    t =    57.54s Find the "lab.volume.help" StaticText
+    t =    57.59s Find the "lab.volume.clip" PopUpButton
+    t =    57.63s Find the "lab.volume.tubes" CheckBox
+    t =    57.67s Waiting 5.0s for "inspection3d.resetCamera" Button to exist
+    t =    58.68s     Checking `Expect predicate `existsNoRetry == 1` for object "inspection3d.resetCamera" Button`
+    t =    58.68s         Checking existence of `"inspection3d.resetCamera" Button`
+    t =    58.78s Find the "inspection3d.resetCamera" Button
+    t =    58.86s Find the "inspection3d.resetCamera" Button
+    t =    58.93s Find the "inspection3d.resetCamera" Button
+    t =    59.11s Find the "inspection3d.resetCamera" Button
+    t =    59.20s Find the "inspection3d.resetCamera" Button
+    t =    59.28s Find the "inspection3d.resetCamera" Button
+    t =    59.35s Find the "inspection3d.resetCamera" Button
+    t =    59.42s Find the "inspection3d.resetCamera" Button
+    t =    59.49s Find the "inspection3d.resetCamera" Button
+    t =    59.56s Find the "inspection3d.resetCamera" Button
+    t =    59.63s Find the "inspection3d.resetCamera" Button
+    t =    59.70s Find the "inspection3d.resetCamera" Button
+    t =    59.78s Find the "inspection3d.resetCamera" Button
+    t =    59.85s Find the "inspection3d.resetCamera" Button
+    t =    59.91s Find the "inspection3d.resetCamera" Button
+    t =    59.98s Find the "inspection3d.resetCamera" Button
+    t =    60.05s Find the "inspection3d.resetCamera" Button
+    t =    60.11s Find the "inspection3d.resetCamera" Button
+    t =    60.17s Find the "inspection3d.resetCamera" Button
+    t =    60.24s Find the "inspection3d.resetCamera" Button
+    t =    60.31s Find the "inspection3d.resetCamera" Button
+    t =    60.38s Find the "inspection3d.resetCamera" Button
+    t =    60.44s Find the "inspection3d.resetCamera" Button
+    t =    60.51s Find the "inspection3d.resetCamera" Button
+    t =    60.68s Find the "inspection3d.resetCamera" Button
+    t =    60.77s Click "inspection3d.resetCamera" Button
+    t =    60.77s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    61.06s     Find the "inspection3d.resetCamera" Button
+    t =    61.11s     Check for interrupting elements affecting "inspection3d.resetCamera" Button
+    t =    61.12s     Synthesize event
+    t =    61.61s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    61.85s Find the "lab.volume.help" StaticText
+    t =    61.90s Find the "lab.volume.clip" PopUpButton
+    t =    61.95s Find the "lab.volume.tubes" CheckBox
+    t =    61.99s Click "FluidDynamicsMetalOSX" Window[0.50, 0.50]
+    t =    61.99s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    62.24s     Find the "FluidDynamicsMetalOSX" Window
+    t =    62.29s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =    62.30s     Synthesize event
+    t =    62.33s         Find the "FluidDynamicsMetalOSX" Window
+    t =    62.38s         Find the "FluidDynamicsMetalOSX" Window
+    t =    62.90s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    63.15s Click and drag from "FluidDynamicsMetalOSX" Window[0.50, 0.50] to "FluidDynamicsMetalOSX" Window[0.50, 0.50] -> (80.0, 20.0) with velocity of 250.00 pixels per second, and then hold for 1.0 seconds
+    t =    63.15s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    63.39s     Find the "FluidDynamicsMetalOSX" Window
+    t =    63.44s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =    63.45s     Synthesize event
+    t =    63.48s         Find the "FluidDynamicsMetalOSX" Window
+    t =    63.52s         Find the "FluidDynamicsMetalOSX" Window
+    t =    63.57s         Find the "FluidDynamicsMetalOSX" Window
+    t =    63.61s         Find the "FluidDynamicsMetalOSX" Window
+    t =    65.45s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    65.72s Checking existence of `Dialog (First Match)`
+    t =    65.77s Find the "FluidDynamicsMetalOSX" Window
+    t =    65.82s Click and drag from "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) to "FluidDynamicsMetalOSX" Window[1.00, 1.00] -> (-2.0, -2.0) -> (-80.0, -50.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds
+    t =    65.82s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    66.02s     Find the "FluidDynamicsMetalOSX" Window
+    t =    66.07s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =    66.08s     Synthesize event
+    t =    66.12s         Find the "FluidDynamicsMetalOSX" Window
+    t =    66.16s         Find the "FluidDynamicsMetalOSX" Window
+    t =    66.21s         Find the "FluidDynamicsMetalOSX" Window
+    t =    66.25s         Find the "FluidDynamicsMetalOSX" Window
+    t =    66.97s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    67.22s Find the "FluidDynamicsMetalOSX" Window
+    t =    67.27s Find the "lab.volume.help" StaticText
+    t =    67.32s Find the "lab.volume.clip" PopUpButton
+    t =    67.36s Find the "lab.volume.tubes" CheckBox
+    t =    67.40s Find the "stepCount" StaticText
+    t =    67.45s Click "transport.step" Button
+    t =    67.45s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    67.69s     Find the "transport.step" Button
+    t =    67.73s     Check for interrupting elements affecting "transport.step" Button
+    t =    67.74s     Synthesize event
+    t =    68.23s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    69.51s Checking `Expect predicate `value == "Step 1"` for object "stepCount" StaticText`
+    t =    69.51s     Find the "stepCount" StaticText
+    t =    69.88s Click "transport.restart" Button
+    t =    69.88s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    70.13s     Find the "transport.restart" Button
+    t =    70.18s     Check for interrupting elements affecting "transport.restart" Button
+    t =    70.18s     Synthesize event
+    t =    71.32s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    71.58s Find the "stepCount" StaticText
+    t =    71.64s Find the "lab.volume.help" StaticText
+    t =    71.68s Find the "lab.volume.clip" PopUpButton
+    t =    71.73s Find the "lab.volume.tubes" CheckBox
+    t =    71.77s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    72.03s     Activate com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =    72.03s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    72.26s Type '1' key with modifiers '⌘' (0x10)
+    t =    72.26s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    72.49s     Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    72.53s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Application
+    t =    72.53s     Synthesize event
+    t =    72.68s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    73.89s Checking `Expect predicate `value == "Free Play"` for object "experimentSelector" PopUpButton`
+    t =    73.89s     Find the "experimentSelector" PopUpButton
+    t =    74.24s Checking existence of `"lab.volume.display" RadioGroup`
+    t =    74.29s Click "experimentSelector" PopUpButton
+    t =    74.29s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    74.49s     Find the "experimentSelector" PopUpButton
+    t =    74.53s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =    74.54s     Synthesize event
+    t =    75.06s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    75.28s Click "3D Dye Advection" MenuItem
+    t =    75.28s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    75.50s     Find the "3D Dye Advection" MenuItem
+    t =    75.55s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    75.55s     Synthesize event
+    t =    75.60s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    75.63s         Hover menu item '3D Dye Advection'
+    t =    75.63s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    75.90s             Find the "_popUpItemAction:" MenuItem
+    t =    75.94s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    75.94s             Synthesize event
+    t =    76.21s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    76.40s         Find the "_popUpItemAction:" MenuItem
+    t =    77.98s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    78.23s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    79.24s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    79.24s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    79.33s Find the "lab.volume.display" RadioGroup
+    t =    79.44s Find the "lab.volume.display" RadioGroup
+    t =    79.54s Find the "lab.volume.display" RadioGroup
+    t =    79.63s Find the "lab.volume.display" RadioGroup
+    t =    79.88s Find the "lab.volume.display" RadioGroup
+    t =    80.02s Find the "lab.volume.display" RadioGroup
+    t =    80.13s Find the "lab.volume.display" RadioGroup
+    t =    80.22s Find the "lab.volume.display" RadioGroup
+    t =    80.31s Find the "lab.volume.display" RadioGroup
+    t =    80.42s Find the "lab.volume.display" RadioGroup
+    t =    80.51s Find the "lab.volume.display" RadioGroup
+    t =    80.61s Find the "lab.volume.display" RadioGroup
+    t =    80.93s Find the "lab.volume.display" RadioGroup
+    t =    81.07s Find the "lab.volume.display" RadioGroup
+    t =    81.17s Find the "lab.volume.display" RadioGroup
+    t =    81.28s Find the "lab.volume.display" RadioGroup
+    t =    81.37s Find the "lab.volume.display" RadioGroup
+    t =    81.48s Find the "lab.volume.display" RadioGroup
+    t =    81.58s Find the "lab.volume.display" RadioGroup
+    t =    81.67s Find the "lab.volume.display" RadioGroup
+    t =    81.77s Find the "lab.volume.display" RadioGroup
+    t =    81.86s Find the "lab.volume.display" RadioGroup
+    t =    81.95s Find the "lab.volume.display" RadioGroup
+    t =    82.05s Find the "lab.volume.display" RadioGroup
+    t =    82.26s Find the "lab.volume.display" RadioGroup
+    t =    82.51s Find the "lab.volume.help" StaticText
+    t =    82.58s Find the "lab.volume.tubes" CheckBox
+    t =    82.64s Find the "lab.volume.clip" PopUpButton
+    t =    82.70s Checking existence of `"lab.volume.explanation" StaticText`
+    t =    82.81s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeChoicesSurvivePlaneSwapCameraResetResizeAndRestartThenResetOnReturn]' passed (82.814 seconds).
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries]' started.
+    t =     0.00s Start Test at 2026-12-17 22:36:07.731
+    t =     0.26s Set Up
+    t =     0.26s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.50s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.50s             Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:39778
+2026-12-17 22:36:09.528 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 22:36:09.528 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.30s             Wait for accessibility to load
+    t =     2.39s             Setting up automation session
+    t =     2.40s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.70s Terminate com.andreisergiupitis.FluidDynamicsMetalOSX:40636
+    t =     3.96s Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     4.28s     Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 22:36:12.011 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 22:36:12.011 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     4.73s         Wait for accessibility to load
+    t =     4.82s         Setting up automation session
+    t =     4.83s         Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     5.05s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     6.08s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     6.08s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     6.19s Click "experimentSelector" PopUpButton
+    t =     6.19s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.41s     Find the "experimentSelector" PopUpButton
+    t =     6.45s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     6.46s     Synthesize event
+    t =     6.94s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.18s Click "3D Dye Advection" MenuItem
+    t =     7.18s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.43s     Find the "3D Dye Advection" MenuItem
+    t =     7.48s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     7.48s     Synthesize event
+    t =     7.53s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     7.57s         Hover menu item '3D Dye Advection'
+    t =     7.57s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     7.87s             Find the "_popUpItemAction:" MenuItem
+    t =     7.91s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     7.91s             Synthesize event
+    t =     8.16s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     8.36s         Find the "_popUpItemAction:" MenuItem
+    t =     9.86s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    10.16s Find the "experimentSelector" PopUpButton
+    t =    10.22s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =    11.22s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =    11.23s         Checking existence of `"Simulation Controls" Window`
+    t =    11.32s Waiting 5.0s for ScrollView (First Match) to exist
+    t =    12.35s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =    12.35s         Checking existence of `ScrollView (First Match)`
+    t =    12.37s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    13.39s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    13.39s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    13.49s Find the "lab.volume.display" RadioGroup
+    t =    13.63s Find the "lab.volume.display" RadioGroup
+    t =    13.74s Find the "lab.volume.display" RadioGroup
+    t =    13.83s Find the "lab.volume.display" RadioGroup
+    t =    13.93s Find the "lab.volume.display" RadioGroup
+    t =    14.02s Find the "lab.volume.display" RadioGroup
+    t =    14.11s Find the "lab.volume.display" RadioGroup
+    t =    14.20s Find the "lab.volume.display" RadioGroup
+    t =    14.30s Find the "lab.volume.display" RadioGroup
+    t =    14.39s Find the "lab.volume.display" RadioGroup
+    t =    14.48s Find the "lab.volume.display" RadioGroup
+    t =    14.58s Find the "lab.volume.display" RadioGroup
+    t =    14.67s Find the "lab.volume.display" RadioGroup
+    t =    14.77s Find the "lab.volume.display" RadioGroup
+    t =    14.86s Find the "lab.volume.display" RadioGroup
+    t =    14.95s Find the "lab.volume.display" RadioGroup
+    t =    15.03s Find the "lab.volume.display" RadioGroup
+    t =    15.11s Find the "lab.volume.display" RadioGroup
+    t =    15.20s Find the "lab.volume.display" RadioGroup
+    t =    15.28s Find the "lab.volume.display" RadioGroup
+    t =    15.37s Find the "lab.volume.display" RadioGroup
+    t =    15.46s Find the "lab.volume.display" RadioGroup
+    t =    15.55s Find the "lab.volume.display" RadioGroup
+    t =    15.66s Find the "lab.volume.display" RadioGroup
+    t =    15.75s Find the "lab.volume.display" RadioGroup
+    t =    15.85s Click "Volume" RadioButton
+    t =    15.85s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.09s     Find the "Volume" RadioButton
+    t =    16.14s     Check for interrupting elements affecting "Volume" RadioButton
+    t =    16.15s     Synthesize event
+    t =    16.68s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.90s Click "FluidDynamicsMetalOSX" Window[0.50, 0.50]
+    t =    16.90s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    17.13s     Find the "FluidDynamicsMetalOSX" Window
+    t =    17.19s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =    17.19s     Synthesize event
+    t =    17.22s         Find the "FluidDynamicsMetalOSX" Window
+    t =    17.27s         Find the "FluidDynamicsMetalOSX" Window
+    t =    17.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.02s Checking existence of `Dialog (First Match)`
+    t =    18.07s Click and drag from "FluidDynamicsMetalOSX" Window[0.50, 0.50] to "FluidDynamicsMetalOSX" Window[0.50, 0.50] -> (120.0, 30.0) with velocity of 250.00 pixels per second, and then hold for 1.0 seconds
+    t =    18.07s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    18.27s     Find the "FluidDynamicsMetalOSX" Window
+    t =    18.32s     Check for interrupting elements affecting "FluidDynamicsMetalOSX" Window
+    t =    18.33s     Synthesize event
+    t =    18.36s         Find the "FluidDynamicsMetalOSX" Window
+    t =    18.41s         Find the "FluidDynamicsMetalOSX" Window
+    t =    18.45s         Find the "FluidDynamicsMetalOSX" Window
+    t =    18.49s         Find the "FluidDynamicsMetalOSX" Window
+    t =    20.55s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.84s Waiting 10.0s for Dialog (First Match) to exist
+    t =    21.85s     Checking `Expect predicate `existsNoRetry == 1` for object Dialog (First Match)`
+    t =    21.85s         Checking existence of `Dialog (First Match)`
+    t =    21.86s Find the StaticText (First Match)
+    t =    21.87s Find the StaticText (Element at index 1)
+    t =    21.87s Find the "experimentSelector" PopUpButton
+    t =    21.95s Click "Continue in 2D" Button
+    t =    21.95s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    22.25s     Find the "Continue in 2D" Button
+    t =    22.26s     Check for interrupting elements affecting "action-button-1" Button
+    t =    22.36s     Found 19 interrupting elements:
+    t =    22.36s Window at {{769.0, 170.0}, {993.0, 770.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    22.36s Window at {{180.0, 507.0}, {1635.0, 469.0}} from Application 'com.apple.finder'
+    t =    22.36s Window at {{180.0, 507.0}, {1635.0, 469.0}} from Application 'com.apple.finder'
+    t =    22.36s Window at {{220.0, 397.0}, {1506.0, 518.0}} from Application 'com.apple.finder'
+    t =    22.36s Window at {{394.0, 349.0}, {1316.0, 508.0}} from Application 'com.apple.finder'
+    t =    22.36s Window at {{180.0, 507.0}, {1635.0, 469.0}} from Application 'com.apple.finder'
+    t =    22.36s Window at {{228.0, 286.0}, {1442.0, 680.0}} from Application 'com.apple.finder'
+    t =    22.36s Window at {{55.0, 30.0}, {1818.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =    22.36s Window at {{36.0, 49.0}, {1091.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =    22.36s Window at {{55.0, 30.0}, {1818.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =    22.36s Window at {{36.0, 49.0}, {1091.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =    22.36s Window at {{36.0, 52.0}, {1411.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =    22.36s Window at {{20.0, 50.0}, {1269.0, 845.0}} from Application 'org.mozilla.firefox'
+    t =    22.36s Window at {{205.0, 70.0}, {920.0, 982.0}} from Application 'net.sourceforge.skim-app.skim'
+    t =    22.36s Window at {{3.0, 310.0}, {1123.0, 770.0}} from Application 'net.sourceforge.skim-app.skim'
+    t =    22.36s Window at {{42.0, 310.0}, {1190.0, 770.0}} from Application 'net.sourceforge.skim-app.skim'
+    t =    22.36s Window at {{0.0, 310.0}, {1280.0, 770.0}} from Application 'net.sourceforge.skim-app.skim'
+    t =    22.36s Window at {{210.0, 39.0}, {1616.0, 996.0}} from Application 'com.imagebrowser.ImageBrowser'
+    t =    22.36s Window at {{295.0, 34.0}, {1169.0, 1006.0}} from Application 'com.apple.Preview'
+    t =    22.36s     Invoking UI interruption monitors for Window at {{769.0, 170.0}, {993.0, 770.0}} from Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    22.36s Checking for user permission dialogs...
+    t =    22.36s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =    22.42s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =    22.46s Checking for Bluetooth Setup Assistant...
+    t =    22.46s             Find the Window at {{769.0, 170.0}, {993.0, 770.0}}
+    t =    22.72s Checking for Notification Center Banners...
+    t =    22.73s Checking for basic alerts
+    t =    22.73s             Checking existence of `"FluidDynamicsMetalOSX" Window`
+    t =    22.76s             Find the "FluidDynamicsMetalOSX" Window
+    t =    22.80s             Find the "FluidDynamicsMetalOSX" Window
+    t =    22.83s No monitors handled UI interruption, checking to see if element still exists...
+    t =    22.83s             Checking existence of `"FluidDynamicsMetalOSX" Window`
+    t =    22.86s     Invoking UI interruption monitors for Window at {{180.0, 507.0}, {1635.0, 469.0}} from Application 'com.apple.finder'
+    t =    22.86s Checking for user permission dialogs...
+    t =    22.86s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =    25.96s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =    28.84s Checking for Bluetooth Setup Assistant...
+    t =    28.84s             Find the Window at {{180.0, 507.0}, {1635.0, 469.0}}
+    t =    31.88s Checking for Notification Center Banners...
+    t =    31.88s Checking for basic alerts
+    t =    31.89s             Checking existence of `"FinderWindow" Window`
+    t =    34.41s             Find the "FinderWindow" Window
+    t =    37.13s             Find the "FinderWindow" Window
+    t =    39.86s No monitors handled UI interruption, checking to see if element still exists...
+    t =    39.87s             Checking existence of `"FinderWindow" Window`
+    t =    42.53s     Invoking UI interruption monitors for Window at {{180.0, 507.0}, {1635.0, 469.0}} from Application 'com.apple.finder'
+    t =    42.53s Checking for user permission dialogs...
+    t =    42.53s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =    45.55s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =    48.40s Checking for Bluetooth Setup Assistant...
+    t =    48.40s             Find the Window at {{180.0, 507.0}, {1635.0, 469.0}}
+    t =    51.42s Checking for Notification Center Banners...
+    t =    51.42s Checking for basic alerts
+    t =    51.42s             Checking existence of `"FinderWindow" Window`
+    t =    54.20s             Find the "FinderWindow" Window
+    t =    57.00s             Find the "FinderWindow" Window
+    t =    59.37s No monitors handled UI interruption, checking to see if element still exists...
+    t =    59.50s             Checking existence of `"FinderWindow" Window`
+    t =    62.26s     Invoking UI interruption monitors for Window at {{220.0, 397.0}, {1506.0, 518.0}} from Application 'com.apple.finder'
+    t =    62.26s Checking for user permission dialogs...
+    t =    62.26s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =    65.26s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =    68.10s Checking for Bluetooth Setup Assistant...
+    t =    68.10s             Find the Window at {{220.0, 397.0}, {1506.0, 518.0}}
+    t =    71.08s Checking for Notification Center Banners...
+    t =    71.08s Checking for basic alerts
+    t =    71.08s             Checking existence of `"FinderWindow" Window`
+    t =    73.88s             Find the "FinderWindow" Window
+    t =    76.56s             Find the "FinderWindow" Window
+    t =    79.29s No monitors handled UI interruption, checking to see if element still exists...
+    t =    79.30s             Checking existence of `"FinderWindow" Window`
+    t =    82.09s     Invoking UI interruption monitors for Window at {{394.0, 349.0}, {1316.0, 508.0}} from Application 'com.apple.finder'
+    t =    82.09s Checking for user permission dialogs...
+    t =    82.09s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =    85.22s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =    88.24s Checking for Bluetooth Setup Assistant...
+    t =    88.24s             Find the Window at {{394.0, 349.0}, {1316.0, 508.0}}
+    t =    91.32s Checking for Notification Center Banners...
+    t =    91.32s Checking for basic alerts
+    t =    91.33s             Checking existence of `"FinderWindow" Window`
+    t =    94.05s             Find the "FinderWindow" Window
+    t =    96.82s             Find the "FinderWindow" Window
+    t =    99.55s No monitors handled UI interruption, checking to see if element still exists...
+    t =    99.56s             Checking existence of `"FinderWindow" Window`
+    t =   102.34s     Invoking UI interruption monitors for Window at {{180.0, 507.0}, {1635.0, 469.0}} from Application 'com.apple.finder'
+    t =   102.34s Checking for user permission dialogs...
+    t =   102.34s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   105.10s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   107.94s Checking for Bluetooth Setup Assistant...
+    t =   107.94s             Find the Window at {{180.0, 507.0}, {1635.0, 469.0}}
+    t =   110.61s Checking for Notification Center Banners...
+    t =   110.61s Checking for basic alerts
+    t =   110.62s             Checking existence of `"FinderWindow" Window`
+    t =   113.16s             Find the "FinderWindow" Window
+    t =   115.74s             Find the "FinderWindow" Window
+    t =   118.25s No monitors handled UI interruption, checking to see if element still exists...
+    t =   118.26s             Checking existence of `"FinderWindow" Window`
+    t =   121.00s     Invoking UI interruption monitors for Window at {{228.0, 286.0}, {1442.0, 680.0}} from Application 'com.apple.finder'
+    t =   121.00s Checking for user permission dialogs...
+    t =   121.00s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   124.01s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   126.81s Checking for Bluetooth Setup Assistant...
+    t =   126.81s             Find the Window at {{228.0, 286.0}, {1442.0, 680.0}}
+    t =   129.85s Checking for Notification Center Banners...
+    t =   129.85s Checking for basic alerts
+    t =   129.86s             Checking existence of `"FinderWindow" Window`
+    t =   132.63s             Find the "FinderWindow" Window
+    t =   135.40s             Find the "FinderWindow" Window
+    t =   137.90s No monitors handled UI interruption, checking to see if element still exists...
+    t =   137.90s             Checking existence of `"FinderWindow" Window`
+    t =   140.64s     Invoking UI interruption monitors for Window at {{55.0, 30.0}, {1818.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =   140.64s Checking for user permission dialogs...
+    t =   140.64s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   142.79s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   144.96s Checking for Bluetooth Setup Assistant...
+    t =   144.96s             Find the Window at {{55.0, 30.0}, {1818.0, 995.0}}
+    t =   147.18s Checking for Notification Center Banners...
+    t =   147.18s Checking for basic alerts
+    t =   147.19s             Checking existence of `"YouTube" Window`
+    t =   149.06s             Find the "YouTube" Window
+    t =   150.93s             Find the "YouTube" Window
+    t =   152.80s No monitors handled UI interruption, checking to see if element still exists...
+    t =   152.92s             Checking existence of `"YouTube" Window`
+    t =   154.85s     Invoking UI interruption monitors for Window at {{36.0, 49.0}, {1091.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =   154.85s Checking for user permission dialogs...
+    t =   154.85s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   157.04s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   159.11s Checking for Bluetooth Setup Assistant...
+    t =   159.11s             Find the Window at {{36.0, 49.0}, {1091.0, 995.0}}
+    t =   161.28s Checking for Notification Center Banners...
+    t =   161.28s Checking for basic alerts
+    t =   161.28s             Checking existence of `"Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window`
+    t =   163.19s             Find the "Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window
+    t =   165.10s             Find the "Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window
+    t =   167.02s No monitors handled UI interruption, checking to see if element still exists...
+    t =   167.02s             Checking existence of `"Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window`
+    t =   168.89s     Invoking UI interruption monitors for Window at {{55.0, 30.0}, {1818.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =   168.89s Checking for user permission dialogs...
+    t =   168.89s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   171.02s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   173.18s Checking for Bluetooth Setup Assistant...
+    t =   173.18s             Find the Window at {{55.0, 30.0}, {1818.0, 995.0}}
+    t =   175.24s Checking for Notification Center Banners...
+    t =   175.24s Checking for basic alerts
+    t =   175.25s             Checking existence of `"YouTube" Window`
+    t =   177.20s             Find the "YouTube" Window
+    t =   179.09s             Find the "YouTube" Window
+    t =   180.96s No monitors handled UI interruption, checking to see if element still exists...
+    t =   180.96s             Checking existence of `"YouTube" Window`
+    t =   182.84s     Invoking UI interruption monitors for Window at {{36.0, 49.0}, {1091.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =   182.85s Checking for user permission dialogs...
+    t =   182.85s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   184.99s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   187.14s Checking for Bluetooth Setup Assistant...
+    t =   187.14s             Find the Window at {{36.0, 49.0}, {1091.0, 995.0}}
+    t =   189.31s Checking for Notification Center Banners...
+    t =   189.32s Checking for basic alerts
+    t =   189.32s             Checking existence of `"Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window`
+    t =   191.11s             Find the "Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window
+    t =   193.00s             Find the "Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window
+    t =   194.90s No monitors handled UI interruption, checking to see if element still exists...
+    t =   194.91s             Checking existence of `"Nikon 70-200mm f2.8 VR S II Z-Mount Lens Best UK Price - Compare Prices Here - UK Stock — Private Browsing" Window`
+    t =   196.78s     Invoking UI interruption monitors for Window at {{36.0, 52.0}, {1411.0, 995.0}} from Application 'org.mozilla.firefox'
+    t =   196.78s Checking for user permission dialogs...
+    t =   196.78s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   198.93s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   201.08s Checking for Bluetooth Setup Assistant...
+    t =   201.08s             Find the Window at {{36.0, 52.0}, {1411.0, 995.0}}
+    t =   203.28s Checking for Notification Center Banners...
+    t =   203.28s Checking for basic alerts
+    t =   203.28s             Checking existence of `"Independence and Large Cardinals (Stanford Encyclopedia of Philosophy) — Private Browsing" Window`
+    t =   205.24s             Find the "Independence and Large Cardinals (Stanford Encyclopedia of Philosophy) — Private Browsing" Window
+    t =   207.05s             Find the "Independence and Large Cardinals (Stanford Encyclopedia of Philosophy) — Private Browsing" Window
+    t =   208.98s No monitors handled UI interruption, checking to see if element still exists...
+    t =   208.99s             Checking existence of `"Independence and Large Cardinals (Stanford Encyclopedia of Philosophy) — Private Browsing" Window`
+    t =   210.90s     Invoking UI interruption monitors for Window at {{20.0, 50.0}, {1269.0, 845.0}} from Application 'org.mozilla.firefox'
+    t =   210.90s Checking for user permission dialogs...
+    t =   210.90s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   213.06s             Checking existence of `StaticText (Elements matching predicate 'title CONTAINS[c] "Trust This "')`
+    t =   215.25s Checking for Bluetooth Setup Assistant...
+    t =   215.25s             Find the Window at {{20.0, 50.0}, {1269.0, 845.0}}
+    t =   217.43s Checking for Notification Center Banners...
+    t =   217.43s Checking for basic alerts
+    t =   217.43s             Checking existence of `"From Classical RL to Frontier LLMs" Window`
+    t =   219.34s             Find the "From Classical RL to Frontier LLMs" Window
+    t =   221.23s             Find the "From Classical RL to Frontier LLMs" Window
+    t =   222.99s No monitors handled UI interruption, checking to see if element still exists...
+    t =   223.02s             Checking existence of `"From Classical RL to Frontier LLMs" Window`
+    t =   224.89s     Invoking UI interruption monitors for Window at {{205.0, 70.0}, {920.0, 982.0}} from Application 'net.sourceforge.skim-app.skim'
+    t =   224.89s Checking for user permission dialogs...
+    t =   224.89s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')`
+    t =   255.92s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')` (retry 1)
+    t =   286.94s             Checking existence of `StaticText (Elements matching predicate 'value MATCHES[c] ".+ would like ((to|full) access|to find) .+"')` (retry 2)
+/Users/abiola/Code/Swift/FluidDynamicsMetal/Tests/UI/macOS/HUDUITests.swift:1378: error: -[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries] : Failed to get matching snapshots: Timed out while evaluating UI query.
+    t =   333.67s     Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries]' failed (333.668 seconds).
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-17 22:41:54.094.
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' started at 2026-12-17 22:41:54.095.
+Test Suite 'HUDUITests' started at 2026-12-17 22:41:54.095.
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeViewPredictionComparesWithoutStepping]' started.
+    t =     0.00s Start Test at 2026-12-17 22:41:54.096
+    t =     0.24s Set Up
+    t =     0.25s     Open com.andreisergiupitis.FluidDynamicsMetalOSX
+    t =     0.48s         Launch com.andreisergiupitis.FluidDynamicsMetalOSX
+2026-12-17 22:41:54.578 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 22:41:54.578 xcodebuild[38326:116214277] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.91s             Wait for accessibility to load
+    t =     1.02s             Setting up automation session
+    t =     1.02s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     1.28s Waiting 10.0s for "experimentSelector" PopUpButton to exist
+    t =     2.36s     Checking `Expect predicate `existsNoRetry == 1` for object "experimentSelector" PopUpButton`
+    t =     2.36s         Checking existence of `"experimentSelector" PopUpButton`
+    t =     2.47s Click "experimentSelector" PopUpButton
+    t =     2.48s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     2.72s     Find the "experimentSelector" PopUpButton
+    t =     2.76s     Check for interrupting elements affecting "experimentSelector" PopUpButton
+    t =     2.77s     Synthesize event
+    t =     3.29s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.52s Click "3D Dye Advection" MenuItem
+    t =     3.52s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     3.76s     Find the "3D Dye Advection" MenuItem
+    t =     3.82s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     3.82s     Synthesize event
+    t =     3.86s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =     3.90s         Hover menu item '3D Dye Advection'
+    t =     3.90s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.24s             Find the "_popUpItemAction:" MenuItem
+    t =     4.28s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =     4.28s             Synthesize event
+    t =     4.53s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     4.74s         Find the "_popUpItemAction:" MenuItem
+    t =     6.28s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =     6.51s Find the "experimentSelector" PopUpButton
+    t =     6.56s Waiting 5.0s for "Simulation Controls" Window to exist
+    t =     7.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Simulation Controls" Window`
+    t =     7.60s         Checking existence of `"Simulation Controls" Window`
+    t =     7.68s Waiting 5.0s for ScrollView (First Match) to exist
+    t =     8.72s     Checking `Expect predicate `existsNoRetry == 1` for object ScrollView (First Match)`
+    t =     8.72s         Checking existence of `ScrollView (First Match)`
+    t =     8.73s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =     9.76s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =     9.76s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =     9.84s Find the "lab.volume.display" RadioGroup
+    t =     9.95s Find the "lab.volume.display" RadioGroup
+    t =    10.04s Find the "lab.volume.display" RadioGroup
+    t =    10.12s Find the "lab.volume.display" RadioGroup
+    t =    10.22s Find the "lab.volume.display" RadioGroup
+    t =    10.31s Find the "lab.volume.display" RadioGroup
+    t =    10.39s Find the "lab.volume.display" RadioGroup
+    t =    10.49s Find the "lab.volume.display" RadioGroup
+    t =    10.57s Find the "lab.volume.display" RadioGroup
+    t =    10.66s Find the "lab.volume.display" RadioGroup
+    t =    10.74s Find the "lab.volume.display" RadioGroup
+    t =    10.82s Find the "lab.volume.display" RadioGroup
+    t =    10.92s Find the "lab.volume.display" RadioGroup
+    t =    11.00s Find the "lab.volume.display" RadioGroup
+    t =    11.08s Find the "lab.volume.display" RadioGroup
+    t =    11.42s Find the "lab.volume.display" RadioGroup
+    t =    11.63s Find the "lab.volume.display" RadioGroup
+    t =    11.88s Find the "lab.volume.display" RadioGroup
+    t =    11.99s Find the "lab.volume.display" RadioGroup
+    t =    12.07s Find the "lab.volume.display" RadioGroup
+    t =    12.16s Find the "lab.volume.display" RadioGroup
+    t =    12.25s Find the "lab.volume.display" RadioGroup
+    t =    12.34s Find the "lab.volume.display" RadioGroup
+    t =    12.43s Find the "lab.volume.display" RadioGroup
+    t =    12.64s Find the "lab.volume.display" RadioGroup
+    t =    12.85s Find the "lab.volume.display" RadioGroup
+    t =    12.92s Find the "lab.volume.help" StaticText
+    t =    12.99s Find the "lab.volume.clip" PopUpButton
+    t =    13.15s Find the "lab.volume.tubes" CheckBox
+    t =    13.22s Checking existence of `"lab.volume.explanation" StaticText`
+    t =    13.27s Click "transport.step" Button
+    t =    13.27s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    13.49s     Find the "transport.step" Button
+    t =    13.54s     Check for interrupting elements affecting "transport.step" Button
+    t =    13.54s     Synthesize event
+    t =    14.03s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.25s Click "transport.step" Button
+    t =    14.25s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    14.51s     Find the "transport.step" Button
+    t =    14.56s     Check for interrupting elements affecting "transport.step" Button
+    t =    14.57s     Synthesize event
+    t =    15.09s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    16.31s Checking `Expect predicate `value == "Step 2"` for object "stepCount" StaticText`
+    t =    16.31s     Find the "stepCount" StaticText
+    t =    16.61s Waiting 5.0s for "lab.volume.predictMoved" RadioButton to exist
+    t =    17.64s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.predictMoved" RadioButton`
+    t =    17.65s         Checking existence of `"lab.volume.predictMoved" RadioButton`
+    t =    17.73s Find the "lab.volume.predictMoved" RadioButton
+    t =    17.91s Find the "lab.volume.predictMoved" RadioButton
+    t =    17.98s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.04s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.11s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.18s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.23s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.30s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.37s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.44s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.50s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.67s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.75s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.82s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.89s Find the "lab.volume.predictMoved" RadioButton
+    t =    18.95s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.02s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.08s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.14s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.20s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.27s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.33s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.39s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.46s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.62s Find the "lab.volume.predictMoved" RadioButton
+    t =    19.69s Find the "lab.volume.question" StaticText
+    t =    19.76s Click "lab.volume.predictMoved" RadioButton
+    t =    19.77s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.01s     Find the "lab.volume.predictMoved" RadioButton
+    t =    20.06s     Check for interrupting elements affecting "lab.volume.predictMoved" RadioButton
+    t =    20.06s     Synthesize event
+    t =    20.56s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    20.78s Waiting 5.0s for "lab.volume.compare" Button to exist
+    t =    21.81s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.compare" Button`
+    t =    21.81s         Checking existence of `"lab.volume.compare" Button`
+    t =    21.89s Find the "lab.volume.compare" Button
+    t =    21.97s Find the "lab.volume.compare" Button
+    t =    22.04s Find the "lab.volume.compare" Button
+    t =    22.11s Find the "lab.volume.compare" Button
+    t =    22.18s Find the "lab.volume.compare" Button
+    t =    22.25s Find the "lab.volume.compare" Button
+    t =    22.43s Find the "lab.volume.compare" Button
+    t =    22.50s Find the "lab.volume.compare" Button
+    t =    22.57s Find the "lab.volume.compare" Button
+    t =    22.63s Find the "lab.volume.compare" Button
+    t =    22.71s Find the "lab.volume.compare" Button
+    t =    22.78s Find the "lab.volume.compare" Button
+    t =    22.84s Find the "lab.volume.compare" Button
+    t =    22.92s Find the "lab.volume.compare" Button
+    t =    22.99s Find the "lab.volume.compare" Button
+    t =    23.16s Find the "lab.volume.compare" Button
+    t =    23.23s Find the "lab.volume.compare" Button
+    t =    23.29s Find the "lab.volume.compare" Button
+    t =    23.37s Find the "lab.volume.compare" Button
+    t =    23.44s Find the "lab.volume.compare" Button
+    t =    23.50s Find the "lab.volume.compare" Button
+    t =    23.57s Find the "lab.volume.compare" Button
+    t =    23.75s Find the "lab.volume.compare" Button
+    t =    23.82s Find the "lab.volume.compare" Button
+    t =    23.89s Find the "lab.volume.compare" Button
+    t =    24.08s Click "lab.volume.compare" Button
+    t =    24.08s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    24.30s     Find the "lab.volume.compare" Button
+    t =    24.35s     Check for interrupting elements affecting "lab.volume.compare" Button
+    t =    24.36s     Synthesize event
+    t =    24.83s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    25.05s Find the "lab.volume.help" StaticText
+    t =    25.10s Find the "stepCount" StaticText
+    t =    25.15s Find the "transport.pause" Button
+    t =    25.19s Waiting 5.0s for "lab.volume.explanation" StaticText to exist
+    t =    26.22s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.explanation" StaticText`
+    t =    26.22s         Checking existence of `"lab.volume.explanation" StaticText`
+    t =    26.29s Find the "lab.volume.explanation" StaticText
+    t =    26.36s Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    26.60s Added attachment named 'H3 Volume view after comparing'
+    t =    26.60s Waiting 5.0s for "lab.volume.display" RadioGroup to exist
+    t =    27.63s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.display" RadioGroup`
+    t =    27.63s         Checking existence of `"lab.volume.display" RadioGroup`
+    t =    27.71s Find the "lab.volume.display" RadioGroup
+    t =    27.81s Find the "lab.volume.display" RadioGroup
+    t =    27.90s Find the "lab.volume.display" RadioGroup
+    t =    27.98s Find the "lab.volume.display" RadioGroup
+    t =    28.30s Find the "lab.volume.display" RadioGroup
+    t =    28.41s Find the "lab.volume.display" RadioGroup
+    t =    28.50s Find the "lab.volume.display" RadioGroup
+    t =    28.58s Find the "lab.volume.display" RadioGroup
+    t =    28.78s Find the "lab.volume.display" RadioGroup
+    t =    29.02s Find the "lab.volume.display" RadioGroup
+    t =    29.28s Find the "lab.volume.display" RadioGroup
+    t =    29.38s Find the "lab.volume.display" RadioGroup
+    t =    29.46s Find the "lab.volume.display" RadioGroup
+    t =    29.55s Find the "lab.volume.display" RadioGroup
+    t =    29.63s Find the "lab.volume.display" RadioGroup
+    t =    29.72s Find the "lab.volume.display" RadioGroup
+    t =    29.81s Find the "lab.volume.display" RadioGroup
+    t =    29.91s Find the "lab.volume.display" RadioGroup
+    t =    30.00s Find the "lab.volume.display" RadioGroup
+    t =    30.23s Find the "lab.volume.display" RadioGroup
+    t =    30.33s Find the "lab.volume.display" RadioGroup
+    t =    30.42s Find the "lab.volume.display" RadioGroup
+    t =    30.50s Find the "lab.volume.display" RadioGroup
+    t =    30.60s Find the "lab.volume.display" RadioGroup
+    t =    30.70s Find the "lab.volume.display" RadioGroup
+    t =    30.79s Click "Combined" RadioButton
+    t =    30.79s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    30.97s     Find the "Combined" RadioButton
+    t =    31.03s     Check for interrupting elements affecting "Combined" RadioButton
+    t =    31.03s     Synthesize event
+    t =    31.54s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    31.75s Find the "lab.volume.help" StaticText
+    t =    31.80s Find the "lab.volume.clip" PopUpButton
+    t =    31.85s Click "lab.volume.clip" PopUpButton
+    t =    31.85s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    32.03s     Find the "lab.volume.clip" PopUpButton
+    t =    32.09s     Check for interrupting elements affecting "lab.volume.clip" PopUpButton
+    t =    32.10s     Synthesize event
+    t =    32.55s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    32.77s Click "Keep Z ≥ 50%" MenuItem
+    t =    32.77s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    33.00s     Find the "Keep Z ≥ 50%" MenuItem
+    t =    33.05s     Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    33.05s     Synthesize event
+    t =    33.09s         Checking existence of `"_popUpItemAction:" MenuItem`
+    t =    33.13s         Hover menu item 'Keep Z ≥ 50%'
+    t =    33.13s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    33.39s             Find the "_popUpItemAction:" MenuItem
+    t =    33.43s             Check for interrupting elements affecting "_popUpItemAction:" MenuItem
+    t =    33.43s             Synthesize event
+    t =    33.68s             Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    33.88s         Find the "_popUpItemAction:" MenuItem
+    t =    34.76s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    34.99s Find the "lab.volume.clip" PopUpButton
+    t =    35.04s Waiting 5.0s for "lab.volume.tubes" CheckBox to exist
+    t =    36.06s     Checking `Expect predicate `existsNoRetry == 1` for object "lab.volume.tubes" CheckBox`
+    t =    36.06s         Checking existence of `"lab.volume.tubes" CheckBox`
+    t =    36.14s Find the "lab.volume.tubes" CheckBox
+    t =    36.21s Find the "lab.volume.tubes" CheckBox
+    t =    36.28s Find the "lab.volume.tubes" CheckBox
+    t =    36.35s Find the "lab.volume.tubes" CheckBox
+    t =    36.42s Find the "lab.volume.tubes" CheckBox
+    t =    36.48s Find the "lab.volume.tubes" CheckBox
+    t =    36.54s Find the "lab.volume.tubes" CheckBox
+    t =    36.60s Find the "lab.volume.tubes" CheckBox
+    t =    36.66s Find the "lab.volume.tubes" CheckBox
+    t =    36.73s Find the "lab.volume.tubes" CheckBox
+    t =    36.79s Find the "lab.volume.tubes" CheckBox
+    t =    36.85s Find the "lab.volume.tubes" CheckBox
+    t =    37.02s Find the "lab.volume.tubes" CheckBox
+    t =    37.09s Find the "lab.volume.tubes" CheckBox
+    t =    37.16s Find the "lab.volume.tubes" CheckBox
+    t =    37.22s Find the "lab.volume.tubes" CheckBox
+    t =    37.29s Find the "lab.volume.tubes" CheckBox
+    t =    37.36s Find the "lab.volume.tubes" CheckBox
+    t =    37.42s Find the "lab.volume.tubes" CheckBox
+    t =    37.49s Find the "lab.volume.tubes" CheckBox
+    t =    37.55s Find the "lab.volume.tubes" CheckBox
+    t =    37.62s Find the "lab.volume.tubes" CheckBox
+    t =    37.67s Find the "lab.volume.tubes" CheckBox
+    t =    37.74s Find the "lab.volume.tubes" CheckBox
+    t =    37.80s Find the "lab.volume.tubes" CheckBox
+    t =    37.97s Click "lab.volume.tubes" CheckBox
+    t =    37.97s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    38.21s     Find the "lab.volume.tubes" CheckBox
+    t =    38.27s     Check for interrupting elements affecting "lab.volume.tubes" CheckBox
+    t =    38.28s     Synthesize event
+    t =    38.74s     Wait for com.andreisergiupitis.FluidDynamicsMetalOSX to idle
+    t =    38.94s Find the "lab.volume.tubes" CheckBox
+    t =    38.99s Find the "stepCount" StaticText
+    t =    39.04s Find the Target Application 'com.andreisergiupitis.FluidDynamicsMetalOSX'
+    t =    39.23s Added attachment named 'H3 Combined view, clip and streamtubes'
+    t =    39.24s Tear Down
+Test Case '-[FluidDynamicsMetalOSXUITests.HUDUITests testVolumeViewPredictionComparesWithoutStepping]' passed (39.243 seconds).
+Test Suite 'HUDUITests' passed at 2026-12-17 22:42:33.339.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.243 (39.244) seconds
+Test Suite 'FluidDynamicsMetalOSXUITests.xctest' passed at 2026-12-17 22:42:33.339.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.243 (39.244) seconds
+Test Suite 'Selected tests' passed at 2026-12-17 22:42:33.340.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.243 (39.245) seconds
+2026-12-17 22:42:42.110 xcodebuild[38326:116214277] [MT] IDETestOperationsObserverDebug: 609.801 elapsed -- Testing started completed.
+2026-12-17 22:42:42.110 xcodebuild[38326:116214277] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 22:42:42.110 xcodebuild[38326:116214277] [MT] IDETestOperationsObserverDebug: 609.801 sec, +609.801 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/h3-ui-rerun-2-1797546748.xcresult
+
+Failing tests:
+	HUDUITests.testVolumeReducedTargetFailureRestoresFreePlayBeforeAlertAndRetries()
+
+** TEST FAILED **
+
+Testing started

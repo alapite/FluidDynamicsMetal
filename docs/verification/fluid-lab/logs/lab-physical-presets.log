@@ -1,0 +1,21 @@
+| experiment | setting | grid | steps | frames (≤ 32 steps each) | GPU s | max GPU ms per 32-step frame | trace points | max trace offset (Δt) | check | measured | exact or criterion |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Decaying swirl | ν = 0.01 | 32×32 | 14 | 1 | 0.01 | 12.3 | 241 | 0.990 | E/E₀ at t = 1 | 0.96091 | 0.96079 (±0.5%) |
+| Decaying swirl | ν = 0.01 | 64×64 | 27 | 1 | 0.03 | 29.3 | 241 | 0.999 | E/E₀ at t = 1 | 0.96082 | 0.96079 (±0.5%) |
+| Decaying swirl | ν = 0.01 | 128×128 | 52 | 2 | 0.16 | 93.3 | 241 | 0.998 | E/E₀ at t = 1 | 0.96080 | 0.96079 (±0.5%) |
+| Decaying swirl | ν = 0.1 | 32×32 | 14 | 1 | 0.00 | 5.0 | 241 | 0.990 | E/E₀ at t = 1 | 0.67119 | 0.67032 (±0.5%) |
+| Decaying swirl | ν = 0.1 | 64×64 | 52 | 2 | 0.04 | 23.1 | 241 | 0.986 | E/E₀ at t = 1 | 0.67054 | 0.67032 (±0.5%) |
+| Decaying swirl | ν = 0.1 | 128×128 | 208 | 7 | 0.62 | 94.5 | 241 | 0.998 | E/E₀ at t = 1 | 0.67037 | 0.67032 (±0.5%) |
+| Channel flow | ν = 0.1 | 8×16 | 1024 | 32 | 0.22 | 8.9 | 241 | 0.933 | centre u at t = 8 | 0.99961 | 0.99571 (±1%) |
+| Channel flow | ν = 0.1 | 8×32 | 4096 | 128 | 0.87 | 9.6 | 241 | 0.933 | centre u at t = 8 | 0.99961 | 0.99864 (±1%) |
+| Channel flow | ν = 0.1 | 8×64 | 16384 | 512 | 3.48 | 9.7 | 241 | 0.933 | centre u at t = 8 | 0.99960 | 0.99937 (±1%) |
+| Flow past a cylinder | Re 20 | 220×41 | 4156 | 130 | 3.96 | 286.5 | 241 | 0.991 | wake spread, last 1 T | 1.832e-06 | < 1e-3 (steady) |
+| Flow past a cylinder | Re 100 | 220×41 | 10496 | 328 | 25.94 | 183.1 | 241 | 0.996 | St from the plotted trace | 0.310 (11 cycles) | ≥ 5 cycles; within 15% of F4's 0.308 |
+presets: every offered setting reached its verified end time through the session; restart returns to t = 0
+
+| grid | reset buffer ms | frames | steps | max frame GPU ms | median frame GPU ms | max single-step ms | substeps range |
+|---|---|---|---|---|---|---|---|
+| 220×41 | 11.7 | 600 | 2213 | 34.3 | 7.1 | 17.6 | 1–8 |
+| 440×82 | 88.3 | 600 | 602 | 136.6 | 10.5 | 136.6 | 1–2 |
+responsiveness: one frame of latency, substeps bounded 1–32
+PASS: presets

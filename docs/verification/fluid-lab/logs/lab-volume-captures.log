@@ -1,0 +1,8 @@
+wrote /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures/H-slice.png
+wrote /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures/H-volume.png
+wrote /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures/H-combined.png
+wrote /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures/H-volume-clip-keep-above.png
+wrote /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures/H-slice-tubes.png
+wrote /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures/H-combined-tubes.png
+PASS: captures
+2026-12-17 22:55:04.561 lab-volume[53009:116270879] Metal API Validation Enabled

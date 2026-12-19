@@ -146,6 +146,253 @@ final class HUDUITests: XCTestCase {
         lesson.tap()
         XCTAssertTrue(app.staticTexts["Step 0"].waitForExistence(timeout: 5))
     }
+    // MARK: Fluid Lab A5 — speed and spin
+
+    private func waitForLabel(_ id: String, containing fragment: String, timeout: TimeInterval = 8,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let element = app.staticTexts[id]
+        let predicate = NSPredicate(format: "label CONTAINS %@", fragment)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout)
+        XCTAssertEqual(result, .completed, "\(id) should contain “\(fragment)”; got \(element.exists ? element.label : "missing")", file: file, line: line)
+    }
+
+    func testProbeComparesCoreAndRimAtOneStepWithoutChangingTheScene() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        let inspect = app.switches["lab.probe.inspect"]
+        tap(inspect)
+        waitForLabel("lab.probe.prompt", containing: "tiny wheel")
+        tap(app.buttons["lab.probe.predictCore"])
+        tap(app.buttons["lab.probe.core"])
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        waitForLabel("lab.probe.compact", containing: "Clockwise spin")
+        tap(app.buttons["lab.probe.pin"])
+        waitForLabel("lab.probe.pinned", containing: "A (double ring) · cell (89, 127) · step 0")
+        tap(app.buttons["lab.probe.rim"])
+        waitForLabel("lab.probe.readout", containing: "cell (63, 127) · step 0")
+        waitForLabel("lab.probe.comparison", containing: "Fast motion is not the same as spin.")
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); capture.name = "iOS-probe-core-rim"; capture.lifetime = .keepAlways; add(capture)
+        tap(app.buttons["lab.probe.advance"])
+        waitForLabel("lab.probe.prompt", containing: "Speed measures motion past a point")
+        tap(app.switches["lab.probe.calculation"])
+        waitForLabel("lab.probe.calculationText", containing: "ω ≈")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0", "Inspecting never advances the lesson")
+        // A canvas tap selects a cell without adding dye or stepping.
+        let canvas = app.images["lessonCanvas"]
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).tap()
+        waitForLabel("lab.probe.compact", containing: "B (")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+        app.buttons["transport.step"].tap()
+        XCTAssertTrue(app.staticTexts["Step 1"].waitForExistence(timeout: 5))
+        waitForLabel("lab.probe.pinned", containing: "A: none pinned")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            waitForLabel("lab.probe.compact", containing: "B (")
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = "iOS-probe-\(orientation.rawValue)"; shot.lifetime = .keepAlways; add(shot)
+        }
+        app.buttons["transport.restart"].tap()
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+        tap(inspect)
+        XCTAssertFalse(app.staticTexts["lab.probe.compact"].exists && app.staticTexts["lab.probe.compact"].isHittable,
+                       "Leaving Inspect dismisses the readout")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+    }
+
+    func testProbeOppositeRotationRetry() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.buttons["experimentAdjustment"])
+        app.buttons["Opposite rotation"].tap()
+        tap(app.switches["lab.probe.inspect"])
+        let vortex = app.segmentedControls["lab.probe.vortex"]
+        reveal(vortex); vortex.buttons["Right vortex"].tap()
+        tap(app.buttons["lab.probe.core"])
+        waitForLabel("lab.probe.readout", containing: "cell (166, 127)")
+        waitForLabel("lab.probe.compact", containing: "Anticlockwise spin")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0")
+    }
+
+    // MARK: Fluid Lab B4/C3 — grid, paths and circulation
+
+    private func shot(_ name: String) {
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "iOS-lab-\(name)"; capture.lifetime = .keepAlways; add(capture)
+    }
+    private func steps(_ count: Int) {
+        let step = app.buttons["transport.step"]
+        let before = Int(app.staticTexts["stepCount"].label.dropFirst(5)) ?? 0
+        for _ in 0..<count { step.tap() }
+        XCTAssertTrue(app.staticTexts["Step \(before + count)"].waitForExistence(timeout: 10))
+    }
+
+    func testMaterialGridJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Stretching dye by stirring")
+        tap(app.switches["lab.grid.show"])
+        waitForLabel("lab.grid.prompt", containing: "what happens to its area")
+        XCTAssertFalse(app.staticTexts["lab.grid.readout"].exists, "The reading waits for a prediction")
+        tap(app.buttons["lab.grid.predict.1"])
+        waitForLabel("lab.grid.readout", containing: "Cell (4, 4) · step 0")
+        steps(10)
+        waitForLabel("lab.grid.readout", containing: "step 10")
+        tap(app.buttons["lab.grid.cell.down"])
+        waitForLabel("lab.grid.readout", containing: "Cell (4, 5) · step 10")
+        tap(app.switches["lab.grid.select"])
+        app.images["lessonCanvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.32)).tap()
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 10", "Selecting never steps")
+        let selected = NSPredicate(format: "NOT (label CONTAINS 'Cell (4, 5)')")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: selected, object: app.staticTexts["lab.grid.readout"])], timeout: 5),
+                       .completed, "A tap selects the cell under the finger")
+        let style = app.segmentedControls["lab.style.choice"]
+        reveal(style); style.buttons["Ink"].tap()
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 10", "Style never reseeds")
+        shot("grid-ink")
+        tap(app.switches["lab.grid.why"])
+        waitForLabel("lab.grid.whyText", containing: "within a few percent")
+    }
+
+    func testStreamlineAndTrailJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Dye carried by a flow")
+        tap(app.switches["lab.paths.streamline"])
+        tap(app.switches["lab.paths.trail"])
+        tap(app.buttons["lab.paths.predict.0"])
+        steps(15)
+        waitForLabel("lab.paths.readout", containing: "Step 15")
+        waitForLabel("lab.paths.readout", containing: "Trail since step 0")
+        tap(app.switches["lab.paths.place"])
+        app.images["lessonCanvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).tap()
+        waitForLabel("lab.paths.readout", containing: "Trail since step 15")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 15", "Placing the seed never steps")
+        shot("paths-seed")
+        tap(app.switches["lab.paths.why"])
+        waitForLabel("lab.paths.whyText", containing: "frozen at this step")
+    }
+
+    func testCirculationJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.buttons["experimentAdjustment"])
+        app.buttons["Opposite rotation"].tap()
+        tap(app.switches["lab.loop.show"])
+        waitForLabel("lab.loop.prompt", containing: "Opposite rotation")
+        let preset = app.segmentedControls["lab.loop.preset"]
+        reveal(preset); preset.buttons["Both cores"].tap()
+        XCTAssertFalse(app.staticTexts["lab.loop.readout"].exists, "No number before a prediction")
+        tap(app.buttons["lab.loop.predict.2"])
+        waitForLabel("lab.loop.readout", containing: "∮ u·dl = 0.00")
+        waitForLabel("lab.loop.readout", containing: "One core alone: −125.")
+        waitForLabel("lab.loop.feedback", containing: "as you predicted")
+        shot("loop-opposite-both")
+        tap(app.buttons["lab.loop.larger"])
+        waitForLabel("lab.loop.readout", containing: "radius 66.0")
+        tap(app.switches["lab.loop.calculation"])
+        waitForLabel("lab.loop.calculationText", containing: "512 midpoint samples")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0", "Measuring never steps")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            shot("loop-\(orientation.rawValue)")
+        }
+    }
+
+    func testEquationExplorerJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        // The vortex lesson's first step has a clear divergence to correct (Stretching starts divergence-free).
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["lab.projection.show"])
+        waitForLabel("lab.projection.status", containing: "without changing the simulation")
+        tap(app.buttons["lab.projection.capture.arm"])
+        waitForLabel("lab.projection.status", containing: "Armed")
+        tap(app.buttons["transport.step"])
+        waitForLabel("lab.projection.status", containing: "Captured step 0 → 1.")
+        XCTAssertFalse(app.staticTexts["lab.projection.readout"].exists, "No number before a prediction")
+        tap(app.buttons["lab.projection.predict.2"])
+        waitForLabel("lab.projection.readout", containing: "% removed")
+        tap(app.buttons["lab.projection.stage.6"])
+        waitForLabel("lab.projection.scale", containing: "Common scale for divergence")
+        shot("projection-divergence-before")
+        tap(app.buttons["lab.projection.stage.7"])
+        let iterations = app.segmentedControls["lab.projection.iteration"]
+        reveal(iterations); iterations.buttons["10"].tap()
+        waitForLabel("lab.projection.stageReadout", containing: "Pressure after 10 iterations")
+        shot("projection-pressure-10")
+        tap(app.switches["lab.projection.why"])
+        waitForLabel("lab.projection.whyText", containing: "not a calibrated viscosity")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 1", "Browsing never steps")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            waitForLabel("lab.projection.status", containing: "Captured step 0 → 1.")
+            shot("projection-\(orientation.rawValue)")
+        }
+        tap(app.buttons["transport.restart"])
+        waitForLabel("lab.projection.status", containing: "without changing the simulation")
+        tap(app.switches["lab.projection.show"])
+        XCTAssertFalse(app.buttons["lab.projection.capture.arm"].exists, "Closing hides the explorer")
+    }
+
+    func testPhysicalExperimentJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        tap(app.switches["lab.physical.show"])
+        let freePlayStep = app.staticTexts["stepCount"].label
+        waitForLabel("lab.physical.units", containing: "ν = 0.1 L²/T")
+        waitForLabel("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        tap(app.buttons["lab.physical.predict.0"])
+        tap(app.buttons["lab.physical.run"])
+        waitForLabel("lab.physical.readout", containing: "Finished at the verified end time", timeout: 90)
+        waitForLabel("lab.physical.feedback", containing: "Consistent with the run")
+        shot("physical-swirl")
+        let experiment = app.segmentedControls["lab.physical.experiment"]
+        reveal(experiment); experiment.buttons["Flow past a cylinder"].tap()
+        waitForLabel("lab.physical.units", containing: "Re = UD/ν = 100")
+        tap(app.buttons["lab.physical.run"])
+        waitForLabel("lab.physical.readout", containing: "t = 2.", timeout: 90)
+        tap(app.buttons["lab.physical.pause"])
+        XCTAssertTrue(app.buttons["lab.physical.run"].waitForExistence(timeout: 5), "Pause is immediate")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            let canvas = app.images["lessonCanvas"], controls = app.otherElements["simulationControls"]
+            XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+            XCTAssertFalse(canvas.frame.intersects(controls.frame), "The experiment canvas must not intersect controls")
+            shot("physical-cylinder-\(orientation.rawValue)")
+        }
+        tap(app.buttons["lab.physical.restart"])
+        waitForLabel("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        tap(app.switches["lab.physical.show"])
+        XCTAssertFalse(app.buttons["lab.physical.run"].exists, "Closing hides the experiment")
+        XCTAssertEqual(app.staticTexts["stepCount"].label, freePlayStep, "Free Play did not advance")
+    }
+
+    func testComparisonJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["lab.compare.show"])
+        waitForLabel("lab.compare.setup", containing: "10 pressure iterations")
+        let variable = app.segmentedControls["lab.compare.variable"]
+        reveal(variable); variable.buttons["Rotation"].tap()
+        waitForLabel("lab.compare.setup", containing: "opposite rotation")
+        tap(app.buttons["lab.compare.predict.1"])
+        waitForLabel("lab.compare.readout", containing: "Step 0 (latest")
+        for _ in 0..<3 { tap(app.buttons["transport.step"]) }
+        waitForLabel("lab.compare.readout", containing: "Step 3 (latest; both runs at step 3)")
+        let views = app.segmentedControls["lab.compare.view"]
+        reveal(views); views.buttons["A − B"].tap()
+        waitForLabel("lab.compare.layout", containing: "Showing A − B.")
+        shot("compare-difference")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            rotate(to: orientation)
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            waitForLabel("lab.compare.readout", containing: "Step 3 (latest; both runs at step 3)")
+            shot("compare-\(orientation.rawValue)")
+        }
+        tap(app.buttons["transport.restart"])
+        waitForLabel("lab.compare.readout", containing: "Step 0 (latest")
+        tap(app.switches["lab.compare.show"])
+        XCTAssertTrue(app.switches["lab.loop.show"].waitForExistence(timeout: 5), "Tools return after the comparison")
+    }
+
     func testEveryLessonWorkflowAndSquareLayout() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         for (index, title) in ["Dye carried by a flow", "Two interacting vortices", "Stretching dye by stirring"].enumerated() {
@@ -263,16 +510,29 @@ final class HUDUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         let start = CGVector(dx: 0.23, dy: 0.17)
         let end = CGVector(dx: 0.68, dy: 0.24)
-        app.coordinate(withNormalizedOffset: start).press(
-            forDuration: 0.5, thenDragTo: app.coordinate(withNormalizedOffset: end),
-            withVelocity: .slow, thenHoldForDuration: 0.2)
+        // The first contact (which also dismisses the launch preview) is held still before any drag, so the
+        // dye it deposits is checked before a drag's flow can carry it away from the start point.
+        app.coordinate(withNormalizedOffset: start).press(forDuration: 0.5)
         XCTAssertTrue(preview.waitForNonExistence(timeout: 5))
         app.buttons["transport.pause"].tap()
+        let first = app.windows.firstMatch.screenshot()
+        attach(first, "First Free Play contact")
+        XCTAssertTrue(try dyeNear(start, in: first), "The first contact must leave dye at its starting point")
 
-        let frame = app.windows.firstMatch.screenshot()
-        XCTAssertTrue(try dyeNear(start, in: frame), "The first drag must leave dye at its starting contact")
-        let capture = XCTAttachment(screenshot: frame)
-        capture.name = "First Free Play drag"
+        // A drag from the same start then carries dye along the stroke to its end.
+        app.buttons["transport.pause"].tap()
+        app.coordinate(withNormalizedOffset: start).press(
+            forDuration: 0.2, thenDragTo: app.coordinate(withNormalizedOffset: end),
+            withVelocity: .slow, thenHoldForDuration: 0.2)
+        app.buttons["transport.pause"].tap()
+        let dragged = app.windows.firstMatch.screenshot()
+        attach(dragged, "First Free Play drag")
+        XCTAssertTrue(try dyeNear(end, in: dragged), "The drag must carry dye to the end of the stroke")
+    }
+
+    private func attach(_ screenshot: XCUIScreenshot, _ name: String) {
+        let capture = XCTAttachment(screenshot: screenshot)
+        capture.name = name
         capture.lifetime = .keepAlways
         add(capture)
     }
@@ -289,8 +549,11 @@ final class HUDUITests: XCTestCase {
                 bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
             context.draw(crop, in: CGRect(x: 0, y: 0, width: 16, height: 16))
             return stride(from: 0, to: bytes.count, by: 4).contains { offset in
+                // The dye scale runs black → deep blue (0.02, 0.32, 0.85) → pale cyan (0.8, 1, 1), so dye always has blue
+                // well above red; black, white and grey never do. Comparing blue with green would reject the densest dye,
+                // where the two are within a few levels and colour-space conversion decides the order.
                 let blue = Int(bytes[offset + 2])
-                return blue > Int(bytes[offset]) + 20 && blue > Int(bytes[offset + 1]) + 10
+                return blue > Int(bytes[offset]) + 20
             }
         }
     }

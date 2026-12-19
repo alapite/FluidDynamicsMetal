@@ -1,0 +1,8 @@
+Re = 100, ν = 0.001, t_end = 12.0, wake window = last 4.0 time units
+| cells/D | grid | steps | wall s | CG it/solve | CG peak | unconverged | max RMS ∇·u (T⁻¹) | max flux mismatch | max |u| on solid faces | probe v mean | probe v spread | cycles | f | St = fD/U | recirculation L/D | max speed |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 | 220×41 | 10496 | 22.6 | 42.0 | 473 | 0 | 1.001e-04 | 4.745e-05 | 0.000e+00 | 0.01020 | 1.490e+00 | 11 | 3.0782 | 0.3078 | 1.50 | 2.685 |
+| 20 | 440×82 | 18240 | 222.6 | 69.4 | 959 | 0 | 1.006e-04 | 3.634e-05 | 0.000e+00 | 0.00933 | 1.719e+00 | 11 | 3.0843 | 0.3084 | 1.40 | 2.951 |
+Frequency change between 10 and 20 cells/D: 0.2% (limit 15%). St (20 cells/D) = 0.3084; Schäfer–Turek 2D-2 reference St ≈ 0.30 (context only).
+Re 100: St ["0.3078", "0.3084"] on 10/20 cells per diameter
+PASS: cylinder100

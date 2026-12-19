@@ -1,0 +1,4 @@
+    raise AssertionError(result.stdout + result.stderr)
+<unknown>:0: error: error opening input file '/Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/Streamtubes3D.swift' (No such file or directory)
+AssertionError: <unknown>:0: error: error opening input file '/Users/abiola/Code/Swift/FluidDynamicsMetal/Sources/Shared/VolumeRenderer3D.swift' (No such file or directory)
+FAILED (errors=1)

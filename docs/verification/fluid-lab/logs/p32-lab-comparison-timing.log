@@ -1,0 +1,10 @@
+timing environment: 2 booted simulator(s)
+single: run GPU busy ms/step 1.5527, 1.5865, 1.6309; median 1.5865; ÷ two serial 0.513
+two serial: run GPU busy ms/step 3.1015, 3.0921, 3.0572; median 3.0921; ÷ two serial 1.000
+comparison: run GPU busy ms/step 3.4578, 3.4035, 3.3761; median 3.4035; ÷ two serial 1.101
+comparison, drawn every other step: run GPU busy ms/step 3.3470, 3.3165, 3.2533; median 3.3165; ÷ two serial 1.073
+comparison resources (B run, difference texture, history, statistics): 3833856 bytes allocated
+device Apple M3 Pro; drawable 2048×1024 bgra8; Two interacting vortices, same vs opposite rotation; one warm-up then 3 matched 600-step runs; thermal state 0
+budget statistic: median over 3 runs of GPU busy time per step; comparison ≤ 1.25 × two serial single-run advances (each with its own full-canvas draw)
+comparison within budget at every-step drawing (1.101)
+PASS: timing

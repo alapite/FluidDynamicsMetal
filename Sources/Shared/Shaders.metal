@@ -53,6 +53,12 @@ fragment half2 resampleField(VertexOut fragmentIn [[stage_in]],
     return half2(oldField.sample(clampedSampler, fragmentIn.textureCoorinates).xy * velocityScale);
 }
 
+// The same nearest resample for the single-precision (r32Float) pressure slab.
+fragment float4 resampleScalar(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> oldField [[texture(0)]]) {
+    constexpr sampler clampedSampler(coord::normalized, address::clamp_to_edge, filter::nearest);
+    return float4(oldField.sample(clampedSampler, fragmentIn.textureCoorinates).x, 0, 0, 0);
+}
+
 //Fluid Dynamics Render Encoder
 
 // GPU ABI: matches StaticData in SimulationTypes.swift. Offsets: 0, 80, 160, 168,
@@ -178,30 +184,42 @@ fragment half2 divergence(VertexOut fragmentIn [[stage_in]], texture2d<float, ac
     return half2(divergence, 0.0);
 }
 
-fragment half2 jacobi(VertexOut fragmentIn [[stage_in]], texture2d<half, access::sample> x [[texture(0)]], texture2d<half, access::sample> b [[texture(1)]], constant BufferData &bufferData [[buffer(0)]]) {
+// Red-black successive over-relaxation for the pressure Poisson equation: the same compact Laplacian,
+// edge clamp and warm start as plain Jacobi, but each pass updates only one colour of a checkerboard
+// from the freshly updated other colour, and over-relaxes by `pressureRelaxation`. This removes the
+// large-scale divergence that Jacobi leaves behind in the same number of passes.
+// Pressure is stored in single precision (r32Float): lesson pressures reach |p| ≈ 13, where half-precision
+// spacing (≈ 8e−3) would dominate the divergence the correction leaves behind.
+// Warm-started over-relaxation is stable only with enough passes per step: (ω − 1)^(passes/2) must stay
+// below 1/3, about 21 passes at ω = 1.9 (docs/verification/fluid-lab/INVESTIGATION-PRESSURE.md).
+constant float pressureRelaxation = 1.9;
 
+static float4 redBlackPressure(VertexOut fragmentIn, texture2d<float, access::sample> x, texture2d<float, access::sample> b,
+                              constant BufferData &bufferData, uint colour) {
     constexpr sampler fluid_sampler(filter::nearest);
-
     float2 uv = fragmentIn.textureCoorinates;
+    float centre = x.sample(fluid_sampler, uv).x;
+    uint2 cell = uint2(fragmentIn.position.xy);
+    if (((cell.x + cell.y) & 1) != colour) return float4(centre, 0, 0, 0);
 
-    float2 offsets = bufferData.offsets;
+    float2 xOffset = float2(bufferData.offsets.x, 0.0);
+    float2 yOffset = float2(0.0, bufferData.offsets.y);
+    float xl = x.sample(fluid_sampler, uv - xOffset).x;
+    float xr = x.sample(fluid_sampler, uv + xOffset).x;
+    float xb = x.sample(fluid_sampler, uv - yOffset).x;
+    float xt = x.sample(fluid_sampler, uv + yOffset).x;
+    float gaussSeidel = (xl + xr + xb + xt - b.sample(fluid_sampler, uv).x) / 4;
+    return float4(centre + pressureRelaxation * (gaussSeidel - centre), 0, 0, 0);
+}
 
-    float2 xOffset = float2(offsets.x, 0.0);
-    float2 yOffset = float2(0.0, offsets.y);
+fragment float4 pressureRed(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> x [[texture(0)]],
+                           texture2d<float, access::sample> b [[texture(1)]], constant BufferData &bufferData [[buffer(0)]]) {
+    return redBlackPressure(fragmentIn, x, b, bufferData, 0);
+}
 
-    half xl = x.sample(fluid_sampler, uv - xOffset).x;
-    half xr = x.sample(fluid_sampler, uv + xOffset).x;
-    half xb = x.sample(fluid_sampler, uv - yOffset).x;
-    half xt = x.sample(fluid_sampler, uv + yOffset).x;
-
-    half bc = b.sample(fluid_sampler, uv).x;
-
-    half alpha = -1;
-    half beta = 4;
-
-    half result = (xl + xr + xb + xt + alpha * bc) / beta;
-
-    return half2(result, 0.0);
+fragment float4 pressureBlack(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> x [[texture(0)]],
+                             texture2d<float, access::sample> b [[texture(1)]], constant BufferData &bufferData [[buffer(0)]]) {
+    return redBlackPressure(fragmentIn, x, b, bufferData, 1);
 }
 
 fragment half2 vorticity(VertexOut fragmentIn [[stage_in]], texture2d<float, access::sample> velocity [[texture(0)]], constant BufferData &bufferData [[buffer(0)]]) {
@@ -360,21 +378,76 @@ kernel void reduceFieldStatistics(device const float4 *partials [[buffer(0)]], d
                             max(1e-5f, max(abs(values[0].y - mean), abs(values[0].z - mean))));
     }
 }
+// locks.x / locks.y fix the speed / curl extent (Lock); zero keeps the adaptive extent (Auto).
+// uniforms: x speed lock, y curl lock (0 = Auto), z display style (0 plain, 1 ink, 2 engraved),
+// w locked contour extent (0 = no contours). Textures: 0 field, 1 final curl, 2 LIC (engraved only).
 fragment float4 displayField(VertexOut in [[stage_in]], texture2d<float> field [[texture(0)]],
-                             constant float4 &stats [[buffer(0)]], constant uint &choice [[buffer(1)]]) {
+                             texture2d<float> curlField [[texture(1)]], texture2d<float> lic [[texture(2)]],
+                             constant float4 &stats [[buffer(0)]], constant uint &choice [[buffer(1)]],
+                             constant float4 &uniforms [[buffer(2)]]) {
     constexpr sampler s(filter::nearest);
+    float2 locks = uniforms.xy;
+    uint style = uint(uniforms.z);
     float2 value = field.sample(s, in.textureCoorinates).xy;
     float3 color;
-    if (choice == 0) {
+    bool clipped = false;
+    if (choice == 0 && style == 1) {
+        // Ink: a luminous transfer function for looking, never used for readings.
+        float concentration = max(0.0f, value.x), t = 1 - exp(-2.4f * concentration);
+        color = t < 0.35 ? mix(float3(0.01, 0.0, 0.04), float3(0.42, 0.06, 0.62), t / 0.35)
+              : t < 0.75 ? mix(float3(0.42, 0.06, 0.62), float3(1.0, 0.48, 0.18), (t - 0.35) / 0.4)
+              : mix(float3(1.0, 0.48, 0.18), float3(1.0, 0.97, 0.86), (t - 0.75) / 0.25);
+    } else if (choice == 0) {
         float concentration = max(0.0f, value.x), t = sqrt(concentration / (1 + concentration));
         color = t < 0.5 ? mix(float3(0), float3(0.02, 0.32, 0.85), t * 2) : mix(float3(0.02, 0.32, 0.85), float3(0.8, 1, 1), (t - 0.5) * 2);
     } else if (choice == 2) {
-        float t = saturate(length(value) / stats.y);
+        float extent = locks.x > 0 ? locks.x : stats.y;
+        float raw = length(value) / extent, t = saturate(raw);
+        clipped = locks.x > 0 && raw > 1;
         color = t < 0.5 ? mix(float3(0.09, 0.02, 0.18), float3(0.02, 0.65, 0.60), t * 2) : mix(float3(0.02, 0.65, 0.60), float3(1, 0.92, 0.20), (t - 0.5) * 2);
     } else {
         // Positive curl is clockwise in downward-positive texture coordinates.
-        float signedValue = choice == 1 ? (value.x - stats.x) / stats.w : value.x / stats.z;
+        float extent = locks.y > 0 ? locks.y : stats.z;
+        float signedValue = choice == 1 ? (value.x - stats.x) / stats.w : value.x / extent;
+        clipped = choice == 3 && locks.y > 0 && abs(signedValue) > 1;
         color = mix(float3(0.88), signedValue < 0 ? float3(0.08, 0.35, 0.85) : float3(0.95, 0.38, 0.06), saturate(abs(signedValue)));
+    }
+    // Locked scales mark clipped values with dark diagonal stripes instead of hiding them.
+    if (clipped && fmod(floor((in.position.x + in.position.y) / 6.0f), 2.0f) == 0) color *= 0.55f;
+    if (style == 2) {
+        constexpr sampler smooth(filter::linear, address::clamp_to_edge);
+        float l = saturate((lic.sample(smooth, in.textureCoorinates).x - 0.5f) * 3.2f + 0.5f);
+        color *= 0.42f + 1.05f * l;
+    }
+    // Signed curl contours at ±25/50/75% of a locked symmetric range. Pixelwise level tests are
+    // deterministic, saddles included; a zero field has no crossings and draws nothing.
+    float extent = uniforms.w;
+    if (extent > 0) {
+        constexpr sampler smooth(filter::linear, address::clamp_to_edge);
+        float w = -curlField.sample(smooth, in.textureCoorinates).x;    // mathematical curl, y up
+        float width = max(fwidth(w), 1e-9f);
+        // Visit only levels that can lie within 1.3 line widths of w (usually none or one), in the
+        // same order as all six: +25, +50, +75%, then -25, -50, -75%.
+        // Quotients are clamped to [-8, 8] before integer conversion (empty ranges stay empty);
+        // a non-finite input falls back to testing all six levels.
+        float spacing = 0.25f * extent, reach = 1.3f * width;
+        auto bound = [&](float q) { return int(clamp(q, -8.0f, 8.0f)); };
+        int2 above = int2(max(1, bound(ceil((w - reach) / spacing - 0.01f))), min(3, bound(floor((w + reach) / spacing + 0.01f))));
+        int2 below = int2(max(1, bound(ceil((-w - reach) / spacing - 0.01f))), min(3, bound(floor((-w + reach) / spacing + 0.01f))));
+        if (!isfinite(w) || !isfinite(reach) || !isfinite(spacing)) { above = int2(1, 3); below = int2(1, 3); }
+        for (int k = 0; k < 6; k++) {
+            int m = k % 3 + 1;
+            int2 range = k < 3 ? above : below;
+            if (m < range.x || m > range.y) continue;
+            float level = (k < 3 ? 1.0f : -1.0f) * 0.25f * float(k % 3 + 1) * extent;
+            float d = abs(w - level) / width;
+            if (d < 1.3f) {
+                bool positive = level > 0;
+                bool gap = !positive && fmod(floor((in.position.x + in.position.y) / 5.0f), 2.0f) == 0;
+                float a = (1 - smoothstep(0.55f, 1.3f, d)) * (gap ? 0.0f : 1.0f);
+                color = mix(color, positive ? float3(0.05, 0.22, 0.95) : float3(0.95, 0.42, 0.02), a);
+            }
+        }
     }
     return float4(color, 1);
 }
@@ -499,4 +572,487 @@ fragment float4 startingOutlineFragment(StartingOutlineOut in [[stage_in]]) {
     float core = 1.0f - smoothstep(0.25f, 0.75f, edge);
     float alpha = 1.0f - smoothstep(0.75f, 1.5f, edge);
     return float4(float3(mix(0.06f, 0.83f, core)), alpha * 0.65f);
+}
+
+// MARK: Fluid Lab probe
+
+// GPU ABI: matches ProbeRequestData in ProbeSampler.swift.
+struct ProbeRequestData { uint2 cell; uint slot; uint padding; };
+// GPU ABI: matches ProbeRawSample in LabInspection.swift (56-byte stride). Storage components:
+// +x right, +y down; `top` is row − 1. Edge neighbours are clamped and rejected on the CPU.
+struct ProbeResult {
+    float2 centre; float2 left; float2 right; float2 top; float2 bottom;
+    float curl; float speedMaximum; float curlExtent; uint valid;
+};
+
+// Reads cell centres exactly from the current velocity and the matching final curl.
+kernel void sampleProbe(texture2d<float, access::read> velocity [[texture(0)]],
+                        texture2d<float, access::read> curl [[texture(1)]],
+                        device const float4 &statistics [[buffer(0)]],
+                        device ProbeResult *results [[buffer(1)]],
+                        constant ProbeRequestData &request [[buffer(2)]],
+                        uint gid [[thread_position_in_grid]]) {
+    if (gid != 0) return;
+    uint2 size(velocity.get_width(), velocity.get_height());
+    uint2 c = min(request.cell, size - 1);
+    ProbeResult result;
+    result.centre = velocity.read(c).xy;
+    result.left = velocity.read(uint2(c.x > 0 ? c.x - 1 : 0, c.y)).xy;
+    result.right = velocity.read(uint2(min(c.x + 1, size.x - 1), c.y)).xy;
+    result.top = velocity.read(uint2(c.x, c.y > 0 ? c.y - 1 : 0)).xy;
+    result.bottom = velocity.read(uint2(c.x, min(c.y + 1, size.y - 1))).xy;
+    result.curl = curl.read(c).x;
+    result.speedMaximum = statistics.y;
+    result.curlExtent = statistics.z;
+    result.valid = 1;
+    results[request.slot] = result;
+}
+
+// GPU ABI: matches ProbeGlyph in FieldVisualization.swift (48-byte stride).
+// kind: 0 live wheel, 1 velocity arrow, 2 pinned wheel, 3 sampling ring.
+struct ProbeGlyph {
+    float2 centre; float2 direction; float length; float radius; float phase; float spin;
+    uint kind; float alpha; float2 padding;
+};
+struct ProbeGlyphOut {
+    float4 position [[position]];
+    float2 local;
+    uint kind [[flat]];
+    float length [[flat]];
+    float radius [[flat]];
+    float phase [[flat]];
+    float spin [[flat]];
+    float alpha [[flat]];
+};
+vertex ProbeGlyphOut probeGlyphVertex(uint vid [[vertex_id]], uint instance [[instance_id]],
+                                      const device ProbeGlyph *glyphs [[buffer(0)]],
+                                      constant float2 &pointSize [[buffer(1)]]) {
+    ProbeGlyph g = glyphs[instance];
+    float2 corner = quadCorners[vid];
+    float2 local, offset;
+    if (g.kind == 1) {
+        float2 d = g.direction, n = float2(-d.y, d.x);
+        float along = mix(-4.0f, g.length + 8.0f, (corner.x + 1) * 0.5f);
+        float across = corner.y * 8.0f;
+        local = float2(along, across);
+        offset = d * along + n * across;
+    } else {
+        local = corner * (g.radius + 12);
+        offset = local;
+    }
+    float2 uv = g.centre + offset / pointSize;
+    return {float4(uv.x * 2 - 1, 1 - uv.y * 2, 0, 1), local, g.kind, g.length, g.radius, g.phase, g.spin, g.alpha};
+}
+// Local coordinates are points with +y down. Positive spin is anticlockwise on screen.
+fragment float4 probeGlyphFragment(ProbeGlyphOut in [[stage_in]]) {
+    float2 p = in.local;
+    float3 ink = float3(1);
+    float d;
+    if (in.kind == 1) {
+        float L = in.length;
+        d = min(segmentDistance(p, float2(0), float2(L, 0)),
+                min(segmentDistance(p, float2(L, 0), float2(L - 6, -4.5)), segmentDistance(p, float2(L, 0), float2(L - 6, 4.5))));
+    } else {
+        float R = in.radius, r = length(p);
+        d = abs(r - R);
+        if (in.kind == 2) d = min(d, abs(r - R + 3.5f));
+        if (in.kind != 3) {
+            // Three spokes turned anticlockwise by the illustrative phase.
+            for (int k = 0; k < 3; ++k) {
+                float a = in.phase + float(k) * 2.0943951f + 1.5707963f;
+                d = min(d, segmentDistance(p, float2(0), float2(cos(a), -sin(a)) * R));
+            }
+            float s = in.spin;
+            if (abs(s) > 0.00025f) {
+                // Static signed arc with a chevron at its leading end.
+                float sign = s > 0 ? 1.0f : -1.0f, arcRadius = R + 6, start = 0.5235988f, span = 4.1887902f;
+                float theta = atan2(-p.y, p.x);
+                float rel = fract((sign * (theta - start)) / 6.2831853f) * 6.2831853f;
+                if (rel <= span) d = min(d, abs(length(p) - arcRadius));
+                float endAngle = start + sign * span;
+                float2 e = float2(cos(endAngle), -sin(endAngle)) * arcRadius;
+                float2 tangent = sign * float2(-sin(endAngle), -cos(endAngle));
+                float2 radial = normalize(e);
+                d = min(d, min(segmentDistance(p, e, e - tangent * 5 + radial * 4), segmentDistance(p, e, e - tangent * 5 - radial * 4)));
+                ink = s > 0 ? float3(0.45, 0.70, 1.0) : float3(1.0, 0.62, 0.25);
+            }
+        }
+        if (in.kind == 3) ink = float3(0.8);
+    }
+    float core = 1 - smoothstep(0.9f, 1.6f, d);
+    float halo = 1 - smoothstep(2.2f, 3.2f, d);
+    float alpha = max(core, halo * 0.8f) * in.alpha;
+    if (alpha <= 0.001f) discard_fragment();
+    return float4(ink * core / max(core, halo * 0.8f + 1e-4f), alpha);
+}
+
+// MARK: - Fluid Lab release 2: material grid, paths and engraved flow
+
+struct MaterialGridParams { float origin; float spacing; uint nodesPerSide; uint step; };
+
+kernel void resetMaterialGrid(device float4 *nodes [[buffer(0)]], constant MaterialGridParams &p [[buffer(1)]],
+                              constant float2 &grid [[buffer(2)]], uint i [[thread_position_in_grid]]) {
+    if (i >= p.nodesPerSide * p.nodesPerSide) return;
+    float2 position = p.origin + p.spacing * float2(i % p.nodesPerSide, i / p.nodesPerSide);
+    nodes[i] = float4(position / grid, 0, 0);
+}
+// Same velocity sampling, direction and step displacement as advanceParticles. A node whose
+// midpoint or endpoint would leave the particle bounds escapes: it is frozen, flagged and never
+// recycled or reconnected.
+kernel void advanceMaterialGrid(device float4 *nodes [[buffer(0)]], constant MaterialGridParams &p [[buffer(1)]],
+                                texture2d<float> velocity [[texture(0)]], uint i [[thread_position_in_grid]]) {
+    if (i >= p.nodesPerSide * p.nodesPerSide) return;
+    float4 node = nodes[i];
+    if (node.z != 0) return;
+    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 grid(velocity.get_width(), velocity.get_height());
+    float2 lower = min(float2(0.5), 1.5 / grid), upper = 1 - lower;
+    // Textually the marker update, so non-escaped nodes match the markers bitwise; reaching a
+    // clamp bound means the unclamped step would have left the marker region.
+    float2 p0 = node.xy;
+    float2 midpoint = clamp(p0 + 0.5 * velocity.sample(s, p0).xy / grid, lower, upper);
+    float2 next = clamp(p0 + velocity.sample(s, midpoint).xy / grid, lower, upper);
+    bool escaped = any(midpoint == lower) || any(midpoint == upper) || any(next == lower) || any(next == upper) || any(isnan(next));
+    nodes[i] = escaped ? float4(node.xy, 1, float(p.step + 1)) : float4(next, 0, 0);
+}
+
+struct LineOut { float4 position [[position]]; float across; float alpha; float3 color; float dash; };
+struct MaterialGridDraw { float2 pointSize; int2 selected; float origin; float spacing; uint nodesPerSide; float grid; };
+
+inline float2 materialInitial(uint id, constant MaterialGridDraw &d) {
+    return (d.origin + d.spacing * float2(id % d.nodesPerSide, id / d.nodesPerSide)) / d.grid;
+}
+inline LineOut lineVertex(float2 a, float2 b, float widthPoints, uint vid, float2 pointSize, float3 color, float alpha, float dash) {
+    float2 delta = (b - a) * pointSize;
+    float len = length(delta);
+    float2 normal = len > 1e-6 ? float2(-delta.y, delta.x) / len : float2(0);
+    float2 local = quadCorners[vid];
+    float2 p = mix(a, b, (local.x + 1) * 0.5) + normal * local.y * widthPoints * 0.5 / pointSize;
+    float2 xy = p * 2 - 1;
+    return {float4(xy.x, -xy.y, 0, 1), local.y, len > 1e-6 ? alpha : 0.0f, color, dash};
+}
+// Instances: 1152 grid segments, 32 selected-cell segments, 256 starting-boundary segments and
+// 32 selected starting-square segments.
+vertex LineOut materialGridVertex(uint vid [[vertex_id]], uint instance [[instance_id]],
+                                  device const float4 *nodes [[buffer(0)]], constant MaterialGridDraw &d [[buffer(1)]]) {
+    uint n = d.nodesPerSide, segments = n - 1, lines = (n - 1) / 8 + 1;
+    uint gridSegments = 2 * lines * segments;
+    uint a, b; bool initial = false; float width = 1.4f; float3 color = float3(1); float alpha = 0.8f; float dash = 0;
+    if (instance < gridSegments) {
+        uint line = instance / segments, k = instance % segments;
+        if (line < lines) { uint row = line * 8; a = row * n + k; b = a + 1; }
+        else { uint column = (line - lines) * 8; a = k * n + column; b = a + n; }
+    } else if (instance < gridSegments + 32 + 4 * segments + 32) {
+        uint k = instance - gridSegments;
+        bool selectedCurrent = k < 32;
+        bool outerStart = !selectedCurrent && k < 32 + 4 * segments;
+        if (!outerStart && d.selected.x < 0) return {float4(2, 2, 0, 1), 0, 0, float3(0), 0};
+        uint left, top, side;
+        if (outerStart) { k -= 32; left = 0; top = 0; side = segments; }
+        else { if (!selectedCurrent) k -= 32 + 4 * segments; left = uint(d.selected.x) * 8; top = uint(d.selected.y) * 8; side = 8; }
+        uint edge = k / side, j = k % side;
+        uint2 p0, p1;
+        if (edge == 0) { p0 = uint2(left, top + j); p1 = uint2(left, top + j + 1); }
+        else if (edge == 1) { p0 = uint2(left + j, top + side); p1 = uint2(left + j + 1, top + side); }
+        else if (edge == 2) { p0 = uint2(left + side, top + side - j); p1 = uint2(left + side, top + side - j - 1); }
+        else { p0 = uint2(left + side - j, top); p1 = uint2(left + side - j - 1, top); }
+        a = p0.y * n + p0.x; b = p1.y * n + p1.x;
+        initial = !selectedCurrent;
+        if (selectedCurrent) { width = 3.0f; color = float3(1.0, 0.86, 0.2); alpha = 1; }
+        else if (outerStart) { width = 1.2f; alpha = 0.35f; dash = 1; }
+        else { width = 1.6f; color = float3(1.0, 0.86, 0.2); alpha = 0.6f; dash = 1; }
+    } else return {float4(2, 2, 0, 1), 0, 0, float3(0), 0};
+    float2 pa = initial ? materialInitial(a, d) : nodes[a].xy, pb = initial ? materialInitial(b, d) : nodes[b].xy;
+    if (!initial && (nodes[a].z != 0 || nodes[b].z != 0)) return {float4(2, 2, 0, 1), 0, 0, float3(0), 0};
+    LineOut out = lineVertex(pa, pb, width, vid, d.pointSize, color, alpha, dash);
+    out.dash = dash > 0 ? float((instance % 2)) : 0;
+    return out;
+}
+fragment float4 lineFragment(LineOut in [[stage_in]]) {
+    if (in.dash > 0.5f) discard_fragment();
+    float edge = abs(in.across);
+    float a = in.alpha * (1 - smoothstep(0.55f, 1.0f, edge));
+    float3 color = mix(in.color, in.color * 0.25f, smoothstep(0.35f, 0.8f, edge));
+    return float4(color, a);
+}
+
+struct SeedTracerState { float2 position; uint count; uint startStep; };
+kernel void resetSeedTracer(device SeedTracerState &tracer [[buffer(0)]], device float2 *history [[buffer(1)]],
+                            constant float2 &seed [[buffer(2)]], constant uint &step [[buffer(3)]]) {
+    tracer.position = seed; tracer.count = 1; tracer.startStep = step; history[0] = seed;
+}
+// The trail marker moves exactly like a passive particle (advanceParticles), one sample per step.
+kernel void advanceSeedTracer(device SeedTracerState &tracer [[buffer(0)]], device float2 *history [[buffer(1)]],
+                              constant uint &capacity [[buffer(2)]], texture2d<float> velocity [[texture(0)]]) {
+    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 grid(velocity.get_width(), velocity.get_height());
+    float2 lower = min(float2(0.5), 1.5 / grid), upper = 1 - lower;
+    float2 p = tracer.position;
+    float2 midpoint = clamp(p + 0.5 * velocity.sample(s, p).xy / grid, lower, upper);
+    p = clamp(p + velocity.sample(s, midpoint).xy / grid, lower, upper);
+    tracer.position = p; history[tracer.count % capacity] = p; tracer.count += 1;
+}
+
+// Frozen streamline through the seed: midpoint steps of `step` cells along u/|u|. Thread 0 traces
+// forward into points[512 + k], thread 1 backward into points[512 - k]. info[t] = (count, reason).
+kernel void traceStreamline(texture2d<float> velocity [[texture(0)]], constant float2 &seed [[buffer(0)]],
+                            device float2 *points [[buffer(1)]], device uint2 *info [[buffer(2)]],
+                            constant float3 &limits [[buffer(3)]], uint t [[thread_position_in_grid]]) {
+    if (t > 1) return;
+    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 grid(velocity.get_width(), velocity.get_height());
+    float h = limits.x, eps = limits.z, direction = t == 0 ? 1.0f : -1.0f;
+    uint maximum = uint(limits.y);
+    float2 x = seed * grid;
+    if (t == 0) points[maximum] = seed;
+    uint count = 0, reason = 3;
+    for (uint k = 0; k < maximum; k++) {
+        float2 v = velocity.sample(s, x / grid).xy;
+        if (length(v) < eps) { reason = 2; break; }
+        float2 midpoint = x + 0.5f * h * direction * normalize(v);
+        float2 vm = velocity.sample(s, midpoint / grid).xy;
+        if (length(vm) < eps) { reason = 2; break; }
+        float2 next = x + h * direction * normalize(vm);
+        if (any(next < 0.5f) || any(next > grid - 0.5f) || any(isnan(next))) { reason = 1; break; }
+        x = next; count++;
+        points[t == 0 ? maximum + count : maximum - count] = x / grid;
+    }
+    info[t] = uint2(count, reason);
+}
+struct FlowLineDraw { float2 pointSize; uint maximum; uint capacity; uint streamline; uint trail; };
+// Instances: 2 × maximum streamline segments, then capacity − 1 trail segments.
+vertex LineOut flowLineVertex(uint vid [[vertex_id]], uint instance [[instance_id]],
+                              device const float2 *points [[buffer(0)]], device const uint2 *info [[buffer(1)]],
+                              device const SeedTracerState &tracer [[buffer(2)]], device const float2 *history [[buffer(3)]],
+                              constant FlowLineDraw &d [[buffer(4)]]) {
+    LineOut hidden = {float4(2, 2, 0, 1), 0, 0, float3(0), 0};
+    uint m = d.maximum;
+    if (instance < 2 * m) {
+        if (d.streamline == 0) return hidden;
+        uint first = m - info[1].x, last = m + info[0].x;
+        if (instance < first || instance + 1 > last) return hidden;
+        LineOut out = lineVertex(points[instance], points[instance + 1], 2.0f, vid, d.pointSize, float3(0.75, 0.97, 1.0), 0.95f, 0);
+        out.dash = (instance / 5) % 2 == 1 ? 1 : 0;
+        return out;
+    }
+    uint k = instance - 2 * m;
+    if (k < d.capacity - 1) {
+        uint count = min(tracer.count, d.capacity);
+        if (d.trail == 0 || k + 1 >= count) return hidden;
+        uint oldest = tracer.count > d.capacity ? tracer.count % d.capacity : 0;
+        return lineVertex(history[(oldest + k) % d.capacity], history[(oldest + k + 1) % d.capacity], 2.6f, vid, d.pointSize,
+                          float3(1.0, 0.66, 0.16), 1.0f, 0);
+    }
+    return hidden;
+}
+// Seed marker drawn by the probe glyph pipeline (kind 3 ring) to avoid another pass.
+
+struct LICParams { float2 outputSize; uint halfLength; float step; float negligible; };
+inline float licNoise(float2 x) {
+    uint2 c = uint2(int2(floor(x * 2.0f)) + 4096);
+    uint h = c.x * 73856093u ^ c.y * 19349663u;
+    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+    return float(h & 0xffffu) / 65535.0f;
+}
+// Deterministic noise line integral convolution with a bounded symmetric box kernel along the
+// frozen velocity direction. Presentation only.
+kernel void computeLIC(texture2d<float> velocity [[texture(0)]], texture2d<float, access::write> output [[texture(1)]],
+                       constant LICParams &p [[buffer(0)]], uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= uint(p.outputSize.x) || gid.y >= uint(p.outputSize.y)) return;
+    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 grid(velocity.get_width(), velocity.get_height());
+    float2 x0 = (float2(gid) + 0.5f) / p.outputSize * grid;
+    float sum = licNoise(x0), count = 1;
+    for (int direction = -1; direction <= 1; direction += 2) {
+        float2 x = x0;
+        for (uint k = 0; k < p.halfLength; k++) {
+            float2 v = velocity.sample(s, x / grid).xy;
+            if (length(v) < p.negligible) break;
+            float2 midpoint = x + 0.5f * p.step * float(direction) * normalize(v);
+            float2 vm = velocity.sample(s, midpoint / grid).xy;
+            if (length(vm) < p.negligible) break;
+            x += p.step * float(direction) * normalize(vm);
+            if (any(x < 0) || any(x > grid)) break;
+            sum += licNoise(x); count += 1;
+        }
+    }
+    output.write(float4(sum / count, 0, 0, 1), gid);
+}
+
+// MARK: - Fluid Lab release 3: circulation
+
+struct LoopRequest { float2 centre; float radius; uint samples; uint coverage; uint padding0; uint padding1; uint padding2; };
+inline float2 bilinearVelocity(texture2d<float> velocity, float2 x) {
+    int2 size = int2(velocity.get_width(), velocity.get_height());
+    float2 f = x - 0.5f;
+    int2 i0 = int2(floor(f));
+    float2 t = f - float2(i0);
+    auto texel = [&](int2 c) { return velocity.read(uint2(clamp(c, int2(0), size - 1))).xy; };
+    float2 v = mix(mix(texel(i0), texel(i0 + int2(1, 0)), t.x), mix(texel(i0 + int2(0, 1)), texel(i0 + int2(1, 1)), t.x), t.y);
+    return float2(v.x, -v.y);                            // mathematical components, y up
+}
+// One threadgroup per loop. results[slot * 2 + group] = (∮ u·dl, ∬ ω dA, covered area, curl extent).
+// Both use Float32 accumulation and the same snapshot; neither is derived from the other.
+kernel void measureCirculation(texture2d<float> velocity [[texture(0)]], texture2d<float> curl [[texture(1)]],
+                               constant LoopRequest *loops [[buffer(0)]], device float4 *results [[buffer(1)]],
+                               constant uint &resultOffset [[buffer(2)]], device const float4 &stats [[buffer(3)]],
+                               uint tid [[thread_index_in_threadgroup]], uint group [[threadgroup_position_in_grid]],
+                               uint threads [[threads_per_threadgroup]]) {
+    threadgroup float lineSums[256], areaSums[256], coverSums[256];
+    LoopRequest loop = loops[group];
+    float r = loop.radius;
+    float line = 0;
+    for (uint k = tid; k < loop.samples; k += threads) {
+        float theta = (float(k) + 0.5f) / float(loop.samples) * 2 * M_PI_F;
+        float c = cos(theta), s = sin(theta);
+        float2 x = float2(loop.centre.x + r * c, loop.centre.y - r * s);   // y-down point, anticlockwise in y up
+        float2 u = bilinearVelocity(velocity, x);
+        line += dot(u, float2(-s, c)) * r * 2 * M_PI_F / float(loop.samples);
+    }
+    int x0 = int(floor(loop.centre.x - r)) - 1, x1 = int(ceil(loop.centre.x + r)) + 1;
+    int y0 = int(floor(loop.centre.y - r)) - 1, y1 = int(ceil(loop.centre.y + r)) + 1;
+    uint width = uint(x1 - x0 + 1), total = width * uint(y1 - y0 + 1);
+    float area = 0, covered = 0, r2 = r * r;
+    uint S = loop.coverage;
+    for (uint k = tid; k < total; k += threads) {
+        int2 cell = int2(x0 + int(k % width), y0 + int(k / width));
+        float2 lo = float2(cell), hi = lo + 1;
+        float2 nearest = clamp(loop.centre, lo, hi);
+        float2 far = max(abs(loop.centre - lo), abs(loop.centre - hi));
+        float coverage;
+        if (dot(far, far) <= r2) coverage = 1;
+        else if (distance_squared(nearest, loop.centre) >= r2) coverage = 0;
+        else {
+            uint inside = 0;
+            for (uint j = 0; j < S * S; j++) {
+                float2 q = lo + (float2(j % S, j / S) + 0.5f) / float(S);
+                inside += distance_squared(q, loop.centre) < r2 ? 1 : 0;
+            }
+            coverage = float(inside) / float(S * S);
+        }
+        if (coverage > 0) {
+            area += -curl.read(uint2(cell)).x * coverage;   // mathematical curl, y up
+            covered += coverage;
+        }
+    }
+    lineSums[tid] = line; areaSums[tid] = area; coverSums[tid] = covered;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = threads / 2; stride > 0; stride /= 2) {
+        if (tid < stride) { lineSums[tid] += lineSums[tid + stride]; areaSums[tid] += areaSums[tid + stride]; coverSums[tid] += coverSums[tid + stride]; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (tid == 0) results[resultOffset + group] = float4(lineSums[0], areaSums[0], coverSums[0], stats.z);
+}
+
+struct LoopGlyphDraw { float2 pointSize; float2 centre; float radius; uint valid; uint handles; uint padding; };
+struct LoopOut { float4 position [[position]]; float2 local; };
+// local is in view points relative to the loop centre (y down).
+vertex LoopOut loopGlyphVertex(uint vid [[vertex_id]], constant LoopGlyphDraw &d [[buffer(0)]]) {
+    float extent = d.radius * d.pointSize.x + 20;
+    float2 local = quadCorners[vid] * extent;
+    float2 p = d.centre + local / d.pointSize;
+    float2 xy = p * 2 - 1;
+    return {float4(xy.x, -xy.y, 0, 1), local};
+}
+fragment float4 loopGlyphFragment(LoopOut in [[stage_in]], constant LoopGlyphDraw &d [[buffer(0)]]) {
+    float R = d.radius * d.pointSize.x, rho = length(in.local);
+    float4 color = float4(0);
+    if (d.valid != 0 && rho < R) color = float4(1, 1, 1, 0.10);
+    float ring = abs(rho - R);
+    bool gap = false;
+    if (d.valid == 0 && ring < 2.6f) {
+        float angle = atan2(-in.local.y, in.local.x);           // y up, anticlockwise positive
+        gap = fmod(floor((angle + M_PI_F) * R / 6.0f), 2.0f) == 0;
+    }
+    if (ring < 2.6f && !gap) {
+        float3 c = d.valid != 0 ? float3(1) : float3(1, 0.3, 0.25);
+        float a = 1 - smoothstep(1.4f, 2.6f, ring);
+        color = mix(color, float4(mix(c, float3(0.05), smoothstep(0.9f, 1.8f, ring)), 1), a);
+    }
+    // Eight anticlockwise chevrons on the ring.
+    if (d.valid != 0 && ring < 12.0f) {                        // every chevron pixel lies within 11.7 px of the ring
+        for (int k = 0; k < 8; k++) {
+            float a0 = (float(k) + 0.5f) * M_PI_F / 4;
+            float2 at = float2(cos(a0), -sin(a0)) * R, tangent = float2(-sin(a0), -cos(a0));
+            float2 q = in.local - at;
+            float along = dot(q, tangent), across = dot(q, float2(-tangent.y, tangent.x));
+            // Dark ink with a white halo: readable on dark dye and on the light curl palette.
+            float chevron = abs(abs(across) - (7.0f - along));
+            if (along > -4 && along < 7.5f && abs(across) < 9.0f && chevron < 3.0f)
+                color = float4(chevron < 1.6f ? float3(0.05) : float3(1), 1);
+        }
+    }
+    if (d.handles != 0) {
+        float centreHandle = length(in.local), radiusHandle = length(in.local - float2(R, 0));
+        for (float h : {centreHandle, radiusHandle}) {
+            if (h < 6.5f) color = float4(h < 4.5f ? float3(1.0, 0.86, 0.2) : float3(0.05), 1);
+        }
+    }
+    return color;
+}
+
+// Fluid Lab D2: one-threadgroup reductions over a captured projection field. Observation only.
+// mode 0: value.x; 1: |value.xy|; 2: divergence of a velocity with the production central
+// difference and edge clamp, 0.5(u[i+1] − u[i−1] + v[j+1] − v[j−1]); 3: Poisson residual
+// b − (p[i−1] + p[i+1] + p[j−1] + p[j+1] − 4p), the production compact Laplacian with edge clamp
+// (texture 0 is p, texture 1 is b). Writes (sum, sum of squares, min, max) for every cell, then
+// for the cells at least two from the edge. Dispatch exactly one threadgroup of 256 threads.
+kernel void projectionStatistics(texture2d<float, access::read> a [[texture(0)]],
+                                 texture2d<float, access::read> b [[texture(1)]],
+                                 constant uint &mode [[buffer(0)]], device float4 *out [[buffer(1)]],
+                                 uint tid [[thread_index_in_threadgroup]]) {
+    int w = int(a.get_width()), h = int(a.get_height());
+    auto at = [&](int x, int y) { return a.read(uint2(clamp(x, 0, w - 1), clamp(y, 0, h - 1))); };
+    float4 all = float4(0, 0, INFINITY, -INFINITY), inner = all;
+    for (int i = int(tid); i < w * h; i += 256) {
+        int x = i % w, y = i / w;
+        float v;
+        if (mode == 0) v = at(x, y).x;
+        else if (mode == 1) v = length(at(x, y).xy);
+        else if (mode == 2) v = 0.5f * (at(x + 1, y).x - at(x - 1, y).x + at(x, y + 1).y - at(x, y - 1).y);
+        else v = b.read(uint2(x, y)).x - (at(x - 1, y).x + at(x + 1, y).x + at(x, y - 1).x + at(x, y + 1).x - 4 * at(x, y).x);
+        all = float4(all.x + v, all.y + v * v, min(all.z, v), max(all.w, v));
+        if (x >= 2 && y >= 2 && x < w - 2 && y < h - 2) inner = float4(inner.x + v, inner.y + v * v, min(inner.z, v), max(inner.w, v));
+    }
+    threadgroup float4 sums[256], inners[256];
+    sums[tid] = all; inners[tid] = inner;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 128; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            float4 p = sums[tid], q = sums[tid + stride];
+            sums[tid] = float4(p.x + q.x, p.y + q.y, min(p.z, q.z), max(p.w, q.w));
+            p = inners[tid]; q = inners[tid + stride];
+            inners[tid] = float4(p.x + q.x, p.y + q.y, min(p.z, q.z), max(p.w, q.w));
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (tid == 0) { out[0] = sums[0]; out[1] = inners[0]; }
+}
+
+// Fluid Lab E2: shared display ranges for runs A and B, 256 bytes apart: out[0] A (own pressure mean; the larger
+// speed, curl and pressure extents of the two runs), out[16] B, out[32] A − B (mean difference; extent for this
+// field; dye ±1).
+kernel void combineComparisonStatistics(device const float4 *a [[buffer(0)]], device const float4 *b [[buffer(1)]],
+                                        device float4 *out [[buffer(2)]], constant uint &field [[buffer(3)]]) {
+    float speed = max(a[0].y, b[0].y), curl = max(a[0].z, b[0].z), pressure = max(a[0].w, b[0].w);
+    out[0] = float4(a[0].x, speed, curl, pressure);
+    out[16] = float4(b[0].x, speed, curl, pressure);
+    float extent = field == 3 ? curl : (field == 1 ? pressure : (field == 0 ? 1.0f : speed));
+    // .x: mean(A pressure) − mean(B pressure), computed once so equal runs subtract an exact zero.
+    out[32] = float4(a[0].x - b[0].x, speed, extent, extent);
+}
+
+// Fluid Lab E2: A − B with matched coordinates. Velocity keeps both components; pressure is taken relative to each
+// run's own mean (the gauge is not fixed); dye and curl are plain differences.
+fragment half2 comparisonDifference(VertexOut in [[stage_in]], texture2d<float> a [[texture(0)]], texture2d<float> b [[texture(1)]],
+                                    device const float4 *stats [[buffer(0)]], constant uint &field [[buffer(1)]]) {
+    // IEEE arithmetic here: with single-precision pressure, fast-math reassociation of (a − b) − m would make
+    // the swapped run (b − a) + m differ from the exact negation in the last bit.
+#pragma METAL fp math_mode(safe)
+    constexpr sampler s(filter::nearest);
+    float2 va = a.sample(s, in.textureCoorinates).xy, vb = b.sample(s, in.textureCoorinates).xy;
+    if (field == 2) return half2(va - vb);
+    // (a − b) − (mean a − mean b), the mean difference precomputed in stats[32].x.
+    if (field == 1) return half2((va.x - vb.x) - stats[32].x, 0);
+    return half2(va.x - vb.x, 0);
 }

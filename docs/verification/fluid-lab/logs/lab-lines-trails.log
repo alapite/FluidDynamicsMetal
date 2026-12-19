@@ -1,0 +1,7 @@
+steady uniform flow (0.4, 0.15): trail 151 positions, farthest 0.000 cells from the step-150 streamline through the seed
+turning uniform flow, 0.5 cells/step rotating 0.02 rad/step: trail 151 positions, farthest 49.712 cells from the step-150 streamline through the seed
+seed marker vs passive marker 70, 200 vortex steps: bitwise equal; 201 trail samples
+Dye carried by a flow: step 100 farthest 1.73 cells (now 0.17); step 300 farthest 4.22 cells (now 4.13); moving the seed restarts the trail at step 300
+Two interacting vortices: step 100 farthest 15.03 cells (now 15.03); step 300 farthest 11.14 cells (now 1.65); moving the seed restarts the trail at step 300
+PASS: trails
+2026-12-16 08:24:38.074 lab-lines[64746:110089108] Metal API Validation Enabled

@@ -1,0 +1,580 @@
+import CoreGraphics
+import Foundation
+
+// Fluid Lab B4/C3: a declarative description of the grid, path, loop and style panels, shared by the Mac and
+// iOS controllers. Pure value types; each platform renders the items with native controls and sends actions back.
+
+struct LabPanelButton: Equatable, Sendable {
+    let id: String
+    let title: String
+    var accessibilityLabel: String?
+    var enabled = true
+}
+
+/// One line of a panel plot; nil values are gaps.
+struct LabPlotSeries: Equatable, Sendable {
+    let name: String
+    let values: [Double?]
+    var dashed = false
+    /// A plot whose series include a linear one uses a linear vertical axis (signed values, profiles).
+    var linear = false
+}
+
+enum LabPanelItem: Equatable, Sendable {
+    case heading(id: String, text: String)
+    /// Wrapping text; `prominent` uses the prompt style.
+    case text(id: String, text: String, prominent: Bool)
+    case toggle(id: String, title: String, on: Bool, enabled: Bool)
+    /// Mutually exclusive options. Compact choices render as a segmented control; others as one button per option,
+    /// identified `id.index`, with "✓ " before the selected title.
+    case choice(id: String, label: String, titles: [String], selected: Int?, compact: Bool)
+    case buttons(id: String, [LabPanelButton])
+    /// A small logarithmic line plot. `summary` is its complete text alternative.
+    case plot(id: String, title: String, xLabels: [String], series: [LabPlotSeries], summary: String)
+
+    var id: String {
+        switch self {
+        case .heading(let id, _), .text(let id, _, _), .toggle(let id, _, _, _), .choice(let id, _, _, _, _), .buttons(let id, _),
+             .plot(let id, _, _, _, _): return id
+        }
+    }
+    /// Identity of the native control this item needs; values may change without rebuilding it.
+    var structure: String {
+        switch self {
+        case .heading(let id, _): return "h:" + id
+        case .text(let id, _, let prominent): return "t:\(id):\(prominent)"
+        case .toggle(let id, _, _, _): return "s:" + id
+        case .choice(let id, _, let titles, _, let compact): return "c:\(id):\(compact):" + titles.joined(separator: "|")
+        case .buttons(let id, let buttons): return "b:\(id):" + buttons.map(\.id).joined(separator: "|")
+        case .plot(let id, _, _, _, _): return "p:" + id
+        }
+    }
+}
+
+struct LabPanelSection: Equatable, Sendable {
+    let id: String
+    let items: [LabPanelItem]
+}
+
+enum LabPanelAction: Equatable, Sendable {
+    case toggle(String, Bool)
+    case choose(String, Int)
+    case press(String)
+}
+
+struct LabPanelModel: Equatable, Sendable {
+    let sections: [LabPanelSection]
+    var structure: [String] { sections.flatMap { section in ["section:" + section.id] + section.items.map(\.structure) } }
+
+    static let seedNudge: Float = 8
+    static let loopNudge: Float = 4
+    static let loopResize: Float = 2
+
+    init(state: SimulationState) {
+        var sections: [LabPanelSection] = []
+        let lessonActive = !state.resetting && !state.inactive
+        if state.showsPhysical {
+            // The physical experiment replaces the canvas; Free Play's tools wait until it closes.
+            self.sections = [Self.physical(state)]
+            return
+        }
+        if state.offersGrid { sections.append(Self.grid(state, enabled: lessonActive)) }
+        if state.offersPaths { sections.append(Self.paths(state, enabled: lessonActive)) }
+        if state.offersLoop { sections.append(Self.loop(state, enabled: lessonActive)) }
+        if state.offersProjection { sections.append(Self.projection(state, enabled: lessonActive)) }
+        if state.offersComparison { sections.append(Self.comparison(state, enabled: lessonActive)) }
+        if state.offersPhysical { sections.append(Self.physical(state)) }
+        if state.offersStyles {
+            sections.append(LabPanelSection(id: "lab.style", items: [
+                .heading(id: "lab.style.heading", text: "Field style"),
+                .choice(id: "lab.style.choice", label: "Field style", titles: DisplayStyle.allCases.map(\.title),
+                        selected: state.style.rawValue, compact: true),
+                .text(id: "lab.style.explanation", text: state.style.explanation, prominent: false)
+            ]))
+        }
+        self.sections = sections
+    }
+
+    private static func grid(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
+        let shape = state.shape
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.grid.heading", text: LabToolCopy.gridHeading),
+            .text(id: "lab.grid.question", text: LabToolCopy.gridQuestion, prominent: false),
+            .toggle(id: "lab.grid.show", title: "Show material grid", on: shape.showsGrid, enabled: true)
+        ]
+        guard shape.showsGrid else { return LabPanelSection(id: "lab.grid", items: items) }
+        items += [
+            .toggle(id: "lab.grid.select", title: "Select cell by clicking or tapping", on: shape.selectingCell, enabled: enabled),
+            .buttons(id: "lab.grid.cell", [
+                LabPanelButton(id: "lab.grid.cell.left", title: "◀", accessibilityLabel: "Select cell to the left", enabled: shape.cell.x > 0),
+                LabPanelButton(id: "lab.grid.cell.right", title: "▶", accessibilityLabel: "Select cell to the right", enabled: shape.cell.x < Int32(MaterialLattice.cells - 1)),
+                LabPanelButton(id: "lab.grid.cell.up", title: "▲", accessibilityLabel: "Select cell above", enabled: shape.cell.y > 0),
+                LabPanelButton(id: "lab.grid.cell.down", title: "▼", accessibilityLabel: "Select cell below", enabled: shape.cell.y < Int32(MaterialLattice.cells - 1))
+            ]),
+            .text(id: "lab.grid.help", text: LabToolCopy.gridSelectHelp, prominent: false),
+            .text(id: "lab.grid.prompt", text: LabToolCopy.gridPrompt, prominent: true),
+            .choice(id: "lab.grid.predict", label: "Prediction", titles: ShapePrediction.allCases.map(\.title),
+                    selected: shape.prediction?.rawValue, compact: false)
+        ]
+        guard shape.prediction != nil else { return LabPanelSection(id: "lab.grid", items: items) }
+        items.append(.text(id: "lab.grid.readout", text: LabToolCopy.gridReadout(shape, step: state.stepCount), prominent: false))
+        let feedback = LabToolCopy.gridFeedback(shape)
+        if !feedback.isEmpty { items.append(.text(id: "lab.grid.feedback", text: feedback, prominent: false)) }
+        items.append(.toggle(id: "lab.grid.why", title: "Why?", on: shape.showsWhy, enabled: true))
+        if shape.showsWhy { items.append(.text(id: "lab.grid.whyText", text: LabToolCopy.gridWhy, prominent: false)) }
+        items.append(.toggle(id: "lab.grid.calculation", title: "Show calculation", on: shape.showsCalculation, enabled: true))
+        if shape.showsCalculation {
+            items.append(.text(id: "lab.grid.calculationText", text: LabToolCopy.gridCalculation(shape.result.value), prominent: false))
+        }
+        return LabPanelSection(id: "lab.grid", items: items)
+    }
+
+    private static func paths(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
+        let paths = state.paths
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.paths.heading", text: LabToolCopy.pathsHeading),
+            .text(id: "lab.paths.question", text: LabToolCopy.pathsQuestion, prominent: false),
+            .toggle(id: "lab.paths.streamline", title: "Dashed streamline (velocity now)", on: paths.showsStreamline, enabled: true),
+            .toggle(id: "lab.paths.trail", title: "Solid trail (one marker's history)", on: paths.showsTrail, enabled: true)
+        ]
+        guard state.showsPaths else { return LabPanelSection(id: "lab.paths", items: items) }
+        items += [
+            .toggle(id: "lab.paths.place", title: "Place seed by clicking or tapping", on: paths.placingSeed, enabled: enabled),
+            .buttons(id: "lab.paths.seed", [
+                LabPanelButton(id: "lab.paths.seed.left", title: "◀", accessibilityLabel: "Move seed left", enabled: enabled),
+                LabPanelButton(id: "lab.paths.seed.right", title: "▶", accessibilityLabel: "Move seed right", enabled: enabled),
+                LabPanelButton(id: "lab.paths.seed.up", title: "▲", accessibilityLabel: "Move seed up", enabled: enabled),
+                LabPanelButton(id: "lab.paths.seed.down", title: "▼", accessibilityLabel: "Move seed down", enabled: enabled),
+                LabPanelButton(id: "lab.paths.seed.reset", title: "Reset seed", enabled: enabled)
+            ]),
+            .text(id: "lab.paths.help", text: LabToolCopy.pathsSeedHelp, prominent: false),
+            .text(id: "lab.paths.prompt", text: LabToolCopy.pathsPrompt, prominent: true),
+            .choice(id: "lab.paths.predict", label: "Prediction", titles: PathPrediction.allCases.map(\.title),
+                    selected: paths.prediction?.rawValue, compact: false)
+        ]
+        guard paths.prediction != nil else { return LabPanelSection(id: "lab.paths", items: items) }
+        items.append(.text(id: "lab.paths.readout", text: LabToolCopy.pathReadout(paths), prominent: false))
+        items.append(.toggle(id: "lab.paths.why", title: "Why?", on: paths.showsWhy, enabled: true))
+        if paths.showsWhy { items.append(.text(id: "lab.paths.whyText", text: LabToolCopy.pathsWhy, prominent: false)) }
+        items.append(.toggle(id: "lab.paths.calculation", title: "Show calculation", on: paths.showsCalculation, enabled: true))
+        if paths.showsCalculation {
+            items.append(.text(id: "lab.paths.calculationText", text: LabToolCopy.pathCalculation(paths.result.value), prominent: false))
+        }
+        return LabPanelSection(id: "lab.paths", items: items)
+    }
+
+    private static func loop(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
+        let loop = state.loop
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.loop.heading", text: LabToolCopy.loopHeading),
+            .text(id: "lab.loop.question", text: LabToolCopy.loopQuestion, prominent: false),
+            .toggle(id: "lab.loop.show", title: "Show circulation loop", on: loop.shows, enabled: true)
+        ]
+        guard loop.shows else { return LabPanelSection(id: "lab.loop", items: items) }
+        items += [
+            .choice(id: "lab.loop.preset", label: "Loop preset", titles: LoopPreset.allCases.map(\.title),
+                    selected: loop.preset()?.rawValue, compact: true),
+            .buttons(id: "lab.loop.move", [
+                LabPanelButton(id: "lab.loop.move.left", title: "◀", accessibilityLabel: "Move loop left", enabled: enabled),
+                LabPanelButton(id: "lab.loop.move.right", title: "▶", accessibilityLabel: "Move loop right", enabled: enabled),
+                LabPanelButton(id: "lab.loop.move.up", title: "▲", accessibilityLabel: "Move loop up", enabled: enabled),
+                LabPanelButton(id: "lab.loop.move.down", title: "▼", accessibilityLabel: "Move loop down", enabled: enabled),
+                LabPanelButton(id: "lab.loop.smaller", title: "−", accessibilityLabel: "Make loop smaller", enabled: enabled),
+                LabPanelButton(id: "lab.loop.larger", title: "+", accessibilityLabel: "Make loop larger", enabled: enabled)
+            ]),
+            .text(id: "lab.loop.help", text: "Drag inside the loop to move it, drag its ring to resize it, or click or tap elsewhere to centre it there.", prominent: false),
+            .text(id: "lab.loop.prompt", text: LabToolCopy.loopPrompt, prominent: true),
+            .choice(id: "lab.loop.predict", label: "Prediction", titles: LoopPrediction.allCases.map(\.title),
+                    selected: loop.prediction?.rawValue, compact: false)
+        ]
+        if loop.prediction != nil {
+            items.append(.text(id: "lab.loop.readout", text: LabToolCopy.loopReadout(loop), prominent: false))
+            let feedback = LabToolCopy.loopFeedback(loop, rotation: state.adjustment?.rotation)
+            if !feedback.isEmpty { items.append(.text(id: "lab.loop.feedback", text: feedback, prominent: false)) }
+            items.append(.choice(id: "lab.loop.resolution", label: "Measurement resolution", titles: LoopResolution.allCases.map(\.title),
+                                 selected: loop.resolution.rawValue, compact: false))
+            items.append(.toggle(id: "lab.loop.why", title: "Why?", on: loop.showsWhy, enabled: true))
+            if loop.showsWhy { items.append(.text(id: "lab.loop.whyText", text: LabToolCopy.loopWhy, prominent: false)) }
+            items.append(.toggle(id: "lab.loop.calculation", title: "Show calculation", on: loop.showsCalculation, enabled: true))
+            if loop.showsCalculation {
+                items.append(.text(id: "lab.loop.calculationText", text: LabToolCopy.loopCalculation(loop.result.value?.primary), prominent: false))
+            }
+        } else if !loop.circle.isValid() {
+            items.append(.text(id: "lab.loop.readout", text: LabToolCopy.loopInvalid, prominent: false))
+        }
+        items.append(.toggle(id: "lab.loop.contours", title: "Curl contours (locked range)", on: loop.showsContours, enabled: true))
+        if loop.showsContours { items.append(.text(id: "lab.loop.contourLegend", text: LabToolCopy.contourLegend(loop.contourExtent), prominent: false)) }
+        return LabPanelSection(id: "lab.loop", items: items)
+    }
+}
+
+extension LabPanelModel {
+    fileprivate static func projection(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
+        let projection = state.projection
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.projection.heading", text: ProjectionCopy.heading),
+            .text(id: "lab.projection.question", text: ProjectionCopy.question, prominent: false),
+            .toggle(id: "lab.projection.show", title: "Show Equation Explorer", on: projection.shows, enabled: true)
+        ]
+        guard state.showsProjection else { return LabPanelSection(id: "lab.projection", items: items) }
+        items += [
+            .text(id: "lab.projection.equations", text: ProjectionCopy.equations, prominent: false),
+            .buttons(id: "lab.projection.capture", [
+                LabPanelButton(id: "lab.projection.capture.arm", title: "Capture next step", enabled: enabled && state.canArmProjection),
+                LabPanelButton(id: "lab.projection.capture.clear", title: "Clear capture", enabled: projection.status != .idle)
+            ]),
+            .text(id: "lab.projection.status", text: ProjectionCopy.status(projection, step: state.stepCount, running: state.shouldAdvance), prominent: false)
+        ]
+        guard projection.status == .ready, let diagnostics = projection.diagnostics else { return LabPanelSection(id: "lab.projection", items: items) }
+        items += [
+            .text(id: "lab.projection.prompt", text: ProjectionCopy.prompt, prominent: true),
+            .choice(id: "lab.projection.predict", label: "Prediction", titles: ProjectionPrediction.allCases.map(\.title),
+                    selected: projection.prediction?.rawValue, compact: false)
+        ]
+        guard projection.prediction != nil else { return LabPanelSection(id: "lab.projection", items: items) }
+        let feedback = ProjectionCopy.feedback(projection)
+        items.append(.text(id: "lab.projection.readout", text: ProjectionCopy.summary(diagnostics), prominent: false))
+        if !feedback.isEmpty { items.append(.text(id: "lab.projection.feedback", text: feedback, prominent: false)) }
+        items.append(.plot(id: "lab.projection.plot", title: "Pressure iterations (logarithmic scale)",
+                           xLabels: ProjectionTrace.iterations.map(String.init), series: [
+                               LabPlotSeries(name: "Poisson residual RMS", values: diagnostics.residual.map { $0.all.rms }),
+                               LabPlotSeries(name: "Divergence RMS inside the grid", values: diagnostics.divergenceAfter.map { $0.interior.rms }, dashed: true)
+                           ], summary: ProjectionCopy.plotSummary(diagnostics)))
+        items.append(.choice(id: "lab.projection.stage", label: "Stage on the canvas", titles: ["Live field"] + ProjectionStage.allCases.map(\.title),
+                             selected: (projection.stage?.rawValue ?? -1) + 1, compact: false))
+        if let stage = projection.stage, stage.usesIteration {
+            items.append(.choice(id: "lab.projection.iteration", label: "Pressure iterations", titles: ProjectionTrace.iterations.map(String.init),
+                                 selected: projection.iterationIndex, compact: true))
+        }
+        let term = projection.stage?.term(lesson: state.mode.experiment, swirl: state.tuning.swirl) ?? "The canvas shows the live simulation."
+        items.append(.text(id: "lab.projection.term", text: term, prominent: false))
+        let readout = ProjectionCopy.stageReadout(projection)
+        items.append(.text(id: "lab.projection.stageReadout", text: state.shouldAdvance ? ProjectionCopy.canvasNote + "\n" + readout : readout, prominent: false))
+        items.append(.text(id: "lab.projection.scale", text: projection.stage == nil ? "The live field uses its usual scale." : ProjectionCopy.scale(projection), prominent: false))
+        items.append(.toggle(id: "lab.projection.why", title: "Why?", on: projection.showsWhy, enabled: true))
+        if projection.showsWhy { items.append(.text(id: "lab.projection.whyText", text: ProjectionCopy.why + "\n" + ProjectionCopy.boundary, prominent: false)) }
+        items.append(.toggle(id: "lab.projection.calculation", title: "Show calculation", on: projection.showsCalculation, enabled: true))
+        if projection.showsCalculation { items.append(.text(id: "lab.projection.calculationText", text: ProjectionCopy.calculation, prominent: false)) }
+        return LabPanelSection(id: "lab.projection", items: items)
+    }
+}
+
+extension LabPanelModel {
+    fileprivate static func physical(_ state: SimulationState) -> LabPanelSection {
+        let lab = state.physical
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.physical.heading", text: PhysicalCopy.heading),
+            .text(id: "lab.physical.intro", text: PhysicalCopy.intro, prominent: false),
+            .toggle(id: "lab.physical.show", title: PhysicalCopy.open, on: lab.shows, enabled: !state.inactive)
+        ]
+        if let failure = lab.failure { items.append(.text(id: "lab.physical.failure", text: failure, prominent: false)) }
+        guard lab.shows else {
+            items.append(.toggle(id: "lab.physical.legacy", title: PhysicalCopy.legacyHeading, on: lab.showsLegacy, enabled: true))
+            if lab.showsLegacy { items.append(.text(id: "lab.physical.legacyText", text: PhysicalCopy.legacy, prominent: false)) }
+            return LabPanelSection(id: "lab.physical", items: items)
+        }
+        let experiment = lab.experiment
+        items += [
+            .choice(id: "lab.physical.experiment", label: "Experiment", titles: PhysicalExperiment.allCases.map(\.title),
+                    selected: experiment.rawValue, compact: true),
+            .text(id: "lab.physical.question", text: experiment.question, prominent: true),
+            .choice(id: "lab.physical.viscosity", label: experiment == .cylinder ? "Reynolds number" : "Viscosity",
+                    titles: experiment.viscosities.map(experiment.viscosityTitle), selected: lab.viscosityIndex, compact: true),
+            .choice(id: "lab.physical.resolution", label: "Resolution", titles: experiment.resolutions.map(experiment.resolutionTitle),
+                    selected: lab.resolutionIndex, compact: true),
+            .text(id: "lab.physical.units", text: PhysicalCopy.units(lab), prominent: false),
+            .text(id: "lab.physical.scale", text: PhysicalLabSession.scaleDescription(experiment), prominent: false),
+            .text(id: "lab.physical.prompt", text: "Predict first, then run:", prominent: true),
+            .choice(id: "lab.physical.predict", label: "Prediction", titles: experiment.predictions, selected: lab.prediction, compact: false)
+        ]
+        let canAdvance = !lab.finished
+        items.append(.buttons(id: "lab.physical.controls", [
+            lab.running ? LabPanelButton(id: "lab.physical.pause", title: "Pause", accessibilityLabel: "Pause the experiment")
+                        : LabPanelButton(id: "lab.physical.run", title: "Run", accessibilityLabel: "Run the experiment", enabled: canAdvance),
+            LabPanelButton(id: "lab.physical.step", title: "Step", accessibilityLabel: "Advance one time step", enabled: !lab.running && canAdvance),
+            LabPanelButton(id: "lab.physical.restart", title: "Restart", accessibilityLabel: "Restart the experiment from t = 0")
+        ]))
+        items.append(.text(id: "lab.physical.readout", text: PhysicalCopy.readout(lab), prominent: false))
+        let feedback = PhysicalCopy.feedback(lab)
+        if !feedback.isEmpty { items.append(.text(id: "lab.physical.feedback", text: feedback, prominent: false)) }
+        let plot = Self.physicalPlot(lab)
+        items.append(.plot(id: "lab.physical.plot", title: PhysicalCopy.plotTitle(experiment), xLabels: plot.xLabels, series: plot.series, summary: plot.summary))
+        items.append(.toggle(id: "lab.physical.why", title: "Why?", on: lab.showsWhy, enabled: true))
+        if lab.showsWhy { items.append(.text(id: "lab.physical.whyText", text: PhysicalCopy.why(experiment), prominent: false)) }
+        items.append(.toggle(id: "lab.physical.calculation", title: "Show calculation", on: lab.showsCalculation, enabled: true))
+        if lab.showsCalculation { items.append(.text(id: "lab.physical.calculationText", text: PhysicalCopy.calculation(lab), prominent: false)) }
+        items.append(.toggle(id: "lab.physical.legacy", title: PhysicalCopy.legacyHeading, on: lab.showsLegacy, enabled: true))
+        if lab.showsLegacy { items.append(.text(id: "lab.physical.legacyText", text: PhysicalCopy.legacy, prominent: false)) }
+        return LabPanelSection(id: "lab.physical", items: items)
+    }
+
+    /// Measured against exact: the swirl's energy ratio (log axis), the channel's profile and the cylinder's wake signal.
+    /// Time histories are sampled at evenly spaced times, so the horizontal axis is uniform in t.
+    static func physicalPlot(_ lab: PhysicalLab) -> (xLabels: [String], series: [LabPlotSeries], summary: String) {
+        let trace = lab.trace
+        let span = "t = \(String(format: "%.2f", trace.last?.time ?? 0)) T"
+        switch lab.experiment {
+        case .taylorGreen:
+            let measured = trace.map { $0.energyRatio as Double? }
+            let exact = trace.map { exp(-4 * lab.nu * $0.time) as Double? }
+            let summary = trace.last.map { "At t = \(String(format: "%.3f", $0.time)) T, measured E/E₀ = \(String(format: "%.4f", $0.energyRatio)), exact \(String(format: "%.4f", exp(-4 * lab.nu * $0.time)))." } ?? "No samples yet."
+            return (["t = 0", span], [LabPlotSeries(name: "measured E/E₀", values: measured), LabPlotSeries(name: "exact e^(−4νt)", values: exact, dashed: true)], summary)
+        case .channel:
+            let profile = lab.latest?.profile ?? []
+            let n = profile.count, t = lab.latest?.time ?? 0
+            let exact: [Double?] = (0..<n).map { j in PhysicalPresets.channelFromRest(y: (Double(j) + 0.5) / Double(n), t: t, nu: lab.nu) }
+            let summary = n == 0 ? "No samples yet." : "At t = \(String(format: "%.3f", t)) T the centre speed is \(String(format: "%.4f", profile[n / 2])) L/T; the exact solution gives \(String(format: "%.4f", exact[n / 2] ?? 0)) L/T."
+            return (["bottom wall", "top wall"], [LabPlotSeries(name: "measured u(y)", values: profile.map { $0 }, linear: true),
+                                                  LabPlotSeries(name: "exact u(y, t)", values: exact, dashed: true, linear: true)], summary)
+        case .cylinder:
+            let values = trace.map { $0.probeV as Double? }
+            let summary = trace.last.map { "Wake v at (0.5, 0.2) L at \(trace.count) evenly spaced times to t = \(String(format: "%.2f", $0.time)) T; latest \(String(format: "%+.4f", $0.probeV)) L/T, range \(String(format: "%+.3f", trace.map(\.probeV).min() ?? 0)) to \(String(format: "%+.3f", trace.map(\.probeV).max() ?? 0)) L/T." } ?? "No samples yet."
+            return (["t = 0", span], [LabPlotSeries(name: "wake v", values: values, linear: true)], summary)
+        }
+    }
+
+    fileprivate static func comparison(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
+        let comparison = state.comparison
+        var items: [LabPanelItem] = [
+            .heading(id: "lab.compare.heading", text: ComparisonCopy.heading),
+            .text(id: "lab.compare.question", text: ComparisonCopy.question, prominent: false),
+            .toggle(id: "lab.compare.show", title: "Compare A and B", on: comparison.shows, enabled: enabled)
+        ]
+        if let failure = comparison.failure { items.append(.text(id: "lab.compare.failure", text: failure, prominent: false)) }
+        guard state.comparing, let lesson = state.mode.experiment else { return LabPanelSection(id: "lab.compare", items: items) }
+        let offered = ComparisonVariable.offered(for: lesson)
+        items += [
+            .text(id: "lab.compare.help", text: ComparisonCopy.help, prominent: false),
+            .choice(id: "lab.compare.variable", label: "Parameter that differs in B", titles: offered.map(\.title),
+                    selected: offered.firstIndex(of: comparison.variable), compact: true),
+            .text(id: "lab.compare.setup", text: ComparisonCopy.setup(state.comparisonSetup), prominent: false)
+        ]
+        let views = comparison.wide ? ComparisonView.allCases : [.a, .b, .difference]
+        items += [
+            .choice(id: "lab.compare.view", label: "Canvas", titles: views.map(\.title), selected: views.firstIndex(of: comparison.effectiveView), compact: true),
+            .text(id: "lab.compare.layout", text: ComparisonCopy.layout(comparison, field: state.field), prominent: false),
+            .text(id: "lab.compare.prompt", text: ComparisonCopy.prompt, prominent: true),
+            .choice(id: "lab.compare.predict", label: "Prediction", titles: ComparisonPrediction.allCases.map(\.title),
+                    selected: comparison.prediction?.rawValue, compact: false)
+        ]
+        guard comparison.prediction != nil else { return LabPanelSection(id: "lab.compare", items: items) }
+        let history = comparison.history
+        items.append(.text(id: "lab.compare.readout", text: ComparisonCopy.readout(comparison, step: state.stepCount), prominent: false))
+        let feedback = ComparisonCopy.feedback(comparison)
+        if !feedback.isEmpty { items.append(.text(id: "lab.compare.feedback", text: feedback, prominent: false)) }
+        let atStart = comparison.cursor == 0 || history.count <= 1, atEnd = comparison.cursor == nil
+        items.append(.buttons(id: "lab.compare.cursor", [
+            LabPanelButton(id: "lab.compare.cursor.back50", title: "◀◀", accessibilityLabel: "History cursor back 50 steps", enabled: !atStart),
+            LabPanelButton(id: "lab.compare.cursor.back", title: "◀", accessibilityLabel: "History cursor back one step", enabled: !atStart),
+            LabPanelButton(id: "lab.compare.cursor.forward", title: "▶", accessibilityLabel: "History cursor forward one step", enabled: !atEnd),
+            LabPanelButton(id: "lab.compare.cursor.forward50", title: "▶▶", accessibilityLabel: "History cursor forward 50 steps", enabled: !atEnd),
+            LabPanelButton(id: "lab.compare.cursor.latest", title: "Latest", accessibilityLabel: "History cursor to the latest step", enabled: !atEnd)
+        ]))
+        items.append(.plot(id: "lab.compare.energyPlot", title: "Kinetic energy by step (logarithmic scale)", xLabels: ["0", "25", "…", "latest"],
+                           series: ComparisonCopy.plotSeries(history) { $0.energy },
+                           summary: ComparisonCopy.plotSummary(history, name: "Energy") { $0.energy }))
+        items.append(.plot(id: "lab.compare.enstrophyPlot", title: "Enstrophy by step (logarithmic scale)", xLabels: ["0", "25", "…", "latest"],
+                           series: ComparisonCopy.plotSeries(history) { $0.enstrophy },
+                           summary: ComparisonCopy.plotSummary(history, name: "Enstrophy") { $0.enstrophy }))
+        items.append(.toggle(id: "lab.compare.why", title: "Why?", on: comparison.showsWhy, enabled: true))
+        if comparison.showsWhy { items.append(.text(id: "lab.compare.whyText", text: ComparisonCopy.why(state.comparisonSetup?.variable), prominent: false)) }
+        items.append(.toggle(id: "lab.compare.calculation", title: "Show calculation", on: comparison.showsCalculation, enabled: true))
+        if comparison.showsCalculation { items.append(.text(id: "lab.compare.calculationText", text: ComparisonCopy.calculation, prominent: false)) }
+        return LabPanelSection(id: "lab.compare", items: items)
+    }
+}
+
+extension ComparisonCopy {
+    /// Every 25th step and the latest, so the plot stays legible; the summary lists every 100th.
+    static func plotSeries(_ history: [ComparisonSample], _ value: (ComparisonSample) -> SIMD2<Double>) -> [LabPlotSeries] {
+        let picked = history.filter { $0.step % 25 == 0 } + (history.last.map { $0.step % 25 == 0 ? [] : [$0] } ?? [])
+        return [LabPlotSeries(name: "A", values: picked.map { value($0).x }),
+                LabPlotSeries(name: "B", values: picked.map { value($0).y }, dashed: true)]
+    }
+}
+
+extension ExperimentAdjustment {
+    var rotation: RotationPair? { if case .rotation(let pair) = self { return pair }; return nil }
+}
+
+extension Renderer {
+    /// Applies one panel action. Unknown identifiers are ignored.
+    func perform(_ action: LabPanelAction) {
+        let state = self.state
+        switch action {
+        case .toggle(let id, let on):
+            switch id {
+            case "lab.grid.show": setGridShown(on)
+            case "lab.grid.select": setSelectingCell(on)
+            case "lab.grid.why": setShapeWhy(on)
+            case "lab.grid.calculation": setShapeCalculation(on)
+            case "lab.paths.streamline": setStreamlineShown(on)
+            case "lab.paths.trail": setTrailShown(on)
+            case "lab.paths.place": setPlacingSeed(on)
+            case "lab.paths.why": setPathWhy(on)
+            case "lab.paths.calculation": setPathCalculation(on)
+            case "lab.loop.show": setLoopShown(on)
+            case "lab.loop.why": setLoopWhy(on)
+            case "lab.loop.calculation": setLoopCalculation(on)
+            case "lab.loop.contours": setContours(on)
+            case "lab.projection.show": setProjectionShown(on)
+            case "lab.projection.why": setProjectionWhy(on)
+            case "lab.projection.calculation": setProjectionCalculation(on)
+            case "lab.compare.show": setComparisonShown(on)
+            case "lab.compare.why": setComparisonWhy(on)
+            case "lab.compare.calculation": setComparisonCalculation(on)
+            case "lab.physical.show": setPhysicalShown(on)
+            case "lab.physical.why": setPhysicalWhy(on)
+            case "lab.physical.calculation": setPhysicalCalculation(on)
+            case "lab.physical.legacy": setPhysicalLegacy(on)
+            default: break
+            }
+        case .choose(let id, let index):
+            switch id {
+            case "lab.style.choice": if let value = DisplayStyle(rawValue: index) { setDisplayStyle(value) }
+            case "lab.grid.predict": if let value = ShapePrediction(rawValue: index) { predictShape(value) }
+            case "lab.paths.predict": if let value = PathPrediction(rawValue: index) { predictPath(value) }
+            case "lab.loop.predict": if let value = LoopPrediction(rawValue: index) { predictLoop(value) }
+            case "lab.loop.preset": if let value = LoopPreset(rawValue: index) { applyLoopPreset(value) }
+            case "lab.loop.resolution": if let value = LoopResolution(rawValue: index) { setLoopResolution(value) }
+            case "lab.projection.predict": if let value = ProjectionPrediction(rawValue: index) { predictProjection(value) }
+            case "lab.projection.stage": selectProjectionStage(index == 0 ? nil : ProjectionStage(rawValue: index - 1))
+            case "lab.projection.iteration": selectProjectionIteration(index)
+            case "lab.compare.variable":
+                if let lesson = state.mode.experiment, ComparisonVariable.offered(for: lesson).indices.contains(index) {
+                    setComparisonVariable(ComparisonVariable.offered(for: lesson)[index])
+                }
+            case "lab.compare.view":
+                let views: [ComparisonView] = state.comparison.wide ? ComparisonView.allCases : [.a, .b, .difference]
+                if views.indices.contains(index) { setComparisonView(views[index]) }
+            case "lab.compare.predict": if let value = ComparisonPrediction(rawValue: index) { predictComparison(value) }
+            case "lab.physical.experiment": if let value = PhysicalExperiment(rawValue: index) { choosePhysicalExperiment(value) }
+            case "lab.physical.viscosity": choosePhysicalViscosity(index)
+            case "lab.physical.resolution": choosePhysicalResolution(index)
+            case "lab.physical.predict": predictPhysical(index)
+            default: break
+            }
+        case .press(let id):
+            let cell = state.shape.cell, seed = state.paths.seed
+            let step = LabPanelModel.seedNudge, move = LabPanelModel.loopNudge
+            switch id {
+            case "lab.grid.cell.left": selectGridCell(cell &+ SIMD2(-1, 0))
+            case "lab.grid.cell.right": selectGridCell(cell &+ SIMD2(1, 0))
+            case "lab.grid.cell.up": selectGridCell(cell &+ SIMD2(0, -1))
+            case "lab.grid.cell.down": selectGridCell(cell &+ SIMD2(0, 1))
+            case "lab.paths.seed.left": _ = placeSeed(seed + SIMD2(-step, 0))
+            case "lab.paths.seed.right": _ = placeSeed(seed + SIMD2(step, 0))
+            case "lab.paths.seed.up": _ = placeSeed(seed + SIMD2(0, -step))
+            case "lab.paths.seed.down": _ = placeSeed(seed + SIMD2(0, step))
+            case "lab.paths.seed.reset": resetSeed()
+            case "lab.loop.move.left": moveLoop(by: SIMD2(-move, 0))
+            case "lab.loop.move.right": moveLoop(by: SIMD2(move, 0))
+            case "lab.loop.move.up": moveLoop(by: SIMD2(0, -move))
+            case "lab.loop.move.down": moveLoop(by: SIMD2(0, move))
+            case "lab.loop.smaller": resizeLoop(by: -LabPanelModel.loopResize)
+            case "lab.loop.larger": resizeLoop(by: LabPanelModel.loopResize)
+            case "lab.projection.capture.arm": armProjectionCapture()
+            case "lab.projection.capture.clear": clearProjectionCapture()
+            case "lab.compare.cursor.back50": moveComparisonCursor(by: -50)
+            case "lab.compare.cursor.back": moveComparisonCursor(by: -1)
+            case "lab.compare.cursor.forward": moveComparisonCursor(by: 1)
+            case "lab.compare.cursor.forward50": moveComparisonCursor(by: 50)
+            case "lab.compare.cursor.latest": showLatestComparisonSample()
+            case "lab.physical.run": setPhysicalRunning(true)
+            case "lab.physical.pause": setPhysicalRunning(false)
+            case "lab.physical.step": stepPhysical()
+            case "lab.physical.restart": restartPhysical()
+            default: break
+            }
+        }
+    }
+}
+
+/// Geometry and drawing for `.plot` items, shared by both platforms. Points are evenly spaced by index. The vertical
+/// axis is log10 over whole decades that cover every finite positive value (zero or negative values sit on the floor),
+/// or, when any series is `linear`, linear over the finite values and zero, with gridlines at quarters.
+struct LabPlotLayout: Equatable {
+    let lowerDecade: Int
+    let upperDecade: Int
+    /// Linear range (nil for a logarithmic plot).
+    let linearRange: ClosedRange<Double>?
+    /// Per series, points in [0, 1]² with y up; nil for a missing value.
+    let lines: [[SIMD2<Double>?]]
+
+    init(series: [LabPlotSeries]) {
+        let finite = series.flatMap { $0.values.compactMap { $0 } }.filter(\.isFinite)
+        if series.contains(where: \.linear) {
+            var low = min(0, finite.min() ?? 0), high = max(0, finite.max() ?? 1)
+            if high - low < 1e-12 { high = low + 1 }
+            let margin = 0.05 * (high - low)
+            if low < 0 { low -= margin }
+            high += margin
+            linearRange = low...high; lowerDecade = 0; upperDecade = 4
+            lines = series.map { line in
+                let count = max(1, line.values.count - 1)
+                return line.values.enumerated().map { index, value in
+                    guard let value, value.isFinite else { return nil }
+                    return SIMD2(Double(index) / Double(count), (value - low) / (high - low))
+                }
+            }
+            return
+        }
+        linearRange = nil
+        let positive = finite.filter { $0 > 0 }
+        let low = Int((log10(positive.min() ?? 1e-6)).rounded(.down)), high = max(low + 1, Int((log10(positive.max() ?? 1)).rounded(.up)))
+        lowerDecade = low; upperDecade = high
+        lines = series.map { line in
+            let count = max(1, line.values.count - 1)
+            return line.values.enumerated().map { index, value in
+                guard let value, value.isFinite else { return nil }
+                let y = value > 0 ? (log10(value) - Double(low)) / Double(high - low) : 0
+                return SIMD2(Double(index) / Double(count), min(1, max(0, y)))
+            }
+        }
+    }
+    var range: String {
+        if let linearRange { return "\(PhysicalFormat.number(linearRange.lowerBound)) to \(PhysicalFormat.number(linearRange.upperBound)), linear" }
+        return "10^\(lowerDecade) to 10^\(upperDecade)"
+    }
+
+    /// Draws axes, one gridline per decade, and each series (solid or dashed) with point markers.
+    func draw(in context: CGContext, rect: CGRect, series: [LabPlotSeries], colors: [CGColor], axis: CGColor, flipped: Bool) {
+        let inset = rect.insetBy(dx: 6, dy: 6)
+        func point(_ p: SIMD2<Double>) -> CGPoint {
+            let y = flipped ? inset.maxY - CGFloat(p.y) * inset.height : inset.minY + CGFloat(p.y) * inset.height
+            return CGPoint(x: inset.minX + CGFloat(p.x) * inset.width, y: y)
+        }
+        context.saveGState()
+        context.setStrokeColor(axis); context.setLineWidth(0.5)
+        for decade in lowerDecade...upperDecade {
+            let y = Double(decade - lowerDecade) / Double(max(1, upperDecade - lowerDecade))
+            context.move(to: point(SIMD2(0, y))); context.addLine(to: point(SIMD2(1, y)))
+        }
+        context.strokePath()
+        if let linearRange, linearRange.lowerBound < 0 {
+            // The zero line of a signed plot, drawn heavier.
+            let zero = -linearRange.lowerBound / (linearRange.upperBound - linearRange.lowerBound)
+            context.setLineWidth(1.2)
+            context.move(to: point(SIMD2(0, zero))); context.addLine(to: point(SIMD2(1, zero)))
+            context.strokePath()
+        }
+        for (index, line) in lines.enumerated() {
+            let color = colors[index % max(1, colors.count)]
+            context.setStrokeColor(color); context.setFillColor(color); context.setLineWidth(2)
+            context.setLineDash(phase: 0, lengths: index < series.count && series[index].dashed ? [5, 3] : [])
+            var started = false
+            for value in line {
+                guard let value else { started = false; continue }
+                if started { context.addLine(to: point(value)) } else { context.move(to: point(value)); started = true }
+            }
+            context.strokePath()
+            context.setLineDash(phase: 0, lengths: [])
+            // Long series (time histories) are drawn as lines only.
+            for value in line.compactMap({ $0 }) where line.count <= 40 {
+                let c = point(value)
+                context.fillEllipse(in: CGRect(x: c.x - 3, y: c.y - 3, width: 6, height: 6))
+            }
+        }
+        context.restoreGState()
+    }
+}

@@ -1,0 +1,5 @@
+difference: swapping A and B negates A − B exactly for dye, pressure (relative to each mean), velocity and vorticity at step 50 (same vs opposite rotation)
+difference: constant (3, 4) → energy 819200.0 = 12.5 × 65536 cells²; enstrophy 0 over every cell and the interior. Edge convention: sums over every cell, ΔA = 1, edge ring included
+difference: history accepts steps 0…600 once each in order, rejects gaps, stale generations and a 602nd entry
+PASS: difference
+2026-12-17 11:09:21.689 lab-comparison[55478:114321320] Metal API Validation Enabled

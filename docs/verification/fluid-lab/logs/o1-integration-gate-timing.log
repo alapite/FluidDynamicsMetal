@@ -1,0 +1,19 @@
+timing environment: 2 booted simulator(s)
+Stretching dye by stirring · baseline: run GPU busy ms/frame 1.7815, 1.7442, 1.8183; median 1.7815; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.4233 ms, p95 4.0088 ms (p95 ratio 1.000); span 1.7818 ms/frame; CPU encode 0.5899, blocked 1.2078 ms/frame
+Stretching dye by stirring · overlays: run GPU busy ms/frame 1.8912, 1.9752, 2.0073; median 1.9752; ratio 1.109
+    diagnostics (medians of runs): buffer median 1.5131 ms, p95 4.2401 ms (p95 ratio 1.058); span 1.9760 ms/frame; CPU encode 0.6860, blocked 1.2805 ms/frame
+Stretching dye by stirring · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3125, 2.2916, 2.3134; median 2.3125; ratio 1.298
+    diagnostics (medians of runs): buffer median 2.2250 ms, p95 5.3735 ms (p95 ratio 1.340); span 2.3125 ms/frame; CPU encode 0.8044, blocked 1.4968 ms/frame
+allocated before matched runs 20217856 B, after 20217856 B
+Two interacting vortices · baseline: run GPU busy ms/frame 1.7519, 1.7339, 1.6447; median 1.7339; ratio 1.000
+    diagnostics (medians of runs): buffer median 1.3195 ms, p95 4.0090 ms (p95 ratio 1.000); span 1.7344 ms/frame; CPU encode 0.5839, blocked 1.1646 ms/frame
+Two interacting vortices · overlays: run GPU busy ms/frame 1.9645, 2.0186, 1.9430; median 1.9645; ratio 1.133
+    diagnostics (medians of runs): buffer median 1.5540 ms, p95 4.1625 ms (p95 ratio 1.038); span 1.9661 ms/frame; CPU encode 0.6686, blocked 1.2698 ms/frame
+Two interacting vortices · overlays + Engraved LIC every step: run GPU busy ms/frame 2.3095, 2.2938, 2.2641; median 2.2938; ratio 1.323
+    diagnostics (medians of runs): buffer median 2.2653 ms, p95 5.3884 ms (p95 ratio 1.344); span 2.2938 ms/frame; CPU encode 0.8004, blocked 1.5048 ms/frame
+allocated before matched runs 20217856 B, after 20217856 B
+device Apple M3 Pro; drawable 2048×2048 bgra8; arrows on; LIC capped at 1024 px per side; thermal state 0
+budget statistic: median over 3 runs of GPU busy time per frame (union of command-buffer GPU intervals), ≤ 1.25× baseline
+OVER BUDGET (handled by paused-only LIC): Stretching dye by stirring · overlays + Engraved LIC every step 1.298; Two interacting vortices · overlays + Engraved LIC every step 1.323
+PASS: timing

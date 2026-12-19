@@ -1,0 +1,11 @@
+layers on/off: u/v/w/dye (both generations) and 512 tracers bit-identical at steps [0, 1, 100, 600]
+| step | sheet pixels | black on the slice but dye in the volume | dye on the slice |
+|---|---|---|---|
+| 0 | 53075 | 1614 | 8929 |
+| 100 | 53075 | 171 | 15108 |
+| 300 | 53075 | 2296 | 21990 |
+| 600 | 53075 | 6077 | 25564 |
+| 1200 | 53075 | 773 | 33003 |
+educational distinction: up to 6077 sheet pixels are black on the slice (no dye on that plane) but show dye in the volume
+PASS: diagnostics
+2026-12-17 22:45:18.800 lab-volume[46900:116247067] Metal API Validation Enabled

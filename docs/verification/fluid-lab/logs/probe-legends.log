@@ -1,0 +1,4 @@
+speed: Auto midpoint/end match legend palette; Lock keeps colour when max 1→2; clipped block striped 133/256
+curl: zero field neutral and finite (Auto and Lock fallback 1); symmetric lock ends match legend
+glyphs: 56-pt arrow with zero-spin wheel; signed arcs blue 511px / orange 512px; zero spin unsigned
+PASS: legends

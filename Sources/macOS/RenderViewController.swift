@@ -100,6 +100,24 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private let inspectionTracerHelp = NSTextField(
         wrappingLabelWithString: "Pale-cyan dots follow the flow, even while hidden."
     )
+    // H3 — volume view, clip plane, streamtubes and the disappearing-dye question.
+    private let inspectionViewStack = NSStackView()
+    private let volumeDisplayControl = NSSegmentedControl(
+        labels: ["Slice", "Volume", "Combined"], trackingMode: .selectOne, target: nil, action: nil
+    )
+    private let volumeClipPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let volumeTubesButton = NSButton(checkboxWithTitle: "Show Streamtubes", target: nil, action: nil)
+    private let volumeViewHelp = NSTextField(wrappingLabelWithString: "")
+    private let volumeQuestion = NSTextField(
+        wrappingLabelWithString: "Dye can drift out of the slice. When it does, has it disappeared?"
+    )
+    private let volumePredictGone = NSButton(radioButtonWithTitle: "Yes, it has gone", target: nil, action: nil)
+    private let volumePredictMoved = NSButton(radioButtonWithTitle: "No, it left the plane", target: nil, action: nil)
+    private let volumeCompareButton = NSButton(title: "Compare with Volume", target: nil, action: nil)
+    private let volumeExplanation = NSTextField(wrappingLabelWithString: "")
+    private enum VolumePrediction { case gone, moved }
+    private var volumePrediction: VolumePrediction?
+    private var volumeCompared = false
     private let inspectionOrbitSlider = InspectionSlider3D(frame: .zero)
     private let inspectionOrbitValue = NSTextField(labelWithString: "+25°")
     private let inspectionElevationSlider = InspectionSlider3D(frame: .zero)
@@ -111,6 +129,39 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private let aboutButton = NSButton(title: "About this simulation", target: nil, action: nil)
     private let aboutText = NSTextField(wrappingLabelWithString: LearningCopy.about)
     private let startingOutlineButton = NSButton(checkboxWithTitle: "Show starting outline", target: nil, action: nil)
+    // Fluid Lab speed-and-spin probe
+    private let probeGroup = NSStackView()
+    private let probeToolsGroup = NSStackView()
+    private let probeLessonGroup = NSStackView()
+    private let probeInspectButton = NSButton(checkboxWithTitle: "Inspect speed and spin", target: nil, action: nil)
+    private let probePrompt = NSTextField(wrappingLabelWithString: "")
+    private let probePredictionRow = NSStackView()
+    private let probePredictCoreButton = NSButton(title: "At the centre", target: nil, action: nil)
+    private let probePredictRimButton = NSButton(title: "Where it moves fastest", target: nil, action: nil)
+    private let probeVortexControl = NSSegmentedControl(labels: ProbeVortex.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+    private let probeJumpRow = NSStackView()
+    private let probeCoreButton = NSButton(title: "Core", target: nil, action: nil)
+    private let probeRimButton = NSButton(title: "Rim", target: nil, action: nil)
+    private let probePinButton = NSButton(title: "Pin as A", target: nil, action: nil)
+    private let probeReadout = NSTextField(wrappingLabelWithString: "")
+    private let probePinned = NSTextField(wrappingLabelWithString: "")
+    private let probeComparison = NSTextField(wrappingLabelWithString: "")
+    private let probeAdvanceButton = NSButton(title: "Why?", target: nil, action: nil)
+    private let probeCalculationButton = NSButton(checkboxWithTitle: "Show calculation", target: nil, action: nil)
+    private let probeCalculation = NSTextField(wrappingLabelWithString: "")
+    private let probeRetryRow = NSStackView()
+    private let probePredictClockwiseButton = NSButton(title: "Clockwise", target: nil, action: nil)
+    private let probePredictAnticlockwiseButton = NSButton(title: "Anticlockwise", target: nil, action: nil)
+    private let probeRetryFeedback = NSTextField(wrappingLabelWithString: "")
+    private let probeSpeedLockButton = NSButton(checkboxWithTitle: "Lock speed colour scale", target: nil, action: nil)
+    private let probeCurlLockButton = NSButton(checkboxWithTitle: "Lock curl colour scale", target: nil, action: nil)
+    private let probeScaleSummary = NSTextField(wrappingLabelWithString: "")
+    private let probeWheelNote = NSTextField(wrappingLabelWithString: ProbeLessonCopy.wheel)
+    private var probeDragActive = false
+    // Fluid Lab grid, paths, loop and style panels (shared model, B4/C3)
+    private let labPanel = LabPanelView()
+    private var labPointerActive = false
+    private var displayedProbeModel: ProbePanelModel?
     private var overlayButtons: [NSButton] = []
     private let bodyStack = NSStackView()
     private let pinnedStack = NSStackView()
@@ -172,7 +223,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         renderer.stateDidChange = { [weak self] in
             self?.refreshTransport()
             self?.refreshInspectionControls()
+            self?.refreshProbeControls()
+            self?.refreshLabPanel()
         }
+        renderer.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         renderer.modeOutcomeDidChange = { [weak self] outcome in
             guard let self else { return }
             let sourceMode = self.modeTransitionSource
@@ -207,6 +261,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             // change; Space there must not fall through to canvas transport.
             if $0.window == self.controlsPanel { return $0 }
             if $0.keyCode == 0x31 || $0.keyCode == 0x01 {
+                self.keyDown(with: $0)
+                return nil
+            }
+            if self.renderer.state.lab.isInspecting, (0x7B...0x7E).contains($0.keyCode) {
                 self.keyDown(with: $0)
                 return nil
             }
@@ -269,6 +327,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
 
     @objc private func reduceMotionChanged() {
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { freePlayPreview?.playback.showStill() }
+        renderer.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     /// The storyboard positions the canvas with struts designed for a smaller
@@ -417,7 +476,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         let argumentPrefix = "--fluid3d-test-failure="
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(argumentPrefix) }),
            let stage = argument.split(separator: "=", maxSplits: 1).last.map(String.init),
-           ["allocation", "pipeline", "reset", "tracer-allocation", "depth", "active-depth"].contains(stage) {
+           ["allocation", "pipeline", "reset", "tracer-allocation", "depth", "active-depth", "volume-target"].contains(stage) {
             var pendingFailure: String? = stage
             var depthPreparationCount = 0
             func inject(_ requestedStage: String) throws {
@@ -442,6 +501,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
                         } catch {
                             return nil
                         }
+                        return device.makeTexture(descriptor: descriptor)
+                    }
+                    resources.makeVolumeTarget = { device, descriptor in
+                        do { try inject("volume-target") } catch { return nil }
                         return device.makeTexture(descriptor: descriptor)
                     }
                     return try FieldVisualization3D(metal: metal, resources: resources)
@@ -671,6 +734,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         threeDBodyStack.addArrangedSubview(inspectionSliceStack)
         threeDBodyStack.addArrangedSubview(inspectionTracerStack)
         threeDBodyStack.addArrangedSubview(inspectionCameraStack)
+        threeDBodyStack.addArrangedSubview(inspectionViewStack)
         threeDBodyStack.addArrangedSubview(threeDNote)
         colourLegend.setAccessibilityElement(false)
         threeDColourLegend.setAccessibilityElement(false)
@@ -696,6 +760,16 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         colourLegend.heightAnchor.constraint(equalToConstant: 12).isActive = true
         threeDColourLegend.heightAnchor.constraint(equalToConstant: 12).isActive = true
         legend.setAccessibilityIdentifier("fieldLegend")
+        installProbeControls(button: button, vertical: vertical)
+        twoDBodyStack.addArrangedSubview(probeGroup)
+        labPanel.perform = { [weak self] action in
+            guard let self, !self.modeTransitionInProgress else { return }
+            self.dismissFreePlayPreview()
+            self.renderer.perform(action)
+            self.refreshLabPanel()
+            self.updateCanvasCursor()
+        }
+        twoDBodyStack.addArrangedSubview(labPanel)
         for (index, title) in ["Velocity arrows", "Particles", "Trails"].enumerated() {
             let item = NSButton(checkboxWithTitle: title, target: self, action: #selector(changeOverlay(_:)))
             item.tag = index; item.setAccessibilityIdentifier("overlay.\(index)"); overlayButtons.append(item); twoDBodyStack.addArrangedSubview(item)
@@ -754,6 +828,147 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     }
 
     private func fieldTitle(_ field: DisplayField) -> String { field.title }
+
+    // MARK: Fluid Lab probe
+
+    private func installProbeControls(button: (NSButton, Selector, String) -> Void, vertical: (NSStackView) -> Void) {
+        for stack in [probeGroup, probeToolsGroup, probeLessonGroup] { vertical(stack) }
+        probeInspectButton.target = self; probeInspectButton.action = #selector(toggleProbe(_:))
+        probeInspectButton.setAccessibilityIdentifier("lab.probe.inspect")
+        probeInspectButton.setAccessibilityHelp(ProbeLessonCopy.inspectHelp)
+        let heading = NSTextField(labelWithString: "Speed and spin")
+        heading.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+        let ids: [(NSTextField, String)] = [(probePrompt, "lab.probe.prompt"), (probeReadout, "lab.probe.readout"),
+            (probePinned, "lab.probe.pinned"), (probeComparison, "lab.probe.comparison"),
+            (probeCalculation, "lab.probe.calculationText"), (probeRetryFeedback, "lab.probe.retryFeedback"),
+            (probeScaleSummary, "lab.scale.summary"), (probeWheelNote, "lab.probe.wheelNote")]
+        for (field, id) in ids {
+            field.setAccessibilityIdentifier(id)
+            field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            field.isSelectable = true
+        }
+        probePrompt.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        button(probePredictCoreButton, #selector(predictProbeCore(_:)), "lab.probe.predictCore")
+        button(probePredictRimButton, #selector(predictProbeRim(_:)), "lab.probe.predictRim")
+        button(probeCoreButton, #selector(jumpProbeCore(_:)), "lab.probe.core")
+        button(probeRimButton, #selector(jumpProbeRim(_:)), "lab.probe.rim")
+        button(probePinButton, #selector(pinProbe(_:)), "lab.probe.pin")
+        button(probeAdvanceButton, #selector(advanceProbe(_:)), "lab.probe.advance")
+        button(probePredictClockwiseButton, #selector(predictClockwise(_:)), "lab.probe.predictClockwise")
+        button(probePredictAnticlockwiseButton, #selector(predictAnticlockwise(_:)), "lab.probe.predictAnticlockwise")
+        probeCoreButton.setAccessibilityLabel("Jump to vortex core")
+        probeRimButton.setAccessibilityLabel("Jump to vortex rim")
+        probePinButton.setAccessibilityHelp("Pause and save the current reading as A")
+        probeVortexControl.target = self; probeVortexControl.action = #selector(changeProbeVortex(_:))
+        probeVortexControl.selectedSegment = 0
+        probeVortexControl.setAccessibilityIdentifier("lab.probe.vortex")
+        probeVortexControl.setAccessibilityLabel("Vortex for Core and Rim")
+        for (checkbox, action, id) in [(probeCalculationButton, #selector(toggleProbeCalculation(_:)), "lab.probe.calculation"),
+                                       (probeSpeedLockButton, #selector(toggleSpeedLock(_:)), "lab.scale.speed"),
+                                       (probeCurlLockButton, #selector(toggleCurlLock(_:)), "lab.scale.curl")] {
+            checkbox.target = self; checkbox.action = action; checkbox.setAccessibilityIdentifier(id)
+        }
+        for (row, views) in [(probePredictionRow, [probePredictCoreButton, probePredictRimButton]),
+                             (probeJumpRow, [probeCoreButton, probeRimButton, probePinButton]),
+                             (probeRetryRow, [probePredictClockwiseButton, probePredictAnticlockwiseButton])] {
+            row.orientation = .horizontal; row.spacing = 4; row.alignment = .centerY
+            views.forEach(row.addArrangedSubview)
+        }
+        probeJumpRow.removeArrangedSubview(probePinButton); probePinButton.removeFromSuperview()
+        for view in [probePredictionRow, probeVortexControl, probeJumpRow] { probeLessonGroup.addArrangedSubview(view) }
+        let pinRow = NSStackView(views: [probePinButton]); pinRow.orientation = .horizontal
+        for view in [probePrompt, probeLessonGroup, pinRow, probeReadout, probePinned, probeComparison, probeAdvanceButton,
+                     probeCalculationButton, probeCalculation, probeRetryRow, probeRetryFeedback,
+                     probeSpeedLockButton, probeCurlLockButton, probeScaleSummary, probeWheelNote] {
+            probeToolsGroup.addArrangedSubview(view)
+        }
+        for view in [heading, probeInspectButton, probeToolsGroup] { probeGroup.addArrangedSubview(view) }
+        for stack in [probeGroup, probeToolsGroup, probeLessonGroup] {
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            for child in stack.arrangedSubviews where child is NSTextField || child is NSStackView || child === probeVortexControl {
+                child.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+            }
+        }
+    }
+
+    private func refreshLabPanel() {
+        let model = LabPanelModel(state: renderer.state)
+        if labPanel.apply(model) { updateControlLayout() }
+        labPanel.isHidden = model.sections.isEmpty || renderer.state.mode.is3D
+    }
+
+    private func labPointer(_ phase: Renderer.LabPointerPhase, _ event: NSEvent) -> Bool {
+        let point = metalView.convert(event.locationInWindow, from: nil)
+        return renderer.labPointer(phase, atPointYDown: CGPoint(x: point.x, y: metalView.bounds.height - point.y), in: metalView)
+    }
+
+    private func refreshProbeControls() {
+        let model = ProbePanelModel(state: renderer.state)
+        guard model != displayedProbeModel else { return }
+        let visibilityChanged = displayedProbeModel.map {
+            $0.offersInspect != model.offersInspect || $0.showsTools != model.showsTools
+                || $0.showsLessonTools != model.showsLessonTools || $0.showsPrediction != model.showsPrediction
+                || $0.showsRetry != model.showsRetry || $0.showsCalculation != model.showsCalculation
+        } ?? true
+        displayedProbeModel = model
+        probeGroup.isHidden = !model.offersInspect || renderer.state.mode.is3D
+        probeInspectButton.state = model.showsTools ? .on : .off
+        probeToolsGroup.isHidden = !model.showsTools
+        probeLessonGroup.isHidden = !model.showsLessonTools
+        probePredictionRow.isHidden = !model.showsPrediction
+        probePrompt.stringValue = model.prompt
+        probeVortexControl.selectedSegment = renderer.state.lab.vortex.rawValue
+        probePinButton.isEnabled = model.canPin
+        probeReadout.stringValue = model.readout
+        probeReadout.setAccessibilityLabel(model.readout)
+        probePinned.stringValue = model.pinnedReadout
+        probeComparison.stringValue = model.comparison
+        probeAdvanceButton.title = model.advanceTitle
+        probeAdvanceButton.isHidden = !model.showsLessonTools || model.showsRetry
+        probeAdvanceButton.isEnabled = model.canAdvance
+        probeCalculationButton.state = model.showsCalculation ? .on : .off
+        probeCalculation.isHidden = !model.showsCalculation
+        probeCalculation.stringValue = model.calculation
+        probeRetryRow.isHidden = !model.showsRetry
+        probeRetryFeedback.isHidden = !model.showsRetry
+        probeRetryFeedback.stringValue = model.retryFeedback
+        probeSpeedLockButton.state = model.speedLocked ? .on : .off
+        probeCurlLockButton.state = model.curlLocked ? .on : .off
+        probeSpeedLockButton.isEnabled = model.canLockScales || model.speedLocked
+        probeCurlLockButton.isEnabled = model.canLockScales || model.curlLocked
+        probeScaleSummary.stringValue = model.scaleSummary
+        if visibilityChanged { updateControlLayout() }
+        updateCanvasCursor()
+    }
+
+    @objc private func toggleProbe(_ sender: NSButton) {
+        guard !modeTransitionInProgress else { return }
+        dismissFreePlayPreview()
+        mouseHeld = false; rebaseDrag = false; probeDragActive = false; labPointerActive = false
+        renderer.clearInput()
+        renderer.setInspecting(sender.state == .on)
+        refreshControls()
+    }
+    @objc private func predictProbeCore(_ sender: Any?) { renderer.predictProbe(.core) }
+    @objc private func predictProbeRim(_ sender: Any?) { renderer.predictProbe(.rim) }
+    @objc private func jumpProbeCore(_ sender: Any?) { renderer.jumpProbe(to: .core) }
+    @objc private func jumpProbeRim(_ sender: Any?) { renderer.jumpProbe(to: .rim) }
+    @objc private func pinProbe(_ sender: Any?) { renderer.pinProbe(); refreshTransport() }
+    @objc private func advanceProbe(_ sender: Any?) { renderer.advanceProbeStage() }
+    @objc private func toggleProbeCalculation(_ sender: NSButton) { renderer.setProbeCalculation(sender.state == .on) }
+    @objc private func predictClockwise(_ sender: Any?) { renderer.predictRotation(.clockwise) }
+    @objc private func predictAnticlockwise(_ sender: Any?) { renderer.predictRotation(.anticlockwise) }
+    @objc private func toggleSpeedLock(_ sender: NSButton) { renderer.setScaleLock(.speed, locked: sender.state == .on) }
+    @objc private func toggleCurlLock(_ sender: NSButton) { renderer.setScaleLock(.curl, locked: sender.state == .on) }
+    @objc private func changeProbeVortex(_ sender: NSSegmentedControl) {
+        guard let vortex = ProbeVortex(rawValue: sender.selectedSegment) else { return }
+        renderer.setProbeVortex(vortex)
+    }
+    private func selectProbe(atWindowLocation location: NSPoint) {
+        let point = metalView.convert(location, from: nil)
+        guard metalView.bounds.contains(point) else { return }
+        renderer.selectProbe(atPointYDown: CGPoint(x: point.x, y: metalView.bounds.height - point.y), in: metalView)
+    }
 
     private func configureInspectionControls() {
         inspectionSliceStack.orientation = .vertical
@@ -901,10 +1116,171 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         inspectionDepthSlider.nextKeyView = inspectionCentreSliceButton
         inspectionCentreSliceButton.nextKeyView = inspectionShowTracersButton
         inspectionShowTracersButton.nextKeyView = inspectionOrbitSlider
+        configureVolumeControls()
         inspectionOrbitSlider.nextKeyView = inspectionElevationSlider
         inspectionElevationSlider.nextKeyView = inspectionZoomSlider
         inspectionZoomSlider.nextKeyView = inspectionResetCameraButton
-        inspectionResetCameraButton.nextKeyView = experimentSelector
+        inspectionResetCameraButton.nextKeyView = volumeDisplayControl
+    }
+
+    private func configureVolumeControls() {
+        inspectionViewStack.orientation = .vertical
+        inspectionViewStack.alignment = .leading
+        inspectionViewStack.spacing = 8
+        let heading = NSTextField(labelWithString: "View")
+        heading.font = .systemFont(ofSize: 13, weight: .semibold)
+
+        volumeDisplayControl.target = self
+        volumeDisplayControl.action = #selector(changeVolumeDisplay(_:))
+        volumeDisplayControl.setSelected(true, forSegment: InspectionDisplay3D.slice.rawValue)
+        volumeDisplayControl.setAccessibilityLabel("View")
+        volumeDisplayControl.setAccessibilityIdentifier("lab.volume.display")
+        volumeDisplayControl.setAccessibilityValue("Slice")
+        volumeDisplayControl.setAccessibilityHelp(
+            "Slice shows dye on one plane. Volume adds up dye along each line of sight. "
+                + "Combined shows the opaque slice with the dye in front of it."
+        )
+
+        volumeClipPopUp.target = self
+        volumeClipPopUp.action = #selector(changeVolumeClip(_:))
+        volumeClipPopUp.addItems(withTitles: ["No Clip", "Keep Z ≥ 50%", "Keep Z ≤ 50%"])
+        volumeClipPopUp.setAccessibilityLabel("Clip")
+        volumeClipPopUp.setAccessibilityIdentifier("lab.volume.clip")
+        volumeClipPopUp.setAccessibilityHelp("Hide the volume dye on one side of the selected slice plane.")
+        let clipLabel = NSTextField(labelWithString: "Clip")
+        clipLabel.setContentHuggingPriority(.required, for: .horizontal)
+        let clipRow = NSStackView(views: [clipLabel, volumeClipPopUp])
+        clipRow.orientation = .horizontal
+        clipRow.alignment = .centerY
+        clipRow.spacing = 8
+
+        volumeTubesButton.target = self
+        volumeTubesButton.action = #selector(toggleVolumeTubes(_:))
+        volumeTubesButton.setAccessibilityLabel("Show Streamtubes")
+        volumeTubesButton.setAccessibilityIdentifier("lab.volume.tubes")
+        volumeTubesButton.setAccessibilityHelp(
+            "Show 32 green tubes that follow the flow at this step, starting on the selected slice."
+        )
+        volumeViewHelp.font = .systemFont(ofSize: 11, weight: .regular)
+        volumeViewHelp.setAccessibilityIdentifier("lab.volume.help")
+
+        volumeQuestion.font = .systemFont(ofSize: 13, weight: .regular)
+        volumeQuestion.setAccessibilityIdentifier("lab.volume.question")
+        volumeQuestion.setAccessibilityLabel(volumeQuestion.stringValue)
+        for (button, identifier) in [(volumePredictGone, "lab.volume.predictGone"), (volumePredictMoved, "lab.volume.predictMoved")] {
+            button.target = self
+            button.action = #selector(chooseVolumePrediction(_:))
+            button.setAccessibilityLabel(button.title)
+            button.setAccessibilityIdentifier(identifier)
+        }
+        configureInspectionButton(volumeCompareButton, action: #selector(compareWithVolume(_:)),
+                                  identifier: "lab.volume.compare")
+        volumeCompareButton.setAccessibilityHelp("Switch to the Volume view without taking a step.")
+        volumeExplanation.font = .systemFont(ofSize: 11, weight: .regular)
+        volumeExplanation.setAccessibilityIdentifier("lab.volume.explanation")
+        volumeExplanation.isHidden = true
+
+        for view in [heading, volumeDisplayControl, clipRow, volumeTubesButton, volumeViewHelp,
+                     volumeQuestion, volumePredictGone, volumePredictMoved, volumeCompareButton, volumeExplanation] as [NSView] {
+            inspectionViewStack.addArrangedSubview(view)
+        }
+        for wrapped in [volumeViewHelp, volumeQuestion, volumeExplanation] {
+            wrapped.widthAnchor.constraint(equalTo: inspectionViewStack.widthAnchor).isActive = true
+        }
+
+        volumeDisplayControl.nextKeyView = volumeClipPopUp
+        volumeClipPopUp.nextKeyView = volumeTubesButton
+        volumeTubesButton.nextKeyView = volumePredictGone
+        volumePredictGone.nextKeyView = volumePredictMoved
+        volumePredictMoved.nextKeyView = volumeCompareButton
+        volumeCompareButton.nextKeyView = experimentSelector
+    }
+
+    @objc private func changeVolumeDisplay(_ sender: NSSegmentedControl) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D,
+              let display = InspectionDisplay3D(rawValue: sender.selectedSegment) else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.display = display
+        renderer.setInspection3D(inspection)
+        refreshInspectionControls()
+    }
+
+    @objc private func changeVolumeClip(_ sender: NSPopUpButton) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D,
+              let clip = VolumeClip3D(rawValue: sender.indexOfSelectedItem) else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.clip = clip
+        renderer.setInspection3D(inspection)
+        refreshInspectionControls()
+    }
+
+    @objc private func toggleVolumeTubes(_ sender: NSButton) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.showStreamtubes = sender.state == .on
+        renderer.setInspection3D(inspection)
+        refreshInspectionControls()
+    }
+
+    @objc private func chooseVolumePrediction(_ sender: NSButton) {
+        volumePrediction = sender === volumePredictGone ? .gone : .moved
+        refreshVolumeQuestion()
+    }
+
+    /// Shows the volume without stepping, so the same instant can be compared.
+    @objc private func compareWithVolume(_ sender: Any?) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.display = .volume
+        renderer.setInspection3D(inspection)
+        volumeCompared = true
+        refreshInspectionControls()
+        refreshVolumeQuestion()
+    }
+
+    private func refreshVolumeQuestion() {
+        volumePredictGone.state = volumePrediction == .gone ? .on : .off
+        volumePredictMoved.state = volumePrediction == .moved ? .on : .off
+        guard volumeCompared else {
+            volumeExplanation.isHidden = true
+            return
+        }
+        let verdict: String
+        switch volumePrediction {
+        case .moved: verdict = "Your prediction holds: the dye is still in the cube. "
+        case .gone: verdict = "The dye has not disappeared: it is still in the cube. "
+        case nil: verdict = ""
+        }
+        volumeExplanation.stringValue = verdict
+            + "The slice shows dye concentration on one plane only. The Volume view adds up dye along every line "
+            + "of sight, so dye that left the plane still shows. Its brightness is accumulated opacity: a stretch of "
+            + "length Δs at concentration c blocks 1 − e^(−κcΔs) of what lies behind it, with κ = 10. For example, "
+            + "c = 0.2 across a quarter of the cube blocks 1 − e^(−0.5) ≈ 39%."
+        volumeExplanation.setAccessibilityLabel(volumeExplanation.stringValue)
+        volumeExplanation.isHidden = false
+    }
+
+    private func refreshVolumeControls(_ inspection: InspectionState3D) {
+        let (_, axis) = Self.sliceLabels(for: inspection.plane)
+        let percentage = Int((inspection.depth * 100).rounded())
+        volumeDisplayControl.setSelected(true, forSegment: inspection.display.rawValue)
+        let displayName = ["Slice", "Volume", "Combined"][inspection.display.rawValue]
+        volumeDisplayControl.setAccessibilityValue(displayName)
+        volumeClipPopUp.item(at: 1)?.title = "Keep \(axis) ≥ \(percentage)%"
+        volumeClipPopUp.item(at: 2)?.title = "Keep \(axis) ≤ \(percentage)%"
+        volumeClipPopUp.selectItem(at: inspection.clip.rawValue)
+        volumeClipPopUp.isEnabled = inspection.display != .slice
+        volumeTubesButton.state = inspection.showStreamtubes ? .on : .off
+        volumeTubesButton.setAccessibilityValue(inspection.showStreamtubes ? "Selected" : "Not selected")
+        switch inspection.display {
+        case .slice:
+            volumeViewHelp.stringValue = "Clip applies to the Volume and Combined views."
+        case .volume:
+            volumeViewHelp.stringValue = "Brightness is dye added up along each line of sight, not the concentration at one point."
+        case .combined:
+            volumeViewHelp.stringValue = "The opaque slice hides dye behind it; dye in front of it glows over it."
+        }
+        volumeViewHelp.setAccessibilityLabel(volumeViewHelp.stringValue)
     }
 
     private func configureInspectionButton(_ button: NSButton, action: Selector, identifier: String) {
@@ -993,11 +1369,19 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         let previous = displayedInspection
         guard previous != inspection else { return }
         displayedInspection = inspection
+        if previous == nil {
+            // A new 3D session asks the question afresh.
+            volumePrediction = nil
+            volumeCompared = false
+            refreshVolumeQuestion()
+        }
 
         if previous?.plane != inspection.plane || previous?.depth != inspection.depth
-            || previous?.showTracers != inspection.showTracers {
+            || previous?.showTracers != inspection.showTracers || previous?.display != inspection.display
+            || previous?.showStreamtubes != inspection.showStreamtubes {
             refreshSliceAndTracerControls(inspection)
         }
+        refreshVolumeControls(inspection)
         if previous?.camera != inspection.camera {
             refreshCameraControls(inspection.camera)
         }
@@ -1010,9 +1394,14 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         threeDSlice.stringValue = descriptor
         threeDSlice.setAccessibilityLabel("\(planeName) slice, \(depthAxis) depth \(percentage) percent")
         let tracerVisibility = inspection.showTracers ? "shown" : "hidden"
+        let view: String
+        switch inspection.display {
+        case .slice: view = "3D dye concentration, \(planeName) slice at \(depthAxis) depth \(percentage) percent. "
+        case .volume: view = "3D dye volume, accumulated along each line of sight. "
+        case .combined: view = "3D dye volume in front of the opaque \(planeName) slice at \(depthAxis) depth \(percentage) percent. "
+        }
         metalView.setAccessibilityLabel(
-            "3D dye concentration, \(planeName) slice at \(depthAxis) depth \(percentage) percent. "
-                + "Tracers \(tracerVisibility)."
+            view + "Tracers \(tracerVisibility)." + (inspection.showStreamtubes ? " Streamtubes shown." : "")
         )
         metalView.setAccessibilityHelp(
             "Drag to orbit and scroll to zoom, or use the labelled camera controls in Simulation Controls."
@@ -1322,6 +1711,8 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
         displayedLesson = state.mode.experiment
         explanation.stringValue = state.field.explanation
+        refreshProbeControls()
+        refreshLabPanel()
         colourLegend.field = state.field
         legend.stringValue = state.field.legend + "\n" + state.field.scaleNote
         let options = state.displayOptions
@@ -1365,6 +1756,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             inspectionDragActive = true
             inspectionDragLastPoint = point
             rebaseInspectionDrag = false
+            renderer.setVolumeInteraction(true)
             NSCursor.closedHand.set()
             return
         }
@@ -1372,6 +1764,19 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         guard event.window === metalView.window else { return }
         let point = metalView.convert(event.locationInWindow, from: nil)
         guard metalView.bounds.contains(point) else { return }
+        if renderer.state.lab.isInspecting {
+            dismissFreePlayPreview()
+            mouseHeld = false
+            probeDragActive = true
+            selectProbe(atWindowLocation: event.locationInWindow)
+            return
+        }
+        if renderer.state.canvasToolActive {
+            dismissFreePlayPreview()
+            mouseHeld = false
+            labPointerActive = labPointer(.began, event)
+            return
+        }
         let dismissedPreview = dismissFreePlayPreview()
         mouseHeld = true
         rebaseDrag = false
@@ -1430,6 +1835,14 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             return
         }
 
+        if probeDragActive {
+            if renderer.state.lab.isInspecting { selectProbe(atWindowLocation: event.locationInWindow) }
+            return
+        }
+        if labPointerActive {
+            _ = labPointer(.moved, event)
+            return
+        }
         guard mouseHeld, renderer.state.shouldAdvance else { return }
         let point = metalView.convert(event.locationInWindow, from: nil)
 
@@ -1448,6 +1861,15 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             return
         }
 
+        if probeDragActive {
+            probeDragActive = false
+            return
+        }
+        if labPointerActive {
+            labPointerActive = false
+            _ = labPointer(.ended, event)
+            return
+        }
         mouseHeld = false
         rebaseDrag = false
         renderer.updateMouseInteraction(position: nil, in: metalView)
@@ -1501,6 +1923,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     }
 
     private func clearInspectionDrag() {
+        renderer.setVolumeInteraction(false)
         inspectionDragActive = false
         inspectionDragLastPoint = nil
         rebaseInspectionDrag = false
@@ -1513,6 +1936,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
         let windowPoint = window.convertPoint(fromScreen: NSEvent.mouseLocation)
         let canvasPoint = metalView.convert(windowPoint, from: nil)
+        if renderer.state.lab.isInspecting || renderer.state.canvasToolActive, !renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) {
+            NSCursor.crosshair.set()
+            return
+        }
         guard renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) else {
             NSCursor.arrow.set()
             return
@@ -1526,6 +1953,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             changePauseState()
         case 0x01:
             changeSource()
+        case 0x7B where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(-1, 0))
+        case 0x7C where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(1, 0))
+        case 0x7D where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(0, 1))
+        case 0x7E where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(0, -1))
         default:
             break
         }

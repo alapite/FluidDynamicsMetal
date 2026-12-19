@@ -1,0 +1,36 @@
+== base
+depth 0 Fragment  Command Buffer 0:Render Command 49   (baseprofile (25595))   n=  347 median    133.0 µs  mean    159.8 µs
+depth 0 Vertex    Command Buffer 0:Render Command 49   (baseprofile (25595))   n=  396 median     12.9 µs  mean     16.7 µs
+== app2
+depth 0 Fragment  Command Buffer 0:Render Command 49   (profile (31434))       n=  338 median    322.1 µs  mean    380.2 µs
+depth 0 Compute   Command Buffer 0:Circulation   (profile (31434))             n=  201 median    325.0 µs  mean    360.0 µs
+depth 1 Compute   Command Buffer 0:Trace streamline   (profile (31434))        n=  177 median    329.5 µs  mean    395.5 µs
+depth 0 Compute   Command Buffer 0:Trace streamline   (profile (31434))        n=  206 median    293.9 µs  mean    336.7 µs
+depth 1 Compute   Command Buffer 0:Circulation   (profile (31434))             n=  201 median    315.9 µs  mean    335.0 µs
+depth 0 Fragment  Command Buffer 0:Circulation loop   (profile (31434))        n=  345 median    128.0 µs  mean    146.7 µs
+depth 0 Vertex    Command Buffer 0:Streamline and trail   (profile (31434))    n=  404 median     89.1 µs  mean    123.1 µs
+depth 0 Vertex    Command Buffer 0:Render Command 49   (profile (31434))       n=  394 median     12.8 µs  mean     16.6 µs
+depth 0 Fragment  Command Buffer 0:Streamline and trail   (profile (31434))    n=  347 median      9.7 µs  mean     16.2 µs
+depth 0 Vertex    Command Buffer 0:Circulation loop   (profile (31434))        n=  350 median      8.2 µs  mean     10.0 µs
+== gpu
+depth 0 Fragment  Command Buffer 0:Render Command 49   (profile (23957))       n=  352 median    361.4 µs  mean    378.2 µs
+depth 1 Compute   Command Buffer 0:Circulation   (profile (23957))             n=  215 median    316.3 µs  mean    339.9 µs
+depth 0 Compute   Command Buffer 0:Trace streamline   (profile (23957))        n=  217 median    291.2 µs  mean    334.3 µs
+depth 0 Compute   Command Buffer 0:Circulation   (profile (23957))             n=  198 median    354.8 µs  mean    351.8 µs
+depth 1 Compute   Command Buffer 0:Trace streamline   (profile (23957))        n=  175 median    335.3 µs  mean    389.9 µs
+depth 0 Fragment  Command Buffer 0:Circulation loop   (profile (23957))        n=  356 median    145.0 µs  mean    155.0 µs
+depth 0 Vertex    Command Buffer 0:Streamline and trail   (profile (23957))    n=  404 median     92.2 µs  mean    122.3 µs
+depth 0 Vertex    Command Buffer 0:Render Command 49   (profile (23957))       n=  397 median     12.9 µs  mean     19.3 µs
+depth 0 Fragment  Command Buffer 0:Streamline and trail   (profile (23957))    n=  357 median     10.2 µs  mean     18.2 µs
+depth 0 Vertex    Command Buffer 0:Circulation loop   (profile (23957))        n=  356 median      8.3 µs  mean     10.1 µs
+== exact
+depth 0 Fragment  Command Buffer 0:Render Command 49   (profile (31070))       n=  339 median    286.8 µs  mean    338.2 µs
+depth 0 Compute   Command Buffer 0:Trace streamline   (profile (31070))        n=  217 median    285.1 µs  mean    340.9 µs
+depth 1 Compute   Command Buffer 0:Circulation   (profile (31070))             n=  214 median    307.5 µs  mean    327.4 µs
+depth 1 Compute   Command Buffer 0:Trace streamline   (profile (31070))        n=  169 median    332.5 µs  mean    413.1 µs
+depth 0 Compute   Command Buffer 0:Circulation   (profile (31070))             n=  195 median    353.3 µs  mean    353.2 µs
+depth 0 Vertex    Command Buffer 0:Streamline and trail   (profile (31070))    n=  406 median     60.4 µs  mean     85.0 µs
+depth 0 Fragment  Command Buffer 0:Circulation loop   (profile (31070))        n=  344 median     71.2 µs  mean     82.4 µs
+depth 0 Vertex    Command Buffer 0:Render Command 49   (profile (31070))       n=  395 median     12.7 µs  mean     15.5 µs
+depth 0 Fragment  Command Buffer 0:Streamline and trail   (profile (31070))    n=  343 median      9.4 µs  mean     15.4 µs
+depth 0 Vertex    Command Buffer 0:Circulation loop   (profile (31070))        n=  366 median      7.9 µs  mean      9.0 µs

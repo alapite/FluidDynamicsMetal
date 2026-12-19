@@ -1,0 +1,17 @@
+| Strength | Step | 32-point A/A₀ | 16-point A/A₀ | disagreement | outline × | reliability |
+|---|---|---|---|---|---|---|
+| gentle | 60 | 1.0014 | 1.0012 | 0.01% | 1.00 | reliable |
+| gentle | 90 | 1.0048 | 1.0041 | 0.06% | 1.03 | reliable |
+| gentle | 100 | 1.0055 | 1.0046 | 0.09% | 1.04 | reliable |
+| gentle | 110 | 1.0055 | 1.0040 | 0.15% | 1.07 | reliable |
+| gentle | 120 | 1.0054 | 1.0033 | 0.20% | 1.09 | reliable |
+| gentle | 180 | 1.0024 | 0.9943 | 0.81% | 1.30 | reliable |
+| gentle | 240 | 1.0005 | 0.9894 | 1.11% | 1.58 | underResolved |
+| strong | 60 | 1.0122 | 1.0116 | 0.06% | 1.02 | reliable |
+| strong | 90 | 1.0377 | 1.0324 | 0.51% | 1.24 | reliable |
+| strong | 100 | 1.0410 | 1.0318 | 0.88% | 1.39 | reliable |
+| strong | 110 | 1.0384 | 1.0234 | 1.45% | 1.57 | underResolved |
+| strong | 120 | 1.0343 | 1.0125 | 2.11% | 1.76 | underResolved |
+| strong | 180 | 1.0008 | 0.9256 | 7.51% | 3.07 | underResolved |
+| strong | 240 | 0.9461 | 0.7316 | 22.67% | 4.61 | selfIntersecting |
+PASS: capture

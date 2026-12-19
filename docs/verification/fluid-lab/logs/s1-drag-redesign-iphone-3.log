@@ -1,0 +1,122 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetaliOS -configuration Debug -destination "platform=iOS Simulator,id=B2E3BBE0-15B2-4B13-8EFF-E9C70AB133D1" CODE_SIGNING_ALLOWED=NO -resultBundlePath /private/tmp/claude-501/s/058454406722/scratchpad/matrix2/nd3-B2E3BBE0-15B2-4B13-8EFF-E9C70AB133D1-3.xcresult "-only-testing:FluidDynamicsMetaliOSUITests/HUDUITests/testFirstFreePlayDragDepositsDyeAtItsStart"
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/private/tmp/claude-501/s/058454406722/scratchpad/matrix2/nd3-B2E3BBE0-15B2-4B13-8EFF-E9C70AB133D1-3.xcresult
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'FluidDynamicsMetaliOSUITests' in project 'FluidDynamicsMetal'
+        ➜ Explicit dependency on target 'FluidDynamicsMetaliOS' in project 'FluidDynamicsMetal'
+    Target 'FluidDynamicsMetaliOS' in project 'FluidDynamicsMetal' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache
+    cd /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk -o /Users/abiola/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.3-24C60-9839732bbbaeb55941afa31d70fd75ba7039310f09529eea304b1d109e615e34.sdkstatcache
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/FluidDynamicsMetal-gxtijuojkpcmuzhadbfnfjevjfov/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/abiola/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+2026-12-16 18:24:59.921682+0000 FluidDynamicsMetaliOSUITests-Runner[89938:111782344] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-16 18:25:03.691.
+Test Suite 'FluidDynamicsMetaliOSUITests.xctest' started at 2026-12-16 18:25:03.692.
+Test Suite 'HUDUITests' started at 2026-12-16 18:25:03.692.
+Test Case '-[FluidDynamicsMetaliOSUITests.HUDUITests testFirstFreePlayDragDepositsDyeAtItsStart]' started.
+    t =     0.00s Start Test at 2026-12-16 18:25:03.694
+    t =     0.19s Set Up
+    t =     0.19s     Open ro.andreisergiupitis.FluidDynamicsMetaliOS
+    t =     0.19s         Launch ro.andreisergiupitis.FluidDynamicsMetaliOS
+2026-12-16 18:25:03.989 xcodebuild[89562:111779989] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-16 18:25:03.989 xcodebuild[89562:111779989] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.92s             Setting up automation session
+    t =     1.57s             Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     3.05s Waiting 10.0s for "lessonCanvas" Image to exist
+    t =     4.09s     Checking `Expect predicate `existsNoRetry == 1` for object "lessonCanvas" Image`
+    t =     4.09s         Checking existence of `"lessonCanvas" Image`
+    t =     4.15s Press Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'[0.23, 0.17] for 0.5 seconds
+    t =     4.15s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     4.15s     Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     4.16s     Check for interrupting elements affecting "FluidDynamicsMetal" Application
+    t =     4.18s     Synthesize event
+    t =     4.18s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     4.19s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     4.21s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     5.05s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     5.05s Waiting 5.0s for "lessonCanvas" Image to not exist
+    t =     6.09s     Checking `Expect predicate `existsNoRetry == 0` for object "lessonCanvas" Image`
+    t =     6.09s         Checking existence of `"lessonCanvas" Image`
+    t =     6.13s Tap "transport.pause" Button
+    t =     6.13s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     6.13s     Find the "transport.pause" Button
+    t =     6.15s     Check for interrupting elements affecting "transport.pause" Button
+    t =     6.18s     Synthesize event
+    t =     6.47s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     6.53s Checking existence of `Window (First Match)`
+    t =     6.53s Find the Window (First Match)
+    t =     6.64s Added attachment named 'First Free Play contact'
+    t =     6.66s Tap "transport.pause" Button
+    t =     6.66s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     6.66s     Find the "transport.pause" Button
+    t =     6.68s     Check for interrupting elements affecting "transport.pause" Button
+    t =     6.70s     Synthesize event
+    t =     6.99s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     7.06s Press Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'[0.23, 0.17] for 0.2 seconds, then drag to Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'[0.68, 0.24] with velocity of 250.00 pixels per second, and then hold for 0.2 seconds 
+    t =     7.06s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     7.06s     Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     7.07s     Check for interrupting elements affecting "FluidDynamicsMetal" Application
+    t =     7.09s     Synthesize event
+    t =     7.09s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     7.11s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     7.12s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     7.13s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     7.15s         Find the Target Application 'ro.andreisergiupitis.FluidDynamicsMetaliOS'
+    t =     8.58s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     8.59s Tap "transport.pause" Button
+    t =     8.59s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     8.60s     Find the "transport.pause" Button
+    t =     8.62s     Check for interrupting elements affecting "transport.pause" Button
+    t =     8.64s     Synthesize event
+    t =     8.94s     Wait for ro.andreisergiupitis.FluidDynamicsMetaliOS to idle
+    t =     9.01s Checking existence of `Window (First Match)`
+    t =     9.02s Find the Window (First Match)
+    t =     9.12s Added attachment named 'First Free Play drag'
+    t =     9.14s Tear Down
+Test Case '-[FluidDynamicsMetaliOSUITests.HUDUITests testFirstFreePlayDragDepositsDyeAtItsStart]' passed (9.412 seconds).
+Test Suite 'HUDUITests' passed at 2026-12-16 18:25:13.105.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.412 (9.413) seconds
+Test Suite 'FluidDynamicsMetaliOSUITests.xctest' passed at 2026-12-16 18:25:13.106.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.412 (9.414) seconds
+Test Suite 'Selected tests' passed at 2026-12-16 18:25:13.106.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.412 (9.415) seconds
+2026-12-16 18:25:13.434 xcodebuild[89562:111779989] [MT] IDETestOperationsObserverDebug: 28.160 elapsed -- Testing started completed.
+2026-12-16 18:25:13.434 xcodebuild[89562:111779989] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-16 18:25:13.434 xcodebuild[89562:111779989] [MT] IDETestOperationsObserverDebug: 28.160 sec, +28.160 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/claude-501/s/058454406722/scratchpad/matrix2/nd3-B2E3BBE0-15B2-4B13-8EFF-E9C70AB133D1-3.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

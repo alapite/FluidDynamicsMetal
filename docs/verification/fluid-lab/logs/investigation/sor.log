@@ -1,0 +1,43 @@
+gentle Jacobi 40 step 120: cell(4,4) A/A₀ 1.146 ×1.15 reliable; reliable 64 worst 0.181; max speed 1.145 finite true; pressure 1.326 ms/step
+gentle Jacobi 40 step 240: cell(4,4) A/A₀ 1.078 ×1.65 underResolved; reliable 14 worst 0.095; max speed 1.737 finite true; pressure 1.773 ms/step
+gentle Jacobi 40 step 600: cell(4,4) A/A₀ 1.083 ×2.64 underResolved; reliable 0 worst 0.000; max speed 1.246 finite true; pressure 1.958 ms/step
+gentle RB-SOR ω1.5 ×20 step 120: cell(4,4) A/A₀ 1.042 ×1.11 reliable; reliable 64 worst 0.052; max speed 1.173 finite true; pressure 1.336 ms/step
+gentle RB-SOR ω1.5 ×20 step 240: cell(4,4) A/A₀ 1.021 ×1.60 underResolved; reliable 14 worst 0.029; max speed 1.785 finite true; pressure 1.397 ms/step
+gentle RB-SOR ω1.5 ×20 step 600: cell(4,4) A/A₀ 0.992 ×2.71 underResolved; reliable 0 worst 0.000; max speed 1.190 finite true; pressure 1.670 ms/step
+gentle RB-SOR ω1.8 ×20 step 120: cell(4,4) A/A₀ 1.012 ×1.10 reliable; reliable 64 worst 0.016; max speed 1.183 finite true; pressure 1.860 ms/step
+gentle RB-SOR ω1.8 ×20 step 240: cell(4,4) A/A₀ 1.006 ×1.59 underResolved; reliable 13 worst 0.010; max speed 1.800 finite true; pressure 1.876 ms/step
+gentle RB-SOR ω1.8 ×20 step 600: cell(4,4) A/A₀ 0.966 ×2.77 underResolved; reliable 0 worst 0.000; max speed 1.181 finite true; pressure 1.773 ms/step
+gentle RB-SOR ω1.9 ×20 step 120: cell(4,4) A/A₀ 1.005 ×1.09 reliable; reliable 64 worst 0.007; max speed 1.184 finite true; pressure 1.665 ms/step
+gentle RB-SOR ω1.9 ×20 step 240: cell(4,4) A/A₀ 1.001 ×1.58 underResolved; reliable 12 worst 0.003; max speed 1.801 finite true; pressure 1.595 ms/step
+gentle RB-SOR ω1.9 ×20 step 600: cell(4,4) A/A₀ 0.955 ×2.78 underResolved; reliable 0 worst 0.000; max speed 1.178 finite true; pressure 2.096 ms/step
+gentle RB-SOR ω1.95 ×20 step 120: cell(4,4) A/A₀ 1.001 ×1.09 reliable; reliable 64 worst 0.002; max speed 1.186 finite true; pressure 1.503 ms/step
+gentle RB-SOR ω1.95 ×20 step 240: cell(4,4) A/A₀ 0.998 ×1.59 underResolved; reliable 12 worst 0.003; max speed 1.802 finite true; pressure 1.966 ms/step
+gentle RB-SOR ω1.95 ×20 step 600: cell(4,4) A/A₀ 0.953 ×2.79 underResolved; reliable 1 worst 0.014; max speed 1.176 finite true; pressure 1.611 ms/step
+gentle RB-SOR ω1.9 ×40 step 120: cell(4,4) A/A₀ 1.002 ×1.09 reliable; reliable 64 worst 0.003; max speed 1.186 finite true; pressure 2.555 ms/step
+gentle RB-SOR ω1.9 ×40 step 240: cell(4,4) A/A₀ 0.999 ×1.58 underResolved; reliable 13 worst 0.005; max speed 1.803 finite true; pressure 2.660 ms/step
+gentle RB-SOR ω1.9 ×40 step 600: cell(4,4) A/A₀ 0.954 ×2.77 underResolved; reliable 0 worst 0.000; max speed 1.178 finite true; pressure 2.796 ms/step
+gentle Jacobi 1000 step 120: cell(4,4) A/A₀ 1.027 ×1.10 reliable; reliable 64 worst 0.053; max speed 1.172 finite true; pressure 38.409 ms/step
+gentle Jacobi 1000 step 240: cell(4,4) A/A₀ 0.986 ×1.58 underResolved; reliable 12 worst 0.017; max speed 1.781 finite true; pressure 38.288 ms/step
+gentle Jacobi 1000 step 600: cell(4,4) A/A₀ 0.910 ×2.78 underResolved; reliable 0 worst 0.000; max speed 1.217 finite true; pressure 37.453 ms/step
+strong Jacobi 40 step 120: cell(4,4) A/A₀ 2.014 ×1.97 reliable; reliable 27 worst 1.262; max speed 2.878 finite true; pressure 1.236 ms/step
+strong Jacobi 40 step 240: cell(4,4) A/A₀ 1.411 ×6.04 selfIntersecting; reliable 0 worst 0.000; max speed 3.887 finite true; pressure 1.727 ms/step
+strong Jacobi 40 step 600: cell(4,4) A/A₀ -9.009 ×18.89 selfIntersecting; reliable 0 worst 0.000; max speed 2.145 finite true; pressure 2.020 ms/step
+strong RB-SOR ω1.5 ×20 step 120: cell(4,4) A/A₀ 1.320 ×1.77 underResolved; reliable 16 worst 0.429; max speed 3.102 finite true; pressure 1.155 ms/step
+strong RB-SOR ω1.5 ×20 step 240: cell(4,4) A/A₀ 1.165 ×4.33 underResolved; reliable 0 worst 0.000; max speed 4.273 finite true; pressure 1.260 ms/step
+strong RB-SOR ω1.5 ×20 step 600: cell(4,4) A/A₀ -0.138 ×9.93 selfIntersecting; reliable 0 worst 0.000; max speed 2.356 finite true; pressure 1.424 ms/step
+strong RB-SOR ω1.8 ×20 step 120: cell(4,4) A/A₀ 1.096 ×1.76 underResolved; reliable 14 worst 0.122; max speed 3.198 finite true; pressure 1.434 ms/step
+strong RB-SOR ω1.8 ×20 step 240: cell(4,4) A/A₀ 0.996 ×4.58 selfIntersecting; reliable 0 worst 0.000; max speed 4.346 finite true; pressure 1.962 ms/step
+strong RB-SOR ω1.8 ×20 step 600: cell(4,4) A/A₀ -1.259 ×9.87 selfIntersecting; reliable 0 worst 0.000; max speed 2.417 finite true; pressure 2.159 ms/step
+strong RB-SOR ω1.9 ×20 step 120: cell(4,4) A/A₀ 1.034 ×1.76 underResolved; reliable 14 worst 0.054; max speed 3.220 finite true; pressure 1.037 ms/step
+strong RB-SOR ω1.9 ×20 step 240: cell(4,4) A/A₀ 0.946 ×4.61 selfIntersecting; reliable 0 worst 0.000; max speed 4.345 finite true; pressure 1.678 ms/step
+strong RB-SOR ω1.9 ×20 step 600: cell(4,4) A/A₀ -1.552 ×9.75 selfIntersecting; reliable 0 worst 0.000; max speed 2.376 finite true; pressure 2.061 ms/step
+strong RB-SOR ω1.95 ×20 step 120: cell(4,4) A/A₀ 1.012 ×1.77 underResolved; reliable 11 worst 0.017; max speed 3.233 finite true; pressure 1.175 ms/step
+strong RB-SOR ω1.95 ×20 step 240: cell(4,4) A/A₀ 0.925 ×4.63 selfIntersecting; reliable 0 worst 0.000; max speed 4.352 finite true; pressure 1.606 ms/step
+strong RB-SOR ω1.95 ×20 step 600: cell(4,4) A/A₀ -1.696 ×9.74 selfIntersecting; reliable 0 worst 0.000; max speed 2.347 finite true; pressure 1.684 ms/step
+strong RB-SOR ω1.9 ×40 step 120: cell(4,4) A/A₀ 1.012 ×1.76 underResolved; reliable 11 worst 0.015; max speed 3.230 finite true; pressure 4.121 ms/step
+strong RB-SOR ω1.9 ×40 step 240: cell(4,4) A/A₀ 0.921 ×4.59 selfIntersecting; reliable 0 worst 0.000; max speed 4.349 finite true; pressure 3.517 ms/step
+strong RB-SOR ω1.9 ×40 step 600: cell(4,4) A/A₀ -1.670 ×9.69 selfIntersecting; reliable 0 worst 0.000; max speed 2.378 finite true; pressure 3.077 ms/step
+strong Jacobi 1000 step 120: cell(4,4) A/A₀ 1.113 ×1.63 underResolved; reliable 13 worst 0.288; max speed 3.086 finite true; pressure 37.082 ms/step
+strong Jacobi 1000 step 240: cell(4,4) A/A₀ 0.811 ×4.77 selfIntersecting; reliable 0 worst 0.000; max speed 4.229 finite true; pressure 37.399 ms/step
+strong Jacobi 1000 step 600: cell(4,4) A/A₀ -2.646 ×9.35 selfIntersecting; reliable 0 worst 0.000; max speed 2.273 finite true; pressure 36.704 ms/step
+PASS: sor

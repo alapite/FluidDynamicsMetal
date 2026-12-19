@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FluidDynamicsMetal — Human verification guide</title>
+<style>
+  :root { --ink:#1d1f23; --muted:#5b616b; --line:#d9dce1; --soft:#f5f6f8; --accent:#1f5fa8; --warn:#8a5a00; --warnbg:#fff6e0; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: var(--ink); max-width: 920px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { font-size: 1.4rem; margin: 48px 0 8px; padding-top: 12px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.12rem; margin: 28px 0 6px; }
+  h4 { font-size: 1rem; margin: 20px 0 4px; }
+  p, li { max-width: 72ch; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  code, kbd { font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  kbd { border: 1px solid var(--line); }
+  pre { font: 0.85em/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 12px 14px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 18px; font-size: 0.94rem; }
+  th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .note { background: var(--warnbg); border-left: 4px solid var(--warn); padding: 10px 14px; margin: 14px 0; }
+  .tip { background: #eef4fb; border-left: 4px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+  ol.steps > li, ul.checks > li { margin: 6px 0; }
+  ul.checks { list-style: none; padding-left: 0; }
+  ul.checks > li::before { content: "☐"; display: inline-block; width: 1.6em; color: var(--muted); }
+  .pass { font-weight: 600; }
+  nav ol { columns: 2; column-gap: 32px; }
+  nav li { break-inside: avoid; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
+  @media print { body { max-width: none; padding: 0 12mm; } h2 { break-before: page; } pre, table, .note, .tip { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<h1>Human verification guide</h1>
+<p class="sub">FluidDynamicsMetal, Fluid Lab gates G1–G7 (branch <code>fluid-lab-g1</code>, commit <code>08ec2b8</code> or later). Written 18 December 2026.</p>
+
+<p>This guide tells you exactly what to do for every check that automated tests could not perform. It contains no test results. Results go in the record sheets described in <a href="#record">section 2</a>. The automated evidence is in <code>G1.md</code>–<code>G7.md</code> and <code>STATUS.md</code>.</p>
+
+<nav>
+<h3>Contents</h3>
+<ol>
+  <li><a href="#overview">What needs doing and in what order</a></li>
+  <li><a href="#record">How to record results</a></li>
+  <li><a href="#setup">One-time setup</a></li>
+  <li><a href="#captures">Check A — Visual review of screenshots</a></li>
+  <li><a href="#mac">Check B — Mac walkthrough (mouse, trackpad, keyboard)</a></li>
+  <li><a href="#a11y-mac">Check C — Mac accessibility with real settings</a></li>
+  <li><a href="#pacing">Check D — Displayed frame pacing (Mac)</a></li>
+  <li><a href="#device">Check E — Physical iPhone and iPad</a></li>
+  <li><a href="#a11y-ios">Check F — iPhone/iPad accessibility with real settings</a></li>
+  <li><a href="#macos26">Check G — macOS 26 runtime</a></li>
+  <li><a href="#learners">Check H — Five-learner protocol</a></li>
+  <li><a href="#after">After the checks</a></li>
+</ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="overview">1. What needs doing and in what order</h2>
+
+<table>
+  <tr><th>Check</th><th>Needs</th><th>Time (approx.)</th><th>Why it cannot be automated here</th></tr>
+  <tr><td>A. Visual review of screenshots</td><td>This Mac</td><td>45 min</td><td>Tests compare pixels; only a person can judge whether a picture is clear and readable.</td></tr>
+  <tr><td>B. Mac walkthrough</td><td>This Mac, a mouse <em>and</em> a trackpad</td><td>1.5 h</td><td>Synthetic events do not establish the direction and feel of real input. This check also covers the pending Phase 8 3D checklist.</td></tr>
+  <tr><td>C. Mac accessibility</td><td>This Mac</td><td>1.5 h</td><td>Tests check identifiers, not what VoiceOver actually speaks or how layouts react to real system settings.</td></tr>
+  <tr><td>D. Frame pacing</td><td>This Mac (built-in display; an external 60 Hz display if available)</td><td>30 min</td><td>Offscreen GPU timings are not displayed frames.</td></tr>
+  <tr><td>E. Physical iPhone and iPad</td><td>One iPhone and one iPad on iOS/iPadOS 26, a USB cable, an Apple ID in Xcode</td><td>2 h</td><td>Simulators cannot produce real multitouch.</td></tr>
+  <tr><td>F. iPhone/iPad accessibility</td><td>The same devices</td><td>1.5 h</td><td>As for C.</td></tr>
+  <tr><td>G. macOS 26 runtime</td><td>A Mac (or macOS 26 virtual machine) running macOS 26 with Xcode 26</td><td>2 h + setup</td><td>This host runs macOS 27, so it cannot show macOS 26 behaviour.</td></tr>
+  <tr><td>H. Five-learner protocol</td><td>Five volunteers, one Mac and one iPad, a quiet room</td><td>5 × 60 min sessions + 1 h preparation</td><td>Only people can show whether the lessons teach.</td></tr>
+</table>
+
+<p><strong>Suggested order:</strong> A → B → C → D on this Mac first. Problems found there are cheapest to fix. Then E → F on devices, then G, and H last, because learner sessions should use a build that has already passed the other checks.</p>
+
+<div class="note"><strong>Before any session:</strong> run <code>xcrun simctl list devices booted</code> and shut down any simulators left running (<code>xcrun simctl shutdown all</code>). Quit other GPU-heavy apps. Leftover simulators running this app were the cause of the 18 December timing failure.</div>
+
+<!-- ============================================================ -->
+<h2 id="record">2. How to record results</h2>
+
+<ol class="steps">
+  <li>Create a folder <code>docs/verification/fluid-lab/manual/</code> and, inside it, one Markdown file per check, named <code>A-captures.md</code>, <code>B-mac.md</code>, …, <code>H-learners.md</code>.</li>
+  <li>At the top of each file write: date, your name or initials, device model, OS version (Apple menu → About This Mac, or Settings → General → About), the app commit (<code>git log --oneline -1</code>), and the display (built-in or external, with refresh rate).</li>
+  <li>For every numbered item in this guide, add one row:
+<pre>| ID | Result | What you saw | Screenshot |
+|----|--------|--------------|------------|
+| B3.2 | PASS / FAIL / NOT TESTED | one or two sentences of fact | manual/B3.2.png |</pre></li>
+  <li>Use <strong>PASS</strong> only if every “Pass if” condition held. Use <strong>FAIL</strong> if any did not, and describe exactly what happened, with steps to reproduce. Use <strong>NOT TESTED</strong> if you skipped it, with the reason.</li>
+  <li>Screenshots: on Mac press <kbd>⇧⌘4</kbd> then <kbd>Space</kbd> and click a window; on iPhone/iPad press side button + volume up. Name them by item ID.</li>
+  <li>Write what you <em>observed</em>, not what you expected. “VoiceOver said ‘View, Slice, radio group’” is useful; “labels fine” is not.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="setup">3. One-time setup</h2>
+
+<h3>3.1 Build the Mac app</h3>
+<pre>cd /Users/abiola/Code/Swift/FluidDynamicsMetal
+git checkout fluid-lab-g1 &amp;&amp; git pull
+./build-macos.sh</pre>
+<p>This copies a launchable Debug app into the project root. Launch it by double-clicking <code>FluidDynamicsMetalOSX.app</code> there (or <code>open FluidDynamicsMetalOSX.app</code>).</p>
+
+<h3>3.2 Know the Mac layout</h3>
+<ul>
+  <li>The <strong>canvas window</strong> shows the simulation.</li>
+  <li>The floating <strong>Simulation Controls</strong> panel holds the Experiments selector, transport (Run/Pause, Step, Restart), the lesson text and all tools. Toggle it with <kbd>⌥⌘K</kbd>.</li>
+  <li>The <strong>Simulation</strong> menu: <kbd>⌘P</kbd> pause/resume, <kbd>⌘→</kbd> step, <kbd>⌘R</kbd> restart, <kbd>⌘1</kbd>–<kbd>⌘4</kbd> Free Play and the three 2D lessons.</li>
+  <li>The 3D lesson is chosen from the Experiments selector: <strong>3D Dye Advection</strong>.</li>
+</ul>
+
+<h3>3.3 Debug fault launches (used in B8)</h3>
+<p>The Debug app can be made to fail once on purpose, to test recovery. Launch it from Terminal with one of:</p>
+<pre>open FluidDynamicsMetalOSX.app --args --fluid3d-test-failure=allocation      # fails when entering 3D
+open FluidDynamicsMetalOSX.app --args --fluid3d-test-failure=active-depth    # fails during a 3D window resize
+open FluidDynamicsMetalOSX.app --args --fluid3d-test-failure=volume-target   # fails on the first Volume drag</pre>
+<p>Quit the app (<kbd>⌘Q</kbd>) before each launch, otherwise <code>open</code> just brings the running copy forward.</p>
+
+<h3>3.4 Physical devices (for E and F)</h3>
+<ol class="steps">
+  <li>Open <code>FluidDynamicsMetal.xcodeproj</code> in Xcode 26.</li>
+  <li>Xcode → Settings → Accounts: add your Apple ID if it is not there.</li>
+  <li>Select the <strong>FluidDynamicsMetaliOS</strong> target → <em>Signing &amp; Capabilities</em>. Tick <em>Automatically manage signing</em> and choose your team. If Xcode reports the bundle identifier is unavailable, change it to something unique (for example add <code>.yourname</code>) — <strong>do not commit this change</strong>.</li>
+  <li>Connect the iPhone by cable, unlock it, tap <em>Trust</em>. On the device enable Settings → Privacy &amp; Security → Developer Mode (it restarts).</li>
+  <li>In Xcode's toolbar choose scheme <strong>FluidDynamicsMetaliOS</strong> and your device, then press <kbd>⌘R</kbd>. The first launch may require Settings → General → VPN &amp; Device Management → trust your developer certificate.</li>
+  <li>Repeat for the iPad.</li>
+  <li>Afterwards discard the signing change: <code>git checkout FluidDynamicsMetal.xcodeproj/project.pbxproj</code>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="captures">4. Check A — Visual review of screenshots</h2>
+
+<p>Purpose: confirm that the pictures the tests produced are clear to a person, not just numerically correct. Open the folder:</p>
+<pre>open /Users/abiola/Code/Swift/FluidDynamicsMetal/docs/verification/fluid-lab/captures</pre>
+<p>View each image at full size (Quick Look: select and press <kbd>Space</kbd>). For every group below, tick each item and record anything hard to read.</p>
+
+<h3>A1. Speed and spin (G1): <code>mac-core-rim-*.png</code>, <code>iphone-core-rim.png</code>, <code>ipad-core-rim.png</code></h3>
+<ul class="checks">
+  <li>The two probe markers (core and rim) are distinguishable; pinned reading A has a double ring.</li>
+  <li>The arrow and the wheel are each recognisable for what they are. The wheel should not look like a moving particle.</li>
+  <li>The readout text is fully visible and not clipped. On iPhone, note whether the two wheels overlap (G1 recorded they touch).</li>
+</ul>
+
+<h3>A2. Material grid and paths (G2): <code>grid-*.png</code>, <code>mac-grid-*.png</code>, <code>*-grid-ink.png</code>, <code>*-paths-seed.png</code></h3>
+<ul class="checks">
+  <li>Grid lines are visible over the dye in both Plain and Ink styles, and the dashed starting outline is visible but fainter.</li>
+  <li>The selected cell is clearly highlighted.</li>
+  <li>In the paths images, the dashed streamline and solid trail are distinguishable and the seed point is obvious.</li>
+  <li><code>mac-grid-engraved.png</code>: the engraved texture follows the flow and does not hide the selected cell.</li>
+</ul>
+
+<h3>A3. Circulation loop (G3): <code>*-loop-*.png</code>, <code>mac-opposite-canvas-click.png</code></h3>
+<ul class="checks">
+  <li>The loop ring is visible against both vortices and the readout matches the picture (opposite rotation: near zero).</li>
+  <li>Curl contours, if shown, read as solid blue (anticlockwise) and dashed orange (clockwise).</li>
+</ul>
+
+<h3>A4. Equation Explorer (G4): <code>d3-*.png</code></h3>
+<ul class="checks">
+  <li>“Divergence before” shows a recognisable four-lobed (quadrupole) pattern.</li>
+  <li>“Pressure, 10 iterations” shows low pressure at both cores.</li>
+  <li>Panel text, the plot and its axis labels are legible.</li>
+</ul>
+
+<h3>A5. A/B comparison (G5): <code>e3-*.png</code></h3>
+<ul class="checks">
+  <li>A, B and A − B are clearly labelled and share one colour scale.</li>
+  <li>In the iPad landscape and iPhone images, nothing is cut off.</li>
+</ul>
+
+<h3>A6. Physical experiments (G6): <code>F5-*.png</code></h3>
+<ul class="checks">
+  <li>Every on-screen number carries a unit (L, T, L/T, L²/T, T⁻¹).</li>
+  <li>The cylinder wake at Re 100 visibly oscillates; the rotated iPhone/iPad images keep controls reachable.</li>
+  <li>The energy plot shows measured and exact curves distinguishably.</li>
+</ul>
+
+<h3>A7. 3D volume (G7): <code>H-slice.png</code>, <code>H-volume.png</code>, <code>H-combined.png</code>, <code>H-volume-clip-keep-above.png</code>, <code>H-slice-tubes.png</code>, <code>H-combined-tubes.png</code></h3>
+<ul class="checks">
+  <li><strong>Slice vs Volume:</strong> without being told, could someone see that Volume shows dye the Slice does not? Note any area where the Volume looks like a solid object rather than glowing dye.</li>
+  <li><strong>Combined:</strong> the slice reads as an opaque sheet; dye in front of it glows over it, and dye behind it is hidden.</li>
+  <li><strong>Clip:</strong> it is obvious which half of the cube has been removed.</li>
+  <li><strong>Streamtubes:</strong> the green tubes read as tubes (round, shaded), are distinguishable from dye, and are hidden correctly behind the slice.</li>
+</ul>
+
+<h3>A8. Test-run attachments</h3>
+<p>The UI tests saved further screenshots inside result bundles. Open each in Xcode:</p>
+<pre>open /Users/abiola/Code/Swift/FluidDynamicsMetal/.build/h3-ui-rerun-2-1797546748.xcresult</pre>
+<p>In Xcode's report navigator, select each test and expand its <em>Attachments</em>. Review <em>H3 Volume view after comparing</em>, <em>H3 Combined view, clip and streamtubes</em> and <em>G7 Combined view with streamtubes at step 1200</em> with the same questions as A7, and check that the panel's explanation text is readable and not truncated.</p>
+<p class="note">If a bundle is missing (they live in <code>.build</code>, which is not committed), rerun the test that makes it, for example: <code>xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO -only-testing:FluidDynamicsMetalOSXUITests/HUDUITests/testThreeDCombinedViewWithStreamtubesRunsTheFull1200StepPreview -resultBundlePath .build/manual-g7.xcresult</code>. Do not use the Mac while it runs.</p>
+
+<!-- ============================================================ -->
+<h2 id="mac">5. Check B — Mac walkthrough (mouse, trackpad, keyboard)</h2>
+
+<p>Do this whole section twice: once with a mouse, once with the trackpad. Start each pass from a fresh launch of the app built in 3.1.</p>
+
+<h3>B1. Launch and Free Play</h3>
+<ol class="steps">
+  <li>Launch. <span class="pass">Pass if</span> a short demonstration plays (two dye strokes curl into a vortex) and then holds its final image.</li>
+  <li>Click once on the canvas. <span class="pass">Pass if</span> the demonstration disappears and dye appears exactly where you clicked.</li>
+  <li>Drag across the canvas. <span class="pass">Pass if</span> dye follows the pointer without lag you would notice, and the fluid moves in the drag direction.</li>
+  <li>Press <kbd>⌘P</kbd>, change the field view four times, toggle arrows/particles/trails. <span class="pass">Pass if</span> the step counter does not change while paused.</li>
+  <li>Press <kbd>⌘→</kbd> once: counter +1. Press <kbd>⌘R</kbd> (Reset fluid). <span class="pass">Pass if</span> the canvas is empty, the demonstration does not return, and tuning and view choices are kept.</li>
+  <li>Move the Simulation Controls panel by its title bar, close it, reopen with <kbd>⌥⌘K</kbd>. <span class="pass">Pass if</span> none of this adds dye or moves the fluid.</li>
+  <li>While paused, resize the canvas window by dragging its corner. <span class="pass">Pass if</span> the picture is kept (not cleared) and stays square-proportioned.</li>
+</ol>
+
+<h3>B2. The three 2D lessons</h3>
+<p>For each of <kbd>⌘2</kbd> Dye carried by a flow, <kbd>⌘3</kbd> Two interacting vortices, <kbd>⌘4</kbd> Stretching dye by stirring:</p>
+<ol class="steps">
+  <li><span class="pass">Pass if</span> it opens paused at <strong>Step 0</strong> with its question visible.</li>
+  <li>Answer the prediction, press Run, Pause, Step, change the adjustment (speed/rotation/stirring), then Restart. <span class="pass">Pass if</span> Restart returns to Step 0 paused and keeps the adjustment.</li>
+  <li>Run to completion. <span class="pass">Pass if</span> it stops at 600 with a completion message and Run/Step become disabled.</li>
+  <li>Press <kbd>⌘1</kbd>. <span class="pass">Pass if</span> Free Play returns running and empty, with your Free Play tuning restored.</li>
+</ol>
+
+<h3>B3. Lesson tools (G1–G6)</h3>
+<p>Follow the exact reproductions in <code>README.md</code>, sections “Speed and spin inspector”, “Material grid, streamlines and circulation loop”, and “Physical experiments”, and in <code>docs/visual-fluid-lab-verification.md</code> for G4 (Equation Explorer) and G5 (Compare A and B). For each, check:</p>
+<ol class="steps">
+  <li>The numbers on screen match those printed in the README step (for example, core curl ω = −0.122, rim speed 0.990).</li>
+  <li>While a canvas tool is on (Inspect, Select cell, Place seed, circulation loop), clicking the canvas operates the tool and <em>does not</em> add dye or pause.</li>
+  <li>With Inspect on and the canvas focused, the arrow keys move the probe one cell per press (G1 marked this NOT TESTED).</li>
+  <li>Dragging inside the circulation loop moves it; dragging its ring resizes it.</li>
+  <li><strong>Why?</strong> and <strong>Show calculation</strong> open without changing the step count or the picture.</li>
+</ol>
+
+<h3>B4. 3D lesson: first view (Phase 8 checklist item 1)</h3>
+<ol class="steps">
+  <li>Choose <strong>3D Dye Advection</strong> from the Experiments selector. <span class="pass">Pass if</span> it opens paused at Step 0 showing a slightly angled amber sheet inside a subdued cube, an X/Y/Z corner guide, pale-cyan dots, and a readable panel.</li>
+  <li>Make the canvas window narrow and tall, then wide and short, then as small as it will go. <span class="pass">Pass if</span> the cube stays whole and centred and the panel stays usable.</li>
+</ol>
+
+<h3>B5. Slices and camera (Phase 8 item 2)</h3>
+<ol class="steps">
+  <li>For each plane XY, XZ, YZ, set depth to 0%, 30%, 50%, 100%. <span class="pass">Pass if</span> the label names the right axis (Z, Y, X), the percentage is shared between planes, and the camera never turns by itself.</li>
+  <li>Orbit the camera to see both sides of the sheet, and edge-on. Edge-on, the sheet may become a thin line — that is correct.</li>
+  <li>Drag on the canvas to orbit; scroll (mouse wheel / two-finger on trackpad) to zoom. Do it paused and running. <span class="pass">Pass if</span> dragging right turns the cube the way you would expect, scrolling zooms in the system's natural direction, the camera stays upright, and the corner guide always agrees with the cube.</li>
+  <li>Record whether orbit and zoom feel natural on each device (mouse and trackpad). This is a judgement; write what you felt.</li>
+</ol>
+
+<h3>B6. Tracers and occlusion (Phase 8 item 3)</h3>
+<ol class="steps">
+  <li>Turn <strong>Show Tracers</strong> off, Step 20 times, turn it on. <span class="pass">Pass if</span> the dots reappear where the flow has carried them (not back at their start) and nothing “catches up” visibly.</li>
+  <li>Orbit to look from behind the sheet. <span class="pass">Pass if</span> dots behind the sheet are hidden — including behind black (dye-free) parts of the sheet — and reappear when you orbit round.</li>
+  <li>Judge: is it clear which dots are in front and which are hidden? Write your impression.</li>
+</ol>
+
+<h3>B7. Reset scopes (Phase 8 item 4)</h3>
+<ol class="steps">
+  <li>Change plane, depth, camera, hide tracers, Step 5 times. Press <strong>Reset Camera</strong>. <span class="pass">Pass if</span> only the camera changes.</li>
+  <li>Press <strong>Centre Slice</strong>. <span class="pass">Pass if</span> only depth changes (to 50%).</li>
+  <li>Press <strong>Restart experiment</strong>. <span class="pass">Pass if</span> the step returns to 0, paused, and plane, depth, camera and hidden tracers are all kept.</li>
+</ol>
+
+<h3>B8. 3D failure recovery (Phase 8 item 7)</h3>
+<ol class="steps">
+  <li>Quit, then launch with <code>--fluid3d-test-failure=allocation</code> (see 3.3). Choose 3D Dye Advection. <span class="pass">Pass if</span> an alert appears, and behind it Free Play is already running and usable. Read the alert text and record it.</li>
+  <li>Click <strong>Continue in 2D</strong>. Then choose 3D Dye Advection again. <span class="pass">Pass if</span> 3D now opens normally.</li>
+  <li>Repeat with <code>active-depth</code> (resize the 3D canvas window to trigger) and <code>volume-target</code> (choose View: Volume, then drag on the canvas).</li>
+  <li>Record any case where Continue in 2D needs more than one click, or where the alert is behind another window.</li>
+</ol>
+
+<h3>B9. 3D View section: Volume, Combined, clip, streamtubes (G7)</h3>
+<ol class="steps">
+  <li>Enter 3D. Scroll the panel to the <strong>View</strong> section (below Camera). <span class="pass">Pass if</span> View is <strong>Slice</strong>, Clip is disabled, Show Streamtubes is off, and the help text reads “Clip applies to the Volume and Combined views.”</li>
+  <li>Step about 30 times. Read the question “Dye can drift out of the slice. When it does, has it disappeared?”. Choose an answer, then press <strong>Compare with Volume</strong>. <span class="pass">Pass if</span> the view switches to Volume, the step count does not change, and an explanation appears starting with a verdict on your answer and giving 1 − e^(−κcΔs), κ = 10, and the 39% example.</li>
+  <li>Choose <strong>Combined</strong>. <span class="pass">Pass if</span> the slice is opaque; dye in front of it glows over it; dye behind it is hidden. The help text changes to match.</li>
+  <li>Open <strong>Clip</strong>. <span class="pass">Pass if</span> the choices name the current plane axis and depth (e.g. “Keep Z ≥ 50%”). Choose each; then change the plane and depth. <span class="pass">Pass if</span> the clip follows, and the titles update.</li>
+  <li>Tick <strong>Show Streamtubes</strong>. <span class="pass">Pass if</span> about 32 green tubes appear starting on the slice, and they update as you Step.</li>
+  <li>With View = Volume, drag on the canvas slowly to orbit. <span class="pass">Pass if</span> the picture stays smooth while dragging (it may be very slightly softer) and becomes fully sharp within a moment of releasing. Record any visible blockiness or a flash on release.</li>
+  <li>Press Restart. <span class="pass">Pass if</span> view, clip and streamtubes are kept. Then choose Free Play and 3D again. <span class="pass">Pass if</span> they reset to Slice, no clip, no tubes, and the question has been reset.</li>
+  <li>Run the full 3D lesson in Combined with tubes. <span class="pass">Pass if</span> it stops at step 1200 with “Experiment complete. Restart to compare.”</li>
+</ol>
+
+<h3>B10. Repeated 2D/3D switching</h3>
+<ol class="steps">
+  <li>Five times: choose 3D Dye Advection, change the View, Step, then press <kbd>⌘1</kbd>, <kbd>⌘2</kbd>, <kbd>⌘3</kbd>, <kbd>⌘4</kbd> in turn.</li>
+  <li><span class="pass">Pass if</span> every switch is immediate, no alert appears, each 2D mode works (Free Play runs; lessons step), and 3D always reopens at Step 0 in Slice.</li>
+  <li>Open Activity Monitor → Memory and note the app's memory before and after. Record both numbers; growth of a few tens of MB is normal, steady growth on every cycle is not.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="a11y-mac">6. Check C — Mac accessibility with real settings</h2>
+
+<p>All settings are in System Settings → Accessibility. Turn on one setting at a time, do the listed checks, then turn it off again before the next.</p>
+
+<h3>C1. VoiceOver (Phase 8 item 5)</h3>
+<p>Turn on with <kbd>⌘F5</kbd>. Move with <kbd>VO</kbd> = <kbd>Control-Option</kbd> plus arrow keys; activate with <kbd>VO-Space</kbd>. Go through Free Play, one 2D lesson with all lesson tools, and the 3D lesson.</p>
+<ol class="steps">
+  <li>Visit every control in the Simulation Controls panel. For each, record what VoiceOver says. <span class="pass">Pass if</span> every control has a meaningful name, its current value, and (for sliders) a unit — for example “Z depth: 50%”. No control is announced only as “button” or by an internal identifier.</li>
+  <li>Operate the 3D plane, depth, orbit/elevation/zoom sliders and Show Tracers using only VoiceOver. <span class="pass">Pass if</span> each works and the new value is spoken.</li>
+  <li>G7 View section: View radio group, Clip pop-up, Show Streamtubes (should say selected / not selected), the question, both prediction buttons, Compare with Volume, and the explanation once shown. <span class="pass">Pass if</span> all are reachable in that order and the explanation is read in full.</li>
+  <li>Move focus to a control that is scrolled out of view. <span class="pass">Pass if</span> the panel scrolls to show it.</li>
+  <li>Focus the canvas. <span class="pass">Pass if</span> its description mentions the current lesson, plane, depth, view and streamtubes.</li>
+  <li>G1: with Inspect on, focus the canvas and use the arrow keys. <span class="pass">Pass if</span> the new reading is announced.</li>
+  <li>Trigger a failure alert (B8) with VoiceOver on. <span class="pass">Pass if</span> the alert text is read and Continue in 2D can be activated.</li>
+</ol>
+
+<h3>C2. Keyboard only (Full Keyboard Access)</h3>
+<p>Turn on Accessibility → Keyboard → Full Keyboard Access. Do not touch the mouse.</p>
+<ol class="steps">
+  <li>Use <kbd>Tab</kbd>/<kbd>⇧Tab</kbd> through the panel. <span class="pass">Pass if</span> every control is reachable, the focus ring is always visible, and in 3D the order is … Show Tracers → Orbit … Reset Camera → View → Clip → Streamtubes → the two predictions → Compare → Experiments.</li>
+  <li>Focus a checkbox or button and press <kbd>Space</kbd>. <span class="pass">Pass if</span> only that control toggles — the simulation does not also pause or run.</li>
+  <li>Focus the canvas and press <kbd>Space</kbd>. <span class="pass">Pass if</span> Run/Pause toggles once. In 3D press <kbd>S</kbd>: <span class="pass">nothing</span> should happen. In 2D <kbd>S</kbd> cycles fields.</li>
+  <li>Focused slider arrows: depth ±1 point, orbit ±5°, elevation ±3°, zoom ±5 points.</li>
+</ol>
+
+<h3>C3. Display settings</h3>
+<p>For each of <strong>Increase contrast</strong>, <strong>Reduce transparency</strong>, <strong>Bold text</strong> (Mac: Accessibility → Display), <strong>larger text</strong> (Accessibility → Display → Text size, choose the largest), and Light/Dark appearance (System Settings → Appearance):</p>
+<ul class="checks">
+  <li>Panel text stays fully visible — nothing clipped or overlapping; the panel scrolls if needed.</li>
+  <li>Legends, colour keys and readouts remain readable against their backgrounds.</li>
+  <li>The 3D sheet, tracers, tubes and guide remain distinguishable (especially with Increase contrast).</li>
+</ul>
+
+<h3>C4. Reduce Motion</h3>
+<ol class="steps">
+  <li>Turn on Accessibility → Display → Reduce motion, then launch. <span class="pass">Pass if</span> the Free Play demonstration shows its final image immediately.</li>
+  <li>G1: open Two interacting vortices, turn on Inspect, Run. <span class="pass">Pass if</span> the wheel does not spin but shows a static arc — blue anticlockwise, orange clockwise.</li>
+  <li>Record whether any other animation still moves that a motion-sensitive user would notice (the fluid itself is the content and is expected to move).</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="pacing">7. Check D — Displayed frame pacing (Mac)</h2>
+
+<p>Purpose: measure real on-screen frame rate during 3D, especially while dragging in Volume. The plan sets no pass threshold for displayed frames; record the numbers, and flag anything below 30 frames per second or visible stutter for a decision.</p>
+
+<ol class="steps">
+  <li>Quit other apps and shut down simulators (section 1 note). Plug in power.</li>
+  <li>Launch with Apple's Metal Performance HUD:
+<pre>MTL_HUD_ENABLED=1 /Users/abiola/Code/Swift/FluidDynamicsMetal/FluidDynamicsMetalOSX.app/Contents/MacOS/FluidDynamicsMetalOSX</pre>
+  A small overlay shows FPS and frame time in the canvas corner. (If it does not appear, use the alternative in step 6.)</li>
+  <li>Make the canvas window full-screen on the built-in display.</li>
+  <li>For each row below, wait 5 s, then watch for 10 s and record the typical FPS, the lowest FPS you see, and the typical frame time. Also note any stutter you can <em>see</em>.
+    <table>
+      <tr><th>#</th><th>State</th></tr>
+      <tr><td>D1</td><td>3D, Slice, Run</td></tr>
+      <tr><td>D2</td><td>3D, Volume, Run</td></tr>
+      <tr><td>D3</td><td>3D, Combined + Clip + Streamtubes, Run</td></tr>
+      <tr><td>D4</td><td>3D, Volume, paused, continuous slow drag-orbit</td></tr>
+      <tr><td>D5</td><td>3D, Volume, Run, continuous drag-orbit</td></tr>
+      <tr><td>D6</td><td>Free Play, Run, continuous drag adding dye (2D reference)</td></tr>
+    </table></li>
+  <li>If an external 60 Hz display is available, repeat D2, D4 and D5 there.</li>
+  <li>Alternative or deeper measurement: Xcode → Open Developer Tool → Instruments → <em>Metal System Trace</em> (or <em>Animation Hitches</em>). Choose the running FluidDynamicsMetalOSX process, record 20 s of D5, and note the frame-time distribution and any hitch counts. Save the trace as <code>manual/D-volume-drag.trace</code> (do not commit it if it is large).</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="device">8. Check E — Physical iPhone and iPad</h2>
+
+<p>Install as in 3.4. Do every step on the iPhone and on the iPad, in portrait and landscape. Use your fingers; do not use a stylus unless noted.</p>
+
+<h3>E1. Free Play touch</h3>
+<ol class="steps">
+  <li>Launch. <span class="pass">Pass if</span> the demonstration plays once and holds.</li>
+  <li>Touch the canvas once. <span class="pass">Pass if</span> the demonstration goes and dye appears under your finger.</li>
+  <li>Drag one finger. <span class="pass">Pass if</span> dye follows your finger closely.</li>
+  <li><strong>Concurrent touches:</strong> drag two fingers at once in different directions, then three. <span class="pass">Pass if</span> each finger leaves its own dye trail and pushes fluid its own way, with no trail jumping between fingers.</li>
+  <li><strong>One-finger double tap</strong> outside the HUD. <span class="pass">Pass if</span> it pauses (and again resumes) without adding a dye blob.</li>
+  <li><strong>Two-finger double tap.</strong> <span class="pass">Pass if</span> the field view cycles (Dye → Velocity → Vorticity → Pressure) and no dye is added. Try 10 times; record how many worked.</li>
+  <li>Scroll the HUD with a finger. <span class="pass">Pass if</span> no dye is injected and the canvas does not move.</li>
+</ol>
+
+<h3>E2. Lessons and layout</h3>
+<ol class="steps">
+  <li>Open Experiments. <span class="pass">Pass if</span> thumbnails and titles are legible.</li>
+  <li>For each lesson repeat B2 (predict, run, pause, step, adjust, restart, run to 600). <span class="pass">Pass if</span> controls sit below the square canvas in portrait and beside it in landscape, never covering the square, and the selector and transport stay pinned while the body scrolls.</li>
+  <li>Rotate the device while running and while paused. <span class="pass">Pass if</span> the simulation is not reset and the layout adapts within a moment.</li>
+  <li>In landscape on iPhone, scroll to <strong>Dye fading</strong> and <strong>Pause</strong>. <span class="pass">Pass if</span> both can be reached. (The simulator test for this fails on every commit; the real device result is important.)</li>
+  <li>Press the Home gesture / lock the device while a lesson runs, then return. <span class="pass">Pass if</span> the app resumes in the same state without a crash or blank canvas.</li>
+</ol>
+
+<h3>E3. Lesson tools by touch</h3>
+<ol class="steps">
+  <li>Follow the README reproductions for the speed-and-spin inspector, material grid, paths, circulation loop, Equation Explorer and Compare A and B. <span class="pass">Pass if</span> the on-screen numbers match the README.</li>
+  <li>With Inspect / Select cell / Place seed on, tap the canvas. <span class="pass">Pass if</span> the tool acts and no dye is added.</li>
+  <li>Circulation loop: drag inside to move, drag the ring to resize, using one finger. Then try with two fingers. Record what happens with two fingers.</li>
+  <li>Physical experiments (from Free Play, <strong>Open physical experiments</strong>): run the swirl at ν = 0.1 to t = 1 and confirm E/E₀ = 0.6705; run the cylinder at Re 100 and watch the wake oscillate. Rotate the device during the run. <span class="pass">Pass if</span> the run continues and controls stay reachable.</li>
+</ol>
+
+<h3>E4. Device performance</h3>
+<p>Note whether Free Play, each lesson and the physical cylinder run smoothly or visibly stutter, and whether the device becomes noticeably hot after 10 minutes. The 3D lesson is Mac-only; confirm it is <em>not</em> offered on iPhone or iPad.</p>
+
+<!-- ============================================================ -->
+<h2 id="a11y-ios">9. Check F — iPhone/iPad accessibility with real settings</h2>
+
+<p>Settings → Accessibility on the device. One setting at a time, portrait and landscape, on both devices.</p>
+
+<h3>F1. VoiceOver</h3>
+<p>Turn on (Settings → Accessibility → VoiceOver, or triple-click the side button if configured). Swipe right/left to move, double-tap to activate, swipe up/down for actions.</p>
+<ol class="steps">
+  <li>Move through every control in Free Play and each lesson. Record what is spoken. <span class="pass">Pass if</span> every control has a clear name and value.</li>
+  <li>G1: open Two interacting vortices, turn on Inspect, focus the canvas, and swipe up/down. <span class="pass">Pass if</span> the actions <strong>Move probe left / right / up / down</strong> are offered and each moves the probe and announces the new reading. (Never tested before.)</li>
+  <li>G2/G3: use the ◀ ▶ ▲ ▼ and − + buttons to move the selected cell, seed and loop. <span class="pass">Pass if</span> every canvas tool can be used without touching the canvas.</li>
+  <li><span class="pass">Pass if</span> the HUD scrolls when VoiceOver focus moves to an off-screen control.</li>
+</ol>
+
+<h3>F2. Larger text (Dynamic Type)</h3>
+<p>Settings → Accessibility → Display &amp; Text Size → Larger Text: turn on <em>Larger Accessibility Sizes</em> and drag to the maximum.</p>
+<ul class="checks">
+  <li>All HUD text wraps rather than being cut off; nothing overlaps.</li>
+  <li>Every control can still be reached by scrolling, in both orientations.</li>
+  <li>The controls never cover the square canvas.</li>
+</ul>
+
+<h3>F3. Increase Contrast, Reduce Transparency, Bold Text</h3>
+<ul class="checks">
+  <li>HUD backgrounds become solid with Reduce Transparency, and text stays readable over the simulation.</li>
+  <li>Legends and readouts stay readable with Increase Contrast and Bold Text.</li>
+</ul>
+
+<h3>F4. Reduce Motion</h3>
+<ul class="checks">
+  <li>On launch the demonstration's final image appears immediately.</li>
+  <li>The G1 wheel shows a static arc instead of spinning.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="macos26">10. Check G — macOS 26 runtime</h2>
+
+<p>The project's minimum is macOS 26, but every Mac run so far was on macOS 27. This check confirms behaviour on the real minimum.</p>
+
+<h3>G1. Get a macOS 26 environment</h3>
+<ul>
+  <li><strong>Option 1 — a spare Apple Silicon Mac</strong> running macOS 26.</li>
+  <li><strong>Option 2 — a macOS 26 virtual machine</strong> on this Mac using Apple's Virtualization framework (for example the free <em>UTM</em> app, or Apple's sample “Running macOS in a virtual machine on Apple silicon”), with a macOS 26 restore image (.ipsw). Give it at least 4 CPU cores, 16 GB memory and 100 GB disk. Note: Metal in a VM uses a paravirtualised GPU; performance numbers from a VM are not representative, and record that the run was in a VM.</li>
+</ul>
+
+<h3>G2. Build and run there</h3>
+<ol class="steps">
+  <li>Install Xcode 26 and its Metal Toolchain (<code>xcodebuild -downloadComponent MetalToolchain</code>).</li>
+  <li>Clone the repository, check out <code>fluid-lab-g1</code>, and run the Mac build and tests:
+<pre>xcodebuild -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build
+xcodebuild test -project FluidDynamicsMetal.xcodeproj -scheme FluidDynamicsMetalOSX -configuration Debug -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO 2>&amp;1 | tee macos26-mac-test.log
+python3 -m unittest discover -s Tests/Integration 2>&amp;1 | tee macos26-integration.log</pre>
+  Record pass/fail counts. Compare failures with the known list: <code>testThreeDInitializationFailureRestoresTwoD</code>, <code>testThreeDTracerAndDepthPreparationFailuresRestoreTwoDAndRetry</code> (baseline failures on macOS 27).</li>
+  <li>Then run the manual Mac walkthrough B1, B4, B5, B8 and B9, and C1 (VoiceOver on the View section). Record any difference from macOS 27 — especially alert behaviour, panel layout, and how Volume looks.</li>
+  <li>Copy the logs into <code>docs/verification/fluid-lab/manual/</code>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="learners">11. Check H — Five-learner protocol</h2>
+
+<p>Purpose: find out whether the lessons teach. This is the plan's release decision for learning, graded separately from the technical checks. <strong>Never fill in or estimate learner results; only record what was observed.</strong></p>
+
+<h3>H1. Participants</h3>
+<table>
+  <tr><th>#</th><th>Profile (from the lesson brief)</th></tr>
+  <tr><td>P1</td><td>Newcomer: no university physics or fluid dynamics</td></tr>
+  <tr><td>P2–P4</td><td>Three undergraduates (science or engineering, have met vectors and derivatives)</td></tr>
+  <tr><td>P5</td><td>Advanced user: has studied fluid dynamics or numerical methods</td></tr>
+</table>
+<p>None should have seen the app before. Get verbal (or written, if your institution requires) consent to observe and take notes; do not record video without explicit permission. Do not collect names in the notes — use P1–P5.</p>
+
+<h3>H2. Equipment and preparation</h3>
+<ul>
+  <li>A Mac with the app (built as 3.1) for G1–G6 and the 3D lesson; an iPad with the app for G1 and G5 if time allows.</li>
+  <li>Reset the app before each participant: quit and relaunch.</li>
+  <li>Print the observation sheet (H5) once per participant.</li>
+  <li>Prepare two “new examples” for G1 (see H4) on paper.</li>
+</ul>
+
+<h3>H3. Session rules (read these to yourself before each session)</h3>
+<ol class="steps">
+  <li>Introduce: “I'm testing the app, not you. Please think aloud — say what you are looking at and what you expect.”</li>
+  <li><strong>No coaching.</strong> Do not explain the physics, point at controls or confirm answers. If asked, reply “What do you think?” or “What would you try?”</li>
+  <li>If a participant is stuck for 2 minutes on finding a control, you may give a <em>location</em> hint (“it's in the panel on the right”) and mark the task <em>assisted</em>.</li>
+  <li>Record what they do and say, word for word where you can. Preferences (“I like it”) are noted but are not evidence of understanding.</li>
+  <li>Stop each task at its time limit and move on.</li>
+</ol>
+
+<h3>H4. Tasks</h3>
+<p>Give each task as the spoken prompt only. Starting state, what to observe, and success criteria are for you.</p>
+
+<h4>Task 1 — Speed and spin (G1) · 12 min</h4>
+<p><strong>Start:</strong> Mac, Two interacting vortices (<kbd>⌘3</kbd>), Step 0, Inspect off.<br>
+<strong>Prompt:</strong> “Where would a tiny wheel placed in this water spin fastest? Is that where the water moves fastest? Use the app to find out.”</p>
+<ul>
+  <li>Observe: do they find and turn on Inspect? Do they place probes at the core and the rim, pin one, and compare? Do they open Why? / Show calculation?</li>
+  <li>Then show the paper “new example” (a straight flow that is faster near the top than the bottom — a shear flow) and ask: “Does a wheel here spin? Why?” For P5, ask them to reconstruct the displayed curl value from the four neighbours shown in Show calculation.</li>
+  <li><strong>Success criteria (from the lesson brief):</strong> 4 of 5 participants place and compare probes; at least 2 of the 3 undergraduates explain the new example correctly (it spins, because the speed differs across it); P5 reproduces the curl reading within rounding.</li>
+  <li><strong>Watch for:</strong> the wheel being mistaken for a travelling particle. If that happens with two or more participants, the brief says to revise the wheel's design before adding more.</li>
+</ul>
+
+<h4>Task 2 — Shape without area change (G2) · 8 min</h4>
+<p><strong>Start:</strong> Stretching dye by stirring (<kbd>⌘4</kbd>), Strong.<br>
+<strong>Prompt:</strong> “Can a patch of this water get much longer without getting bigger? Use the app to find out.”</p>
+<ul>
+  <li>Observe: do they find Show material grid, step forward, and read A/A₀ and outline length? Do they notice “Unreliable” labels and understand why?</li>
+  <li>Ask: “Can you tell the patch's area from how bright the dye is?”</li>
+  <li><strong>Proposed success:</strong> they state that the outline grows while area stays close to 1, and that brightness does not measure area. (Criteria for G2–G7 are proposed here; the plan only specifies G1's.)</li>
+</ul>
+
+<h4>Task 3 — Do vortices cancel? (G3) · 8 min</h4>
+<p><strong>Start:</strong> Two interacting vortices, Opposite rotation.<br>
+<strong>Prompt:</strong> “Can a loop around two strong whirlpools have almost no total swirl?”</p>
+<ul>
+  <li>Observe: do they find the circulation loop, try Both cores, then Same rotation, and compare 0.00 with 1.27?</li>
+  <li><strong>Proposed success:</strong> they explain that opposite spins cancel inside the loop, and why same rotation is not exactly double.</li>
+</ul>
+
+<h4>Task 4 — What pressure corrects (G4) · 8 min</h4>
+<p><strong>Start:</strong> Two interacting vortices, Step 0.<br>
+<strong>Prompt:</strong> “The app has to fix the flow every step so water isn't created or destroyed. Can you find what that fix does?”</p>
+<ul>
+  <li>Observe: do they open the Equation Explorer, capture a step, and compare divergence before and after?</li>
+  <li><strong>Proposed success:</strong> they say the pressure step removes most of the divergence (the readout shows the %), and point to where pressure is low.</li>
+</ul>
+
+<h4>Task 5 — Which change caused the difference? (G5) · 8 min</h4>
+<p><strong>Start:</strong> Two interacting vortices.<br>
+<strong>Prompt:</strong> “Run two versions of this experiment that differ in just one thing, and tell me what that one thing changes.”</p>
+<ul>
+  <li>Observe: do they turn on Compare A and B, pick one difference, predict, step, and read A − B?</li>
+  <li><strong>Proposed success:</strong> they name the single changed setting and describe its effect using A − B, not by guessing from A alone.</li>
+</ul>
+
+<h4>Task 6 — Viscosity (G6) · 8 min</h4>
+<p><strong>Start:</strong> Free Play, then Open physical experiments.<br>
+<strong>Prompt:</strong> “How does making the fluid thicker change how this swirl dies away?”</p>
+<ul>
+  <li>Observe: do they compare ν = 0.01 and 0.1 and read E/E₀? Do they notice the units? Ask P2–P5: “Could you set the lessons' ‘motion damping’ to a viscosity?”</li>
+  <li><strong>Proposed success:</strong> they state higher viscosity loses energy faster, and (P2–P5) that the lessons' damping is not a viscosity.</li>
+</ul>
+
+<h4>Task 7 — Where did the dye go? (G7) · 10 min</h4>
+<p><strong>Start:</strong> Mac, 3D Dye Advection, Step 0, View = Slice.<br>
+<strong>Prompt:</strong> “Step this forward until some dye seems to vanish from the picture. Where did it go?”</p>
+<ul>
+  <li>Observe: which answer do they choose for “has it disappeared?” before comparing; do they press Compare with Volume; do they then explore Combined, Clip or Streamtubes?</li>
+  <li>Ask afterwards: “In the Volume view, does a brighter spot mean more dye at that point?”</li>
+  <li><strong>Proposed success:</strong> after comparing, they say the dye left the plane rather than disappearing, and that Volume brightness adds up dye along the line of sight rather than showing concentration at one point. Record their answer <em>before</em> Compare as well, to see whether the view changed their mind.</li>
+</ul>
+
+<h3>H5. Observation sheet (one per participant)</h3>
+<pre>Participant: P_   Profile: newcomer / undergraduate / advanced   Date:   Device:
+Task | Completed (yes / assisted / no) | Time | What they did (actions in order) | What they said (quotes) | Misconceptions seen | Meets success criterion? (yes/no + why)
+1    |   |   |   |   |   |
+...
+7    |   |   |   |   |   |
+Moments of confusion (control, place in panel, what they expected):
+Anything they could not find:
+Their own summary of what the app shows (ask at the end, write verbatim):</pre>
+
+<h3>H6. After all five sessions</h3>
+<ol class="steps">
+  <li>Count, per task, how many met the success criterion. Compare Task 1 with the brief's thresholds.</li>
+  <li>List every misconception seen by two or more participants — these are the fixes to consider first.</li>
+  <li>Write <code>manual/H-learners.md</code>: per-task counts, quotes, misconceptions, and a recommendation (ship / revise named lesson / retest). Keep notes anonymous.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="after">12. After the checks</h2>
+<ol class="steps">
+  <li>Make sure every item in sections 4–11 has a row in its <code>manual/*.md</code> file with PASS, FAIL or NOT TESTED.</li>
+  <li>For each FAIL, open an issue or a note in <code>STATUS.md</code> with the item ID, device, steps to reproduce and screenshot.</li>
+  <li>Update the <em>Open manual checks (NOT TESTED)</em> list in <code>G7.md</code>: replace each completed line with the result and a link to its <code>manual/</code> file. Do the same for the Phase 8 checklist in <code>docs/3d-phase8-verification.md</code> (B4–B8, C1, C2) by ticking items that passed.</li>
+  <li>Commit the <code>manual/</code> folder and the updated documents. Do not commit large Instruments traces or videos.</li>
+</ol>
+
+<div class="tip"><strong>Order of priority if time is short:</strong> E (real multitouch) and C1/F1 (VoiceOver) are the checks most likely to find real problems; H Task 1 and Task 7 answer the two central learning questions. Do those first.</div>
+
+</body>
+</html>

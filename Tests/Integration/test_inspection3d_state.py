@@ -11,6 +11,15 @@ class InspectionState3DChecks(unittest.TestCase):
     def test_camera_and_slice_state(self):
         sources = [
             ROOT / "Sources/Shared/SimulationState.swift",
+            ROOT / "Sources/Shared/LabInspection.swift",
+            ROOT / "Sources/Shared/LabTools.swift",
+            ROOT / "Sources/Shared/ProjectionLab.swift",
+            ROOT / "Sources/Shared/ComparisonLab.swift",
+            ROOT / "Sources/Shared/PhysicalLab.swift",
+            ROOT / "Sources/Shared/PhysicalFluid2D.swift",
+            ROOT / "Sources/Shared/PhysicalBoundaries.swift",
+            ROOT / "Sources/Shared/CylinderExperiment.swift",
+            ROOT / "Sources/Shared/MetalDevice.swift",
             ROOT / "Sources/Shared/InspectionState3D.swift",
             ROOT / "Sources/Shared/Camera3D.swift",
         ]

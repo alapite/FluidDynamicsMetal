@@ -1,0 +1,10 @@
+step 0/1 core readings equal texture readback; stencil max |Δω| = 2.193451e-05
+30 rapid selections: final cell published, 0 slots in flight afterwards
+out-of-order completions: step 2 kept, step 1 rejected
+simulated failed command: output cleared, next selection recovers
+cold restart: stale generation 2 rejected; step-0 reading of generation 3 accepted
+pinned core A speed 0.0683 |ω| 0.1223 vs rim B speed 0.9899 |ω| 0.0361 at step 0
+running 40 steps without drawable: peak 3/3 slots, final step 40 published, 0 leaked
+opposite rotation right core ω = 0.08319092 (anticlockwise)
+maximum |stencil − solver| over all checked readings = 2.193451e-05 (≤ one half-precision ulp each)
+PASS: sampler

@@ -19,6 +19,9 @@ final class FluidSimulation {
     private(set) var finalCurl: Slab
     private(set) var pressure: Slab
     private(set) var particles: ParticleSystem
+    /// Lesson tracers, created only where offered: the Stretching material grid and the seed marker.
+    private(set) var materialGrid: MaterialGrid?
+    private(set) var seedTracer: SeedTracer?
     private var stirring: [MTLTexture] = []
     let vertices: MTLBuffer
     let indices: MTLBuffer
@@ -29,15 +32,23 @@ final class FluidSimulation {
     init(width: Int, height: Int, metal: MetalDevice = .sharedInstance) {
         self.metal = metal; self.width = width; self.height = height
         particles = ParticleSystem(metal: metal)
-        func slab(_ name: String) -> Slab { Slab(width: width, height: height, format: .rg16Float, name: name, metalDevice: metal) }
+        func slab(_ name: String, _ format: MTLPixelFormat = .rg16Float) -> Slab { Slab(width: width, height: height, format: format, name: name, metalDevice: metal) }
         velocity = slab("Velocity"); density = slab("Dye"); divergence = slab("Divergence")
-        confinementCurl = slab("Confinement curl"); finalCurl = slab("Final curl"); pressure = slab("Pressure")
+        confinementCurl = slab("Confinement curl"); finalCurl = slab("Final curl")
+        // Single precision: pressure reaches |p| ≈ 13 in the lessons, where half-precision spacing would dominate
+        // the divergence left after the correction. Same 4 bytes per texel as the rg16Float slabs.
+        pressure = slab("Pressure", Self.pressureFormat)
         vertices = metal.buffer(array: Self.vertexData, storageMode: .storageModeShared)
         indices = metal.buffer(array: Self.indexData, storageMode: .storageModeShared)
-        for name in ["advect", "advectVelocity", "applyForceVector", "applyForceScalar", "vorticity", "vorticityConfinement", "divergence", "jacobi", "gradient", "resampleField", "scriptedForce"] {
+        for name in ["advect", "advectVelocity", "applyForceVector", "applyForceScalar", "vorticity", "vorticityConfinement", "divergence", "gradient", "resampleField", "scriptedForce"] {
             shaders[name] = RenderShader(fragmentShader: name, vertexShader: "vertexShader", pixelFormat: .rg16Float, metalDevice: metal)
         }
+        for name in ["pressureRed", "pressureBlack", "resampleScalar"] {
+            shaders[name] = RenderShader(fragmentShader: name, vertexShader: "vertexShader", pixelFormat: Self.pressureFormat, metalDevice: metal)
+        }
     }
+    /// The pressure slab's format (every other slab is rg16Float).
+    nonisolated static let pressureFormat = MTLPixelFormat.r32Float
     func uniform(tuning: SimulationTuning) -> StaticData {
         let zeros: ContactTuple = (.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero)
         return StaticData(positions: zeros, impulses: zeros, impulseScalar: .zero,
@@ -60,9 +71,19 @@ final class FluidSimulation {
         halves.withUnsafeBytes { texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: width * 4) }
         return texture
     }
-    func encodeReset(command: MTLCommandBuffer, mode: SimulationMode, adjustment: ExperimentAdjustment?) {
+    /// `seed` is the shared streamline/trail seed in grid units; nil uses the lesson default.
+    func encodeReset(command: MTLCommandBuffer, mode: SimulationMode, adjustment: ExperimentAdjustment?, seed: SIMD2<Float>? = nil) {
         Slab.clearInitialFields(allTextures, commandBuffer: command)
         particles.encodeReset(command: command)
+        let size = SIMD2<Float>(Float(width), Float(height))
+        if mode == .experiment(.dyeStretching) {
+            if materialGrid == nil { materialGrid = MaterialGrid(metal: metal) }
+            materialGrid?.encodeReset(command: command, grid: size)
+        }
+        if let lesson = mode.experiment {
+            if seedTracer == nil { seedTracer = SeedTracer(metal: metal) }
+            seedTracer?.encodeReset(command: command, seed: (seed ?? PathLab.defaultSeed(for: lesson)) / size, step: 0)
+        }
         stirring.removeAll()
         if let id = mode.experiment, let adjustment {
             precondition(width == ExperimentRecipes.gridSize && height == ExperimentRecipes.gridSize)
@@ -84,12 +105,22 @@ final class FluidSimulation {
     func encodeFinalCurl(command: MTLCommandBuffer, data: StaticData) {
         pass("vorticity", command: command, data: data, sources: [velocity.ping], destination: finalCurl.pong); finalCurl.swap()
     }
+    /// Red-black over-relaxation sweeps per step (two passes each: the same 40 passes as the former 40 Jacobi iterations).
+    static let pressureSweeps = 20
+    /// Red or black passes per production step.
+    static let pressurePasses = 2 * pressureSweeps
+    /// `pressurePasses` alternates red and black passes starting with red; the production default is 40.
+    /// `trace` (Fluid Lab D1) copies each stage into its own textures before the slab is reused; it
+    /// never changes what the step computes.
     func encodeStep(command: MTLCommandBuffer, tuning: SimulationTuning, contacts: [FluidContact] = [], radius: Float? = nil,
-                    mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int) {
+                    mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int,
+                    pressurePasses: Int = FluidSimulation.pressurePasses, trace: ProjectionTrace? = nil) {
         var data = uniform(tuning: tuning)
+        trace?.record(.start, from: velocity.ping, command: command)
         pass("advectVelocity", command: command, data: data, sources: [velocity.ping, velocity.ping], destination: velocity.pong); velocity.swap()
         pass("advect", command: command, data: data, sources: [velocity.ping, density.ping], destination: density.pong); density.swap()
-        particles.encodeAdvance(command: command, velocity: velocity.ping)
+        trace?.record(.transportedVelocity, from: velocity.ping, command: command)
+        trace?.record(.transportedDye, from: density.ping, command: command)
         if mode == .freePlay {
             for batch in Renderer.contactBatches(contacts) {
                 Renderer.writeContacts(batch, tuning: tuning, radius: radius ?? tuning.radius, to: &data)
@@ -100,13 +131,26 @@ final class FluidSimulation {
             data.impulseScalar.x = ExperimentRecipes.stirringAmplitude(step: step, adjustment: adjustment)
             pass("scriptedForce", command: command, data: data, sources: [velocity.ping, stirring[step / ExperimentRecipes.phaseLength]], destination: velocity.pong); velocity.swap()
         }
+        trace?.record(.forced, from: velocity.ping, command: command)
         pass("vorticity", command: command, data: data, sources: [velocity.ping], destination: confinementCurl.pong); confinementCurl.swap()
         pass("vorticityConfinement", command: command, data: data, sources: [velocity.ping, confinementCurl.ping], destination: velocity.pong); velocity.swap()
+        trace?.record(.confined, from: velocity.ping, command: command)
         pass("divergence", command: command, data: data, sources: [velocity.ping], destination: divergence.pong); divergence.swap()
-        for _ in 0..<40 {
-            pass("jacobi", command: command, data: data, sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
+        trace?.record(.divergence, from: divergence.ping, command: command)
+        // Warm start: the pressure solve begins from the previous step's final pressure (zero after a reset).
+        trace?.recordPressure(after: 0, from: pressure.ping, command: command)
+        for index in 0..<max(0, pressurePasses) {
+            pass(index.isMultiple(of: 2) ? "pressureRed" : "pressureBlack", command: command, data: data,
+                 sources: [pressure.ping, divergence.ping], destination: pressure.pong); pressure.swap()
+            trace?.recordPressure(after: index + 1, from: pressure.ping, command: command)
         }
         pass("gradient", command: command, data: data, sources: [pressure.ping, velocity.ping], destination: velocity.pong); velocity.swap()
+        trace?.record(.corrected, from: velocity.ping, command: command)
+        // Passive markers, the material grid and the seed trail move with the pressure-corrected
+        // velocity, the most nearly divergence-free field of the step.
+        particles.encodeAdvance(command: command, velocity: velocity.ping)
+        if mode == .experiment(.dyeStretching) { materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step) }
+        if mode.experiment != nil { seedTracer?.encodeAdvance(command: command, velocity: velocity.ping) }
         encodeFinalCurl(command: command, data: data)
     }
     func field(_ field: DisplayField) -> MTLTexture {
@@ -118,11 +162,12 @@ final class FluidSimulation {
         }
     }
     func encodeResample(from old: FluidSimulation, command: MTLCommandBuffer) {
-        particles = old.particles
+        particles = old.particles; materialGrid = old.materialGrid; seedTracer = old.seedTracer
         for (index, pair) in zip(old.slabs, slabs).enumerated() {
             var scale = index == 0 ? SIMD2<Float>(Float(width) / Float(old.width), Float(height) / Float(old.height)) : SIMD2<Float>(repeating: 1)
+            let shader = pair.1 === pressure ? shaders["resampleScalar"]! : shaders["resampleField"]!
             for target in [pair.1.ping!, pair.1.pong!] {
-                shaders["resampleField"]!.calculateWithCommandBuffer(buffer: command, indices: indices, count: 6, texture: target) { encoder in
+                shader.calculateWithCommandBuffer(buffer: command, indices: indices, count: 6, texture: target) { encoder in
                     encoder.setVertexBuffer(self.vertices, offset: 0, index: 0)
                     encoder.setFragmentTexture(pair.0.ping, index: 0)
                     encoder.setFragmentBytes(&scale, length: MemoryLayout<SIMD2<Float>>.stride, index: 0)

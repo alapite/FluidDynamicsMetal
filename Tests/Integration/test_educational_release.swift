@@ -51,6 +51,11 @@ import simd
                 let blit = cmd.makeBlitCommandEncoder()!
                 blit.copy(from: texture, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0), sourceSize: MTLSize(width: texture.width, height: texture.height, depth: 1), to: buffer, destinationOffset: 0, destinationBytesPerRow: texture.width * 4, destinationBytesPerImage: buffer.length); blit.endEncoding()
             }
+            // r32Float (pressure) is one float per texel; reading it as halves would compare NaN bit patterns.
+            if texture.pixelFormat == .r32Float {
+                let floats = buffer.contents().bindMemory(to: Float.self, capacity: buffer.length / 4)
+                return Array(UnsafeBufferPointer(start: floats, count: buffer.length / 4))
+            }
             let ptr = buffer.contents().bindMemory(to: Float16.self, capacity: buffer.length / 2)
             return (0..<buffer.length / 2).map { Float(ptr[$0]) }
         }
@@ -61,9 +66,14 @@ import simd
             return Array(UnsafeBufferPointer(start: ptr, count: copy.length / 4))
         }
         func fill(_ texture: MTLTexture, _ value: (Int, Int) -> SIMD2<Float>) {
-            var halves = [Float16](); halves.reserveCapacity(texture.width * texture.height * 2)
-            for y in 0..<texture.height { for x in 0..<texture.width { let v = value(x, y); halves.append(Float16(v.x)); halves.append(Float16(v.y)) } }
-            let seed = device.makeBuffer(bytes: halves, length: halves.count * 2, options: .storageModeShared)!
+            // rg16Float slabs take (x, y) halves; the r32Float pressure slab takes x as a float. Both are 4 bytes per texel.
+            var bytes = [UInt8](); bytes.reserveCapacity(texture.width * texture.height * 4)
+            for y in 0..<texture.height { for x in 0..<texture.width {
+                let v = value(x, y)
+                if texture.pixelFormat == .r32Float { withUnsafeBytes(of: v.x) { bytes += $0 } }
+                else { withUnsafeBytes(of: Float16(v.x)) { bytes += $0 }; withUnsafeBytes(of: Float16(v.y)) { bytes += $0 } }
+            } }
+            let seed = device.makeBuffer(bytes: bytes, length: bytes.count, options: .storageModeShared)!
             _ = command { cmd in let blit = cmd.makeBlitCommandEncoder()!; blit.copy(from: seed, sourceOffset: 0, sourceBytesPerRow: texture.width * 4, sourceBytesPerImage: seed.length, sourceSize: MTLSize(width: texture.width, height: texture.height, depth: 1), to: texture, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0)); blit.endEncoding() }
         }
         func imageTexture(_ width: Int = 256, _ height: Int = 256) -> MTLTexture {
@@ -386,6 +396,7 @@ import simd
         } }
         report.append("PASS Free Play resize preserves normalized particles and recomputes display curl")
         var lessonMeasurements: [String: [Float]] = [:]
+        var lessonShifts: [String: SIMD2<Float>] = [:]
         func centroid(_ data: [Float]) -> SIMD2<Float> {
             var sum: Float = 0; var center = SIMD2<Float>.zero
             for y in 0..<256 { for x in 0..<256 { let c = data[(y * 256 + x) * 2]; sum += c; center += SIMD2<Float>(Float(x) + 0.5, Float(y) + 0.5) * c } }
@@ -442,6 +453,7 @@ import simd
                 } }
                 let key = "\(lesson.rawValue)-\(lesson.choices.firstIndex(of: adjustment)!)"
                 lessonMeasurements[key] = [simd_length(centroid(at120Dye) - start)]
+                lessonShifts[key] = centroid(at120Dye) - start
                 if lesson == .dyeStretching {
                     // Length of each vertical material line on the particle lattice.
                     let points = buffer(sim.particles.positions)
@@ -465,8 +477,11 @@ import simd
             }
         }
         require(lessonMeasurements["0-2"]![0] > lessonMeasurements["0-0"]![0], "Faster advection must move farther at step 120")
-        require(abs(lessonMeasurements["1-0"]![0] - lessonMeasurements["1-1"]![0]) > 0.005, "Reversing vortex must change dye-region movement")
+        // Compare the displacement vectors, not only their lengths: with the red-black pressure solve the two
+        // rotations move the dye about equally far by step 120 but in clearly different directions.
+        require(simd_length(lessonShifts["1-0"]! - lessonShifts["1-1"]!) > 0.005, "Reversing vortex must change dye-region movement")
         require(lessonMeasurements["2-2"]![1] > lessonMeasurements["2-0"]![1] * 1.02, "Strong stirring must stretch material lines more than gentle")
+        report.append("Two vortices dye-centroid shift at step 120: same \(lessonShifts["1-0"]!), opposite \(lessonShifts["1-1"]!)")
         report.append("PASS reproducibility, manual/running equivalence, display/viewport isolation, final curl, lesson observations")
         report.append("PASS: educational production engine")
         let text = report.joined(separator: "\n") + "\n"

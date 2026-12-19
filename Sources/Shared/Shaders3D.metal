@@ -1665,3 +1665,293 @@ kernel void fluid3DFinalizeReduction(
     }
     if (lane == 0) { result[0] = values[0]; }
 }
+
+// MARK: - Volume, clip plane and streamtubes (docs/3d-volume-contract.md)
+
+// Must match VolumeRenderer3D.Uniforms: clipToWorld@0, viewport@64, march@80, clip@96; stride 112.
+struct Fluid3DVolumeUniforms {
+    float4x4 clipToWorld;
+    float4 viewport;   // originX, originY, width, height (pixels)
+    float4 march;      // absorption κ, step length Δs, termination transmittance, 0
+    float4 clip;       // depth, normal axis (0 x, 1 y, 2 z), mode (0 off, 1 keep ≥, 2 keep ≤), 0
+};
+
+struct Fluid3DVolumeOutput {
+    float4 position [[position]];
+};
+
+vertex Fluid3DVolumeOutput fluid3DVolumeVertex(uint vertexID [[vertex_id]]) {
+    // One triangle covering the viewport.
+    float2 corner = float2(float((vertexID << 1u) & 2u), float(vertexID & 2u));
+    Fluid3DVolumeOutput output;
+    output.position = float4(corner * 2.0f - 1.0f, 0.0f, 1.0f);
+    return output;
+}
+
+inline float3 fluid3DUnproject(float4x4 clipToWorld, float2 ndc, float depth) {
+    float4 h = clipToWorld * float4(ndc, depth, 1.0f);
+    return h.xyz / h.w;
+}
+
+// Narrows [t0, t1] to origin + t·direction within lo ≤ coordinate ≤ hi. A ray
+// parallel to the slab stays inside only when its origin lies inside, inclusive.
+inline bool fluid3DClipSlab(float origin, float direction, float lo, float hi, thread float &t0, thread float &t1) {
+    if (fabs(direction) < 1e-12f) {
+        return origin >= lo && origin <= hi;
+    }
+    float a = (lo - origin) / direction;
+    float b = (hi - origin) / direction;
+    t0 = max(t0, min(a, b));
+    t1 = min(t1, max(a, b));
+    return true;
+}
+
+// The contract's trilinear sampler (fluid3DSampleSpatial) on a sample-access texture,
+// for devices without 32-bit float filtering.
+inline float fluid3DSampleSpatialManual(texture3d<float> dye, float3 worldPosition) {
+    float3 extent = float3(float(dye.get_width()), float(dye.get_height()), float(dye.get_depth()));
+    float3 coordinate = clamp(worldPosition * extent - 0.5f, 0.0f, extent - 1.0f);
+    int3 lower = int3(floor(coordinate));
+    int3 upper = min(lower + 1, int3(extent) - 1);
+    float3 f = coordinate - float3(lower);
+    float c000 = dye.read(uint3(lower.x, lower.y, lower.z)).x;
+    float c100 = dye.read(uint3(upper.x, lower.y, lower.z)).x;
+    float c010 = dye.read(uint3(lower.x, upper.y, lower.z)).x;
+    float c110 = dye.read(uint3(upper.x, upper.y, lower.z)).x;
+    float c001 = dye.read(uint3(lower.x, lower.y, upper.z)).x;
+    float c101 = dye.read(uint3(upper.x, lower.y, upper.z)).x;
+    float c011 = dye.read(uint3(lower.x, upper.y, upper.z)).x;
+    float c111 = dye.read(uint3(upper.x, upper.y, upper.z)).x;
+    return mix(mix(mix(c000, c100, f.x), mix(c010, c110, f.x), f.y),
+               mix(mix(c001, c101, f.x), mix(c011, c111, f.x), f.y), f.z);
+}
+
+inline float4 fluid3DMarchVolume(
+    float2 pixel,
+    texture3d<float> dye,
+    depth2d<float, access::read> sceneDepth,
+    sampler dyeSampler,
+    constant Fluid3DVolumeUniforms &uniforms,
+    constant Fluid3DSlicePalette &palette,
+    bool hardwareFiltering) {
+    // Reduced rays: one ray at the centre of each rayScale × rayScale block of the full viewport.
+    if (uniforms.march.w > 1.0f) {
+        pixel = uniforms.viewport.xy + pixel * uniforms.march.w;
+    }
+    float2 ndc = float2((pixel.x - uniforms.viewport.x) / uniforms.viewport.z * 2.0f - 1.0f,
+                        1.0f - (pixel.y - uniforms.viewport.y) / uniforms.viewport.w * 2.0f);
+    float3 nearPoint = fluid3DUnproject(uniforms.clipToWorld, ndc, 0.0f);
+    float3 farPoint = fluid3DUnproject(uniforms.clipToWorld, ndc, 1.0f);
+    float3 direction = farPoint - nearPoint;
+    float rayLength = length(direction);
+    if (!(rayLength > 0.0f) || !isfinite(rayLength) || !all(isfinite(nearPoint))) {
+        return float4(0.0f);
+    }
+    direction /= rayLength;
+    float t0 = 0.0f;
+    float t1 = rayLength;
+    uint2 depthTexel = min(uint2(pixel), uint2(sceneDepth.get_width() - 1u, sceneDepth.get_height() - 1u));
+    float opaqueDepth = sceneDepth.read(depthTexel);
+    if (opaqueDepth < 1.0f) {
+        float3 hit = fluid3DUnproject(uniforms.clipToWorld, ndc, opaqueDepth);
+        t1 = min(t1, dot(hit - nearPoint, direction));
+    }
+    bool inside = true;
+    for (int axis = 0; axis < 3; ++axis) {
+        inside = inside && fluid3DClipSlab(nearPoint[axis], direction[axis], 0.0f, 1.0f, t0, t1);
+    }
+    uint clipMode = uint(uniforms.clip.z + 0.5f);
+    if (clipMode != 0u) {
+        int axis = int(uniforms.clip.y + 0.5f);
+        float lo = clipMode == 1u ? uniforms.clip.x : -1.0f;
+        float hi = clipMode == 1u ? 2.0f : uniforms.clip.x;
+        inside = inside && fluid3DClipSlab(nearPoint[axis], direction[axis], lo, hi, t0, t1);
+    }
+    if (!inside || !(t1 > t0)) {
+        return float4(0.0f);
+    }
+    float pathLength = t1 - t0;
+    int count = clamp(int(ceil(pathLength / uniforms.march.y)), 1, 4096);
+    float segment = pathLength / float(count);
+    float transmittance = 1.0f;
+    float3 colour = float3(0.0f);
+    for (int index = 0; index < count; ++index) {
+        float3 position = nearPoint + direction * (t0 + (float(index) + 0.5f) * segment);
+        float concentration = hardwareFiltering
+            ? dye.sample(dyeSampler, position).x
+            : fluid3DSampleSpatialManual(dye, position);
+        float c = clamp(concentration, 0.0f, 1.0f);
+        float alpha = 1.0f - exp(-uniforms.march.x * c * segment);
+        colour += transmittance * alpha * fluid3DEncodedPaletteColor(c, palette);
+        transmittance *= 1.0f - alpha;
+        if (transmittance <= uniforms.march.z) {
+            break;
+        }
+    }
+    float4 result = float4(colour, 1.0f - transmittance);
+    return all(isfinite(result)) ? result : float4(0.0f);
+}
+
+fragment float4 fluid3DVolumeFragment(
+    Fluid3DVolumeOutput input [[stage_in]],
+    texture3d<float> dye [[texture(0)]],
+    depth2d<float, access::read> sceneDepth [[texture(1)]],
+    sampler dyeSampler [[sampler(0)]],
+    constant Fluid3DVolumeUniforms &uniforms [[buffer(0)]],
+    constant Fluid3DSlicePalette &palette [[buffer(1)]]) {
+    return fluid3DMarchVolume(input.position.xy, dye, sceneDepth, dyeSampler, uniforms, palette, true);
+}
+
+fragment float4 fluid3DVolumeFragmentManual(
+    Fluid3DVolumeOutput input [[stage_in]],
+    texture3d<float> dye [[texture(0)]],
+    depth2d<float, access::read> sceneDepth [[texture(1)]],
+    sampler dyeSampler [[sampler(0)]],
+    constant Fluid3DVolumeUniforms &uniforms [[buffer(0)]],
+    constant Fluid3DSlicePalette &palette [[buffer(1)]]) {
+    return fluid3DMarchVolume(input.position.xy, dye, sceneDepth, dyeSampler, uniforms, palette, false);
+}
+
+// Must match VolumeRenderer3D.CompositeUniforms.
+struct Fluid3DVolumeCompositeUniforms {
+    float4 viewport;   // full viewport origin and size (pixels)
+    float4 scale;      // ray scale, reduced width, reduced height, 0
+};
+
+fragment float4 fluid3DVolumeComposite(
+    Fluid3DVolumeOutput input [[stage_in]],
+    texture2d<float> reduced [[texture(0)]],
+    sampler linearSampler [[sampler(0)]],
+    constant Fluid3DVolumeCompositeUniforms &uniforms [[buffer(0)]]) {
+    float2 uv = (input.position.xy - uniforms.viewport.xy) / (uniforms.scale.x * uniforms.scale.yz);
+    return reduced.sample(linearSampler, uv);
+}
+
+// Must match Streamtubes3D.TraceUniforms.
+struct Fluid3DStreamtubeTraceUniforms {
+    float4 params;   // step length, minimum speed, spacing, 0
+    uint4 grid;      // nx, ny, nz, maximum segments
+};
+
+kernel void fluid3DTraceStreamtubes(
+    constant Fluid3DStreamtubeTraceUniforms &uniforms [[buffer(0)]],
+    constant float4 *seeds [[buffer(1)]],
+    device float4 *points [[buffer(2)]],
+    device uint *counts [[buffer(3)]],
+    texture3d<float, access::read> u [[texture(0)]],
+    texture3d<float, access::read> v [[texture(1)]],
+    texture3d<float, access::read> w [[texture(2)]],
+    uint seed [[thread_position_in_grid]]) {
+    if (seed >= 32u) {
+        return;
+    }
+    uint maximum = uniforms.grid.w;
+    uint base = seed * (maximum + 1u);
+    float stepLength = uniforms.params.x;
+    float minimumSpeed = uniforms.params.y;
+    float spacing = uniforms.params.z;
+    float3 domainCells = float3(uniforms.grid.xyz);
+    float3 extent = spacing * domainCells;
+    float3 p = seeds[seed].xyz;
+    points[base] = float4(p, 1.0f);
+    uint count = 0u;
+    for (uint index = 0u; index < maximum; ++index) {
+        float3 v0 = sampleVelocity(u, v, w, p, spacing, domainCells);
+        float speed0 = length(v0);
+        if (!isfinite(speed0) || speed0 < minimumSpeed) {
+            break;
+        }
+        // Clamp like the tracer integrator: outside the cube the reflected extension mirrors the flow.
+        float3 midpoint = clamp(p + 0.5f * stepLength * (v0 / speed0), float3(0.0f), extent);
+        float3 v1 = sampleVelocity(u, v, w, midpoint, spacing, domainCells);
+        float speed1 = length(v1);
+        if (!isfinite(speed1) || speed1 < minimumSpeed) {
+            break;
+        }
+        float3 direction = v1 / speed1;
+        float s = stepLength;
+        for (int axis = 0; axis < 3; ++axis) {
+            if (direction[axis] > 0.0f && p[axis] + s * direction[axis] > extent[axis]) {
+                s = min(s, (extent[axis] - p[axis]) / direction[axis]);
+            } else if (direction[axis] < 0.0f && p[axis] + s * direction[axis] < 0.0f) {
+                s = min(s, -p[axis] / direction[axis]);
+            }
+        }
+        if (!(s > 0.0f)) {
+            break;
+        }
+        bool exits = s < stepLength;
+        p = clamp(p + s * direction, float3(0.0f), extent);
+        count += 1u;
+        points[base + count] = float4(p, 1.0f);
+        if (exits) {
+            break;
+        }
+    }
+    counts[seed] = count;
+}
+
+// Must match Streamtubes3D.DrawUniforms.
+struct Fluid3DStreamtubeDrawUniforms {
+    float4x4 worldToClip;
+    float4 eye;      // xyz eye, w radius
+    uint4 layout;    // seed count, maximum segments, sides, points per tube
+};
+
+struct Fluid3DStreamtubeOutput {
+    float4 position [[position]];
+    float3 normal [[user(locn0)]];
+    float3 toEye [[user(locn1)]];
+};
+
+vertex Fluid3DStreamtubeOutput fluid3DStreamtubeVertex(
+    uint vertexID [[vertex_id]],
+    constant Fluid3DStreamtubeDrawUniforms &uniforms [[buffer(0)]],
+    const device float4 *points [[buffer(1)]],
+    const device uint *counts [[buffer(2)]]) {
+    uint sides = uniforms.layout.z;
+    uint perSegment = sides * 6u;
+    uint perSeed = uniforms.layout.y * perSegment;
+    uint seed = vertexID / perSeed;
+    uint withinSeed = vertexID % perSeed;
+    uint segment = withinSeed / perSegment;
+    uint withinSegment = withinSeed % perSegment;
+    uint side = withinSegment / 6u;
+    uint corner = withinSegment % 6u;
+    Fluid3DStreamtubeOutput output;
+    output.normal = float3(0.0f, 0.0f, 1.0f);
+    output.toEye = float3(0.0f, 0.0f, 1.0f);
+    uint count = seed < uniforms.layout.x ? min(counts[seed], uniforms.layout.y) : 0u;
+    if (segment >= count) {
+        output.position = float4(2.0f, 2.0f, 2.0f, 1.0f);   // outside the clip volume
+        return output;
+    }
+    // Two triangles per side quad: (0,0) (1,0) (0,1) / (0,1) (1,0) (1,1) as (end, ring step).
+    const uint2 quad[6] = { uint2(0u, 0u), uint2(1u, 0u), uint2(0u, 1u), uint2(0u, 1u), uint2(1u, 0u), uint2(1u, 1u) };
+    uint end = quad[corner].x;
+    uint ring = side + quad[corner].y;
+    uint base = seed * uniforms.layout.w;
+    uint pointIndex = segment + end;
+    float3 p = points[base + pointIndex].xyz;
+    float3 previous = points[base + (pointIndex > 0u ? pointIndex - 1u : 0u)].xyz;
+    float3 next = points[base + min(pointIndex + 1u, count)].xyz;
+    float3 tangent = next - previous;
+    tangent = length(tangent) > 0.0f ? normalize(tangent) : float3(1.0f, 0.0f, 0.0f);
+    float3 reference = fabs(tangent.y) < 0.9f ? float3(0.0f, 1.0f, 0.0f) : float3(1.0f, 0.0f, 0.0f);
+    float3 first = normalize(cross(tangent, reference));
+    float3 second = cross(tangent, first);
+    float angle = 2.0f * M_PI_F * float(ring) / float(sides);
+    float3 normal = cos(angle) * first + sin(angle) * second;
+    float3 world = p + uniforms.eye.w * normal;
+    output.position = uniforms.worldToClip * float4(world, 1.0f);
+    output.normal = normal;
+    output.toEye = uniforms.eye.xyz - world;
+    return output;
+}
+
+fragment float4 fluid3DStreamtubeFragment(Fluid3DStreamtubeOutput input [[stage_in]]) {
+    // Headlight shading so the round tube reads as a tube; #8CE99A base colour.
+    float facing = fabs(dot(normalize(input.normal), normalize(input.toEye)));
+    float3 base = float3(140.0f, 233.0f, 154.0f) / 255.0f;
+    return float4(base * (0.35f + 0.65f * facing), 1.0f);
+}
