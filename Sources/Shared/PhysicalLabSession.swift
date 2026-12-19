@@ -87,10 +87,27 @@ final class PhysicalLabSession {
         }
     }
 
+    /// Fixed MAC faces away from inlet, outlet and cylinder in all offered presets.
+    /// Called only at the existing idle sampling point; no field copy or GPU wait.
+    private func faceViscosity() -> SIMD2<Float> {
+        let nx = setup.nx, i = nx / 2
+        let u = solver.u.contents().assumingMemoryBound(to: Float.self)
+        let v = solver.v.contents().assumingMemoryBound(to: Float.self)
+        let dx = Float(setup.dx), dy = Float(setup.dy)
+        func viscous(_ a: UnsafePointer<Float>, _ k: Int, _ stride: Int, _ south: Float) -> Float {
+            let xx = (a[k+1] - 2*a[k] + a[k-1]) / (dx*dx)
+            let yy = (a[k+stride] - 2*a[k] + south) / (dy*dy)
+            return Float(setup.nu) * (xx + yy)
+        }
+        let south = setup.y == .periodic ? u[(setup.ny-1)*(nx+1)+i] : -u[i]
+        return SIMD2(viscous(u, i, nx+1, south), viscous(v, nx+i, nx, v[i]))
+    }
+
     /// Reads the latest record and the fields. Call only when no command buffer of this session is in flight.
     func sample() -> PhysicalSample {
         let state = solver.state, record = solver.latest, cg = solver.solver
         var s = PhysicalSample()
+        s.faceViscosity = faceViscosity()
         s.time = Double(state.time); s.dt = Double(record.dt); s.steps = Int(state.step)
         s.energy = Double(record.energy); s.initialEnergy = Double(solver.record(step: 0).energy)
         s.divergenceRMS = Double(record.divergenceRMS)

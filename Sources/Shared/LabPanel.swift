@@ -393,6 +393,10 @@ extension LabPanelModel {
             LabPanelButton(id: "lab.physical.restart", title: "Restart", accessibilityLabel: "Restart the experiment from t = 0")
         ]))
         items.append(.text(id: "lab.physical.readout", text: PhysicalCopy.readout(lab), prominent: false))
+        if let v = lab.latest?.faceViscosity {
+            items.append(.text(id: "vision.physical.viscosity",
+                               text: "ν∇²u at mid-column: u-face row 0, v-face row 1 = \(ProbeReading.pair(v)) L/T². Periodic wrap or reflected no-slip ghost below u.", prominent: false))
+        }
         let feedback = PhysicalCopy.feedback(lab)
         if !feedback.isEmpty { items.append(.text(id: "lab.physical.feedback", text: feedback, prominent: false)) }
         let plot = Self.physicalPlot(lab)

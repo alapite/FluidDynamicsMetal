@@ -109,3 +109,7 @@ Logs are in `docs/verification/fluid-lab/logs/lab-physical-*.log`.
 ## Claims allowed
 
 Only quantities verified by these benchmarks are presented as physical. The lab may say that a viscosity ν produces a measured decay, profile or shedding frequency **in this solver and regime**. It may not claim accuracy outside the tested resolutions, Reynolds numbers or geometries, turbulence, or equivalence to the legacy lesson solver's step counts and damping.
+
+## Face viscosity readout
+
+At a completed physical sample, the inspector reports ν times the five-point Laplacian at u(nx/2,0) and v(nx/2,1), in L/T². These are distinct staggered faces, not a collocated vector. Each second difference uses its own squared spacing. The south u neighbour wraps to ny−1 for periodic y, or is −u(nx/2,0) at a stationary wall. The south v neighbour is the stored normal face. These fixed stencils avoid the cylinder and inlet/outlet for all offered settings.

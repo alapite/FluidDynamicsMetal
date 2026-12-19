@@ -84,6 +84,7 @@ struct PhysicalTracePoint: Equatable, Sendable {
 
 /// One measured sample, read back after a command buffer completed.
 struct PhysicalSample: Equatable, Sendable {
+    var faceViscosity: SIMD2<Float>?
     var time = 0.0, dt = 0.0, steps = 0
     var energy = 0.0, initialEnergy = 0.0
     var divergenceRMS = 0.0, iterationsPerSolve = 0.0, unconverged = 0
