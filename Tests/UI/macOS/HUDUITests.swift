@@ -1675,6 +1675,13 @@ final class HUDUITests: XCTestCase {
         app.checkBoxes["lab.probe.inspect"].click()
         clickCanvas(CGVector(dx: 0.5, dy: 0.5))
         waitForText("lab.probe.readout", containing: paused.lowercased())
+        app.checkBoxes["vision.operators.show"].click()
+        waitForText("vision.operators.values", containing: "tr J")
+        waitForText("vision.operators.result", containing: "Need one more step")
+        app.buttons["vision.operators.term.4"].click()
+        XCTAssertTrue(app.staticTexts["vision.operators.key"].exists)
+        XCTAssertEqual(readout("stepCount"), paused)
+        app.checkBoxes["vision.operators.show"].click()
         // Measure circulation and release a material grid without resetting the fluid.
         app.checkBoxes["lab.loop.show"].click()
         waitForText("lab.loop.readout", containing: "∮ u·dl")

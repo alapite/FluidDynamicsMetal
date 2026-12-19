@@ -1,5 +1,15 @@
 import UIKit
 
+private final class OperatorView: UIView {
+    var diagram: OperatorDiagram? { didSet { setNeedsDisplay() } }
+    override func draw(_ rect: CGRect) {
+        guard let c = UIGraphicsGetCurrentContext() else { return }
+        c.translateBy(x: 0, y: bounds.height)
+        c.scaleBy(x: 1, y: -1)
+        diagram?.draw(c, in: bounds)
+    }
+}
+
 /// Renders the shared `LabPanelModel` with UIKit controls. Controls are reused while the panel's structure is
 /// unchanged, so VoiceOver focus survives readout updates.
 final class LabPanelView: UIStackView {
@@ -71,6 +81,12 @@ final class LabPanelView: UIStackView {
 
     private func make(_ item: LabPanelItem) -> UIView {
         switch item {
+        case .diagram:
+            let view = OperatorView()
+            view.backgroundColor = .clear
+            view.accessibilityIdentifier = item.id
+            view.heightAnchor.constraint(equalToConstant: 150).isActive = true
+            return view
         case .heading(let id, _):
             let heading = label(.headline); heading.accessibilityIdentifier = id; heading.accessibilityTraits = .header
             return heading
@@ -121,6 +137,7 @@ final class LabPanelView: UIStackView {
     private func update(_ item: LabPanelItem) {
         guard let view = itemViews[item.id] else { return }
         switch item {
+        case .diagram(let diagram): (view as? OperatorView)?.diagram = diagram
         case .heading(_, let text):
             (view as? UILabel)?.text = text
         case .text(_, let text, _):

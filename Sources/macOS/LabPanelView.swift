@@ -1,5 +1,12 @@
 import Cocoa
 
+private final class OperatorView: NSView {
+    var diagram: OperatorDiagram? { didSet { needsDisplay = true } }
+    override func draw(_ dirtyRect: NSRect) {
+        if let c = NSGraphicsContext.current?.cgContext { diagram?.draw(c, in: bounds) }
+    }
+}
+
 /// Renders the shared `LabPanelModel` with AppKit controls. Controls are reused while the panel's structure is
 /// unchanged, so focus and VoiceOver position survive readout updates.
 final class LabPanelView: NSStackView {
@@ -39,7 +46,7 @@ final class LabPanelView: NSStackView {
             for item in section.items {
                 let view = make(item)
                 group.addArrangedSubview(view)
-                if view is NSTextField || view is NSStackView || view is NSSegmentedControl || view is LabPlotView {
+                if view is NSTextField || view is NSStackView || view is NSSegmentedControl || view is LabPlotView || view is OperatorView {
                     view.widthAnchor.constraint(equalTo: group.widthAnchor).isActive = true
                 }
                 itemViews[item.id] = view
@@ -49,6 +56,11 @@ final class LabPanelView: NSStackView {
 
     private func make(_ item: LabPanelItem) -> NSView {
         switch item {
+        case .diagram:
+            let view = OperatorView()
+            view.setAccessibilityIdentifier(item.id)
+            view.heightAnchor.constraint(equalToConstant: 150).isActive = true
+            return view
         case .heading(let id, _):
             let field = NSTextField(labelWithString: "")
             field.font = .boldSystemFont(ofSize: NSFont.systemFontSize); field.setAccessibilityIdentifier(id)
@@ -99,6 +111,7 @@ final class LabPanelView: NSStackView {
     private func update(_ item: LabPanelItem) {
         guard let view = itemViews[item.id] else { return }
         switch item {
+        case .diagram(let diagram): (view as? OperatorView)?.diagram = diagram
         case .heading(_, let text):
             (view as? NSTextField)?.stringValue = text
         case .text(_, let text, _):

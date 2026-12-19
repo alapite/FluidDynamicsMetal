@@ -21,6 +21,7 @@ struct LabPlotSeries: Equatable, Sendable {
 }
 
 enum LabPanelItem: Equatable, Sendable {
+    case diagram(OperatorDiagram)
     case heading(id: String, text: String)
     /// Wrapping text; `prominent` uses the prompt style.
     case text(id: String, text: String, prominent: Bool)
@@ -34,6 +35,7 @@ enum LabPanelItem: Equatable, Sendable {
 
     var id: String {
         switch self {
+        case .diagram(let d): return d.glyph == 3 ? "vision.operators.comparison" : "vision.operators.diagram"
         case .heading(let id, _), .text(let id, _, _), .toggle(let id, _, _, _), .choice(let id, _, _, _, _), .buttons(let id, _),
              .plot(let id, _, _, _, _): return id
         }
@@ -41,6 +43,7 @@ enum LabPanelItem: Equatable, Sendable {
     /// Identity of the native control this item needs; values may change without rebuilding it.
     var structure: String {
         switch self {
+        case .diagram: return id
         case .heading(let id, _): return "h:" + id
         case .text(let id, _, let prominent): return "t:\(id):\(prominent)"
         case .toggle(let id, _, _, _): return "s:" + id
@@ -88,6 +91,7 @@ struct LabPanelModel: Equatable, Sendable {
             return
         }
         if let input = Self.input(state) { sections.append(input) }
+        if state.showsProbe && state.workspaceView == .investigate { sections.append(Self.operators(state)) }
         if state.workspaceView == .learn, let learn = Self.learn(state) { sections.append(learn) }
         if state.offersGrid { sections.append(Self.grid(state, enabled: lessonActive)) }
         if state.offersPaths { sections.append(Self.paths(state, enabled: lessonActive)) }
@@ -104,6 +108,52 @@ struct LabPanelModel: Equatable, Sendable {
             ]))
         }
         self.sections = sections.filter { Self.visible($0.id, in: state) }
+    }
+
+    private static func operators(_ state: SimulationState) -> LabPanelSection {
+        var items: [LabPanelItem] = [.toggle(id: "vision.operators.show", title: "Magnify 3×3", on: state.magnifying, enabled: true)]
+        if state.magnifying {
+            let lab = state.lab
+            let reading = lab.current.flatMap { $0.id == lab.snapshotID(step: state.stepCount) ? $0 : nil }
+            let status = lab.unavailable ? "Unavailable: probe failed" : (lab.selection == nil ? "Select a cell" : "Pending")
+            items.append(.text(id: "vision.operators.question",
+                               text: "Which local rate is largest here? Predict, then move one cell right and compare.", prominent: true))
+            if state.mode.experiment != nil {
+                let names = ["Spin", "Area", "Shape"]
+                items.append(.choice(id: "vision.operators.predict", label: "Largest rate", titles: names,
+                                     selected: state.operatorPrediction, compact: true))
+                guard let prediction = state.operatorPrediction else {
+                    return LabPanelSection(id: "vision.operators", items: items)
+                }
+                var feedback = status
+                if let s = reading?.stencil, let spin = reading?.spin {
+                    let rates = [abs(spin), abs(s.divergence)/2, s.stretch]
+                    let largest = rates.max()
+                    let winners = rates.indices.filter { rates[$0] == largest }
+                    let result = winners.map { names[$0] }.joined(separator: " / ")
+                    feedback = "\(winners.contains(prediction) ? "Yes" : "Compare"): \(result). Wheel speed, isotropic radius rate and shape stretch (absolute, per step): " +
+                        rates.map(ProbeReading.number).joined(separator: ", ")
+                } else if reading != nil { feedback = "Unavailable: edge cell" }
+                items.append(.text(id: "vision.operators.feedback", text: feedback, prominent: false))
+            }
+            items.append(.choice(id: "vision.operators.glyph", label: "Local effect", titles: ["Area", "Shape", "Pressure"],
+                                 selected: state.operatorGlyph, compact: true))
+            let diagram = OperatorDiagram(reading: reading, glyph: state.operatorGlyph)
+            items.append(.diagram(diagram))
+            items.append(.text(id: "vision.operators.caption", text: diagram.caption, prominent: false))
+            items.append(.text(id: "vision.operators.values", text: reading?.operatorText ?? status, prominent: false))
+            items.append(.choice(id: "vision.operators.term", label: "Equation term", titles: OperatorTerm.allCases.map(\.title),
+                                 selected: state.operatorTerm.rawValue, compact: false))
+            let term = state.traceUnavailable ? "Unavailable: stage allocation failed. Retry with Step." :
+                (reading.map(state.operatorTerm.describe) ?? status)
+            items.append(.text(id: "vision.operators.result", text: term, prominent: true))
+            if state.operatorTerm == .correction {
+                let comparison = OperatorDiagram(reading: reading, glyph: 3)
+                items.append(.diagram(comparison))
+                items.append(.text(id: "vision.operators.key", text: comparison.caption, prominent: false))
+            }
+        }
+        return LabPanelSection(id: "vision.operators", items: items)
     }
 
     /// Lesson sections that carry that lesson's guided question (the Learn view).
@@ -506,6 +556,7 @@ extension Renderer {
         switch action {
         case .toggle(let id, let on):
             switch id {
+            case "vision.operators.show": setMagnifying(on)
             case "lab.grid.show": setGridShown(on)
             case "lab.grid.select": setSelectingCell(on)
             case "lab.grid.why": setShapeWhy(on)
@@ -533,6 +584,9 @@ extension Renderer {
             }
         case .choose(let id, let index):
             switch id {
+            case "vision.operators.glyph": selectGlyph(index)
+            case "vision.operators.term": selectOperatorTerm(index)
+            case "vision.operators.predict": predictOperator(index)
             case "lab.style.choice": if let value = DisplayStyle(rawValue: index) { setDisplayStyle(value) }
             case "lab.grid.predict": if let value = ShapePrediction(rawValue: index) { predictShape(value) }
             case "lab.paths.predict": if let value = PathPrediction(rawValue: index) { predictPath(value) }
