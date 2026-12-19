@@ -145,6 +145,10 @@ Free Play and all three 2D lessons support the probe, material grid, streamlines
 
 One input owner at a time receives canvas clicks and taps: brush, probe, grid cell, seed or loop. The **Canvas input** row names it, and **Return to brush** gives the canvas back. Choosing a new owner ends the current gesture. Visibility does not change: the other tools stay on screen.
 
+**Does a spinning parcel also stretch?** Restart Two interacting vortices, choose Investigate, turn on Inspect speed and spin and select the left core. Turn on **Magnify 3×3** and predict which rate is largest: Spin, Area or Shape. The nine arrows share a speed scale; the rows below list their right/up components. Switch Area to Shape without advancing. A rotating wheel alone does not imply stretching: for rigid rotation with vₓ = 1/64 and uᵧ = −1/64, curl is 1/32 per step, wheel spin is 1/64 and the strain is zero. The outlined shapes exaggerate a local rate, not the future position of dye.
+
+Press **Step** once with the magnifier open. Compare **Material acceleration** and **Pressure correction**, then move one cell: the new location needs another step for stage differences. Pressure is relative to the displayed field mean, not absolute pressure. See the [operator contract](docs/operator-contract.md). After a Mac Debug build run `python3 -m unittest discover -s Tests/Integration -p test_vision_operators.py -v`.
+
 A tool too large for the grid (the grid needs 32 cells, the loop 12) is unavailable and says why. If its resources cannot be allocated it says so, and the fluid and step stay unchanged. Turning it on again retries.
 
 **What happens to a square of fluid inside a vortex you made?** (Free Play)
