@@ -965,6 +965,12 @@ final class Renderer: NSObject, MTKViewDelegate {
                     simulation.encodeReleaseSeed(command: command, seed: state.paths.seed, step: step)
                     labTools?.trailStartStep = step
                 } else { labTools?.trailStartStep = 0 }
+                if state.paths.showsStreak, let tracer = simulation.seedTracer, tracer.streak == nil {
+                    if allocationPolicy.allow(.streakline) {
+                        tracer.streak = Streakline(metal: metal, seed: simulation.geometry.normalized(state.paths.seed), command: command)
+                    }
+                    if tracer.streak == nil { state.setStreakShown(false, failed: true) }
+                }
             } else { pendingTracerFailure = (.paths, Self.allocationFailure(.paths)) }
         }
     }
@@ -1058,6 +1064,21 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         changeCanvasTool { state.setTrailShown(value) }; labToolChanged()
     }
+    func setStreakShown(_ value: Bool) {
+        if value {
+            guard state.offersPaths, CanvasToolCapabilities.marginReason(.paths, grid: state.grid) == nil,
+                  showTracer(.paths), let tracer = simulation?.seedTracer else { stateDidChange?(); return }
+            if tracer.streak == nil {
+                let command = metal.newCommandBuffer()
+                let seed = state.grid.normalized(state.paths.seed)
+                guard allocationPolicy.allow(.streakline), let ring = Streakline(metal: metal, seed: seed, command: command)
+                else { state.setStreakShown(false, failed: true); stateDidChange?(); return }
+                tracer.streak = ring
+                command.commit()
+            }
+        }
+        changeCanvasTool { state.setStreakShown(value) }; labToolChanged()
+    }
     func setPlacingSeed(_ value: Bool) { changeCanvasTool { state.setPlacingSeed(value) }; labToolChanged(sample: false) }
     @discardableResult func placeSeed(_ point: SIMD2<Float>) -> Bool {
         guard state.placeSeed(point) else { return false }
@@ -1069,6 +1090,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     func setPathCalculation(_ value: Bool) { state.setPathCalculation(value); stateDidChange?() }
     /// Releases the seed marker again from the current seed at the current step.
     private func restartTrail() {
+        state.noteStreakReset()
         guard let simulation, simulation.seedTracer != nil else { return }
         releaseTracer(.paths, on: simulation)
     }
@@ -1246,7 +1268,8 @@ final class Renderer: NSObject, MTKViewDelegate {
                 tools.flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(state.paths.seed))
             }
             tools.flowLines.encodeDisplay(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
-                                          tracer: tracer, streamline: state.paths.showsStreamline, trail: state.paths.showsTrail)
+                                          tracer: tracer, streamline: state.paths.showsStreamline, trail: state.paths.showsTrail,
+                                          streak: state.paths.showsStreak)
         }
         if state.showsLoop, let tools = labTools {
             tools.circulation.encodeGlyph(command: command, destination: destination, viewport: viewport, pointSize: pointSize,

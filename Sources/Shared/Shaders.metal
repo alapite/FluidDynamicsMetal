@@ -799,6 +799,20 @@ fragment float4 lineFragment(LineOut in [[stage_in]]) {
 }
 
 struct SeedTracerState { float2 position; uint count; uint startStep; };
+kernel void advanceStreak(device float2 *positions [[buffer(0)]], constant float2 &seed [[buffer(1)]],
+                          constant uint &slot [[buffer(2)]], texture2d<float> velocity [[texture(0)]],
+                          uint k [[thread_position_in_grid]]) {
+    if (k == slot) { positions[k] = seed; return; }
+    if (is_null_texture(velocity)) return;
+    float2 p = positions[k];
+    if (p.x < 0) return;
+    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 grid(velocity.get_width(), velocity.get_height());
+    float2 lo = min(float2(0.5), 1.5 / grid), hi = 1 - lo;
+    float2 mid = clamp(p + 0.5 * velocity.sample(s, p).xy / grid, lo, hi);
+    float2 q = p + velocity.sample(s, mid).xy / grid;
+    positions[k] = all(q >= lo) && all(q <= hi) ? q : float2(-1);
+}
 kernel void resetSeedTracer(device SeedTracerState &tracer [[buffer(0)]], device float2 *history [[buffer(1)]],
                             constant float2 &seed [[buffer(2)]], constant uint &step [[buffer(3)]]) {
     tracer.position = seed; tracer.count = 1; tracer.startStep = step; history[0] = seed;
@@ -846,7 +860,8 @@ struct FlowLineDraw { float2 pointSize; uint maximum; uint capacity; uint stream
 vertex LineOut flowLineVertex(uint vid [[vertex_id]], uint instance [[instance_id]],
                               device const float2 *points [[buffer(0)]], device const uint2 *info [[buffer(1)]],
                               device const SeedTracerState &tracer [[buffer(2)]], device const float2 *history [[buffer(3)]],
-                              constant FlowLineDraw &d [[buffer(4)]]) {
+                              constant FlowLineDraw &d [[buffer(4)]], device const float2 *streak [[buffer(5)]],
+                              constant uint2 &order [[buffer(6)]]) {
     LineOut hidden = {float4(2, 2, 0, 1), 0, 0, float3(0), 0};
     uint m = d.maximum;
     if (instance < 2 * m) {
@@ -865,7 +880,15 @@ vertex LineOut flowLineVertex(uint vid [[vertex_id]], uint instance [[instance_i
         return lineVertex(history[(oldest + k) % d.capacity], history[(oldest + k + 1) % d.capacity], 2.6f, vid, d.pointSize,
                           float3(1.0, 0.66, 0.16), 1.0f, 0);
     }
-    return hidden;
+    k -= d.capacity - 1;
+    if (k + 1 >= order.y) return hidden;
+    float2 a = streak[(order.x + k) % 1024], b = streak[(order.x + k + 1) % 1024];
+    if (a.x < 0 || b.x < 0) return hidden;
+    // A centred dot along each adjacent pair. Thin dense releases by age for visible gaps.
+    float len = length((b-a)*d.pointSize);
+    if (len < 1e-5f || (order.y-2-k) % uint(clamp(ceil(5.0f/len),1.0f,1024.0f)) != 0) return hidden;
+    float2 halfDot = (b-a) * (1.5f/len), mid = (a+b)*0.5f;
+    return lineVertex(mid-halfDot, mid+halfDot, 4, vid, d.pointSize, float3(1,0.36,0.88), 1, 0);
 }
 // Seed marker drawn by the probe glyph pipeline (kind 3 ring) to avoid another pass.
 

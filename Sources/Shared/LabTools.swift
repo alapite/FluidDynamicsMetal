@@ -284,6 +284,9 @@ enum PathPrediction: Int, CaseIterable, Sendable {
 struct PathLab: Equatable, Sendable {
     var showsStreamline = false
     var showsTrail = false
+    var showsStreak = false
+    var streakFailure = false
+    var streakStart: Int?
     /// Mirrors `SimulationState.inputOwner == .seed`; written only by the state's owner transition.
     var placingSeed = false
     /// Shared seed for the streamline and the trail marker, grid units (y down).

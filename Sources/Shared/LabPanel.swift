@@ -273,8 +273,15 @@ struct LabPanelModel: Equatable, Sendable {
             .heading(id: "lab.paths.heading", text: LabToolCopy.pathsHeading),
             .text(id: "lab.paths.question", text: LabToolCopy.pathsQuestion, prominent: false),
             .toggle(id: "lab.paths.streamline", title: "Dashed streamline (velocity now)", on: paths.showsStreamline, enabled: true),
-            .toggle(id: "lab.paths.trail", title: "Solid trail (one marker's history)", on: paths.showsTrail, enabled: true)
+            .toggle(id: "lab.paths.trail", title: "Solid trail (one marker's history)", on: paths.showsTrail, enabled: true),
+            .toggle(id: "vision.streak.show", title: "Dotted streakline (continuous source)", on: paths.showsStreak, enabled: enabled)
         ] + unavailable(state, .paths, id: "lab.paths.unavailable")
+        if paths.streakFailure {
+            items.append(.text(id: "vision.streak.failure", text: "Unavailable: marker allocation failed. Toggle to retry.", prominent: false))
+        }
+        if paths.showsStreak, let start = paths.streakStart {
+            items.append(.text(id: "vision.streak.count", text: "Source at step \(start) · Releases retained: \(min(1024, state.stepCount-start+1)). One marker per step, newest at the seed. Exits break the line.", prominent: false))
+        }
         guard state.showsPaths else { return LabPanelSection(id: "lab.paths", items: items) }
         items += [
             .toggle(id: "lab.paths.place", title: "Place seed by clicking or tapping", on: paths.placingSeed, enabled: enabled),
@@ -296,6 +303,9 @@ struct LabPanelModel: Equatable, Sendable {
             guard paths.prediction != nil else { return LabPanelSection(id: "lab.paths", items: items) }
         }
         items.append(.text(id: "lab.paths.readout", text: LabToolCopy.pathReadout(paths), prominent: false))
+        if paths.showsStreak {
+            items.append(.text(id: "vision.streak.why", text: "Turn the flow: will all three still agree? The dots join different ages now, not one particle’s past. At 2 cells/step, a three-step-old marker travels 6 cells in steady translation. Closely spaced dots are thinned.", prominent: false))
+        }
         items.append(.toggle(id: "lab.paths.why", title: "Why?", on: paths.showsWhy, enabled: true))
         if paths.showsWhy { items.append(.text(id: "lab.paths.whyText", text: LabToolCopy.pathsWhy, prominent: false)) }
         items.append(.toggle(id: "lab.paths.calculation", title: "Show calculation", on: paths.showsCalculation, enabled: true))
@@ -563,6 +573,7 @@ extension Renderer {
             case "lab.grid.calculation": setShapeCalculation(on)
             case "lab.paths.streamline": setStreamlineShown(on)
             case "lab.paths.trail": setTrailShown(on)
+            case "vision.streak.show": setStreakShown(on)
             case "lab.paths.place": setPlacingSeed(on)
             case "lab.paths.why": setPathWhy(on)
             case "lab.paths.calculation": setPathCalculation(on)

@@ -267,7 +267,7 @@ struct SimulationState {
     var offersLoop: Bool { supports(.loop) }
     var offersStyles: Bool { !mode.is3D }
     var showsGrid: Bool { offersGrid && shape.showsGrid }
-    var showsPaths: Bool { offersPaths && (paths.showsStreamline || paths.showsTrail) }
+    var showsPaths: Bool { offersPaths && (paths.showsStreamline || paths.showsTrail || paths.showsStreak) }
     var showsLoop: Bool { offersLoop && loop.shows }
     var showsProbe: Bool { offersProbe && lab.isInspecting }
     /// Lesson-specific predictions and presets; Free Play shows readings immediately.
@@ -307,7 +307,7 @@ struct SimulationState {
         toolFailures[tool] = reason
         switch tool {
         case .grid: shape.showsGrid = false
-        case .paths: paths.showsStreamline = false; paths.showsTrail = false
+        case .paths: paths.showsStreamline = false; paths.showsTrail = false; paths.showsStreak = false
         case .loop: loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
         case .probe: lab.setInspecting(false)
         }
@@ -349,6 +349,16 @@ struct SimulationState {
     mutating func setTrailShown(_ value: Bool) {
         guard offersPaths, !value || canShow(.paths) else { return }
         paths.showsTrail = value; settleInputOwner()
+    }
+    mutating func setStreakShown(_ value: Bool, failed: Bool = false) {
+        guard offersPaths, !value || canShow(.paths) else { return }
+        paths.showsStreak = value && !failed
+        paths.streakFailure = failed
+        if paths.showsStreak && paths.streakStart == nil { paths.streakStart = stepCount }
+        settleInputOwner()
+    }
+    mutating func noteStreakReset() {
+        if paths.streakStart != nil { paths.streakStart = stepCount }
     }
     mutating func setPlacingSeed(_ value: Bool) {
         guard offersPaths, showsPaths || !value else { return }
@@ -499,6 +509,7 @@ struct SimulationState {
         guard geometry != grid else { return false }
         let toolsShown = showsGrid || showsPaths || showsLoop || showsProbe
         adoptGrid(geometry)
+        noteStreakReset()
         lab.invalidateSnapshots(grid: geometry.grid)
         shape.result.clear(); paths.result.clear(); loop.result.clear()
         projection.clearCapture()
@@ -517,7 +528,7 @@ struct SimulationState {
         for tool in CanvasTool.allCases where CanvasToolCapabilities.marginReason(tool, grid: geometry) != nil {
             switch tool {
             case .grid: shape.showsGrid = false
-            case .paths: paths.showsStreamline = false; paths.showsTrail = false
+            case .paths: paths.showsStreamline = false; paths.showsTrail = false; paths.showsStreak = false
             case .loop: loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
             case .probe: lab.setInspecting(false)
             }
@@ -580,6 +591,8 @@ struct SimulationState {
         lab.clearPinned()
         toolNotice = nil
         shape.releaseStep = 0
+        if !paths.showsStreak { paths.streakStart = nil }
+        noteStreakReset()
         shape.result.clear(); paths.result.clear(); loop.result.clear()
         projection.clearCapture()
         comparison.clearHistory(generation: lab.snapshotGeneration)

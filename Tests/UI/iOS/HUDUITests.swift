@@ -343,6 +343,8 @@ final class HUDUITests: XCTestCase {
         chooseLesson("Dye carried by a flow")
         tap(app.switches["lab.paths.streamline"])
         tap(app.switches["lab.paths.trail"])
+        tap(app.switches["vision.streak.show"])
+        waitForLabel("vision.streak.count", containing: "Releases retained: 1.")
         tap(app.buttons["lab.paths.predict.0"])
         steps(15)
         waitForLabel("lab.paths.readout", containing: "Step 15")

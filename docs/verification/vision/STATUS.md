@@ -23,5 +23,5 @@
 | 2.2 Glyphs | 2.1 | PASS | `d334f4b`, `bef284d` + `V2` | τ bound, area product, isotropy, half-curl and pressure directions | `V2.md`, `glyph.log`, `operators-4.log` | — |
 | 2.3 Equation terms | 2.2 | PASS | `7996d67`, `f0d8a9a`, `8fc6e3b` + `V2` | Five stage samples match trace; correction, acceleration, channel ghost, refusal/retry and 20 cycles (0 B growth); physical F5 passed | `.build/vision/V2/{lab-vision-operators-steps,physical}.log` | — |
 | V2 gate | 2.1–2.3 | PASS | `6dc4e44` + `V2` | Both builds, 77 state tests, focused native journeys, operators 2/2, projection 4/4, probe 6/6, invariant, V0 replay and timing passed; maximum busy ratios 1.006 disabled, 1.234 enabled | `V2.md`, `.build/vision/V2/`, `$RUN/V2.patch` (V1→V2) | Push through V2 then 3.1 |
-| 3.1 Streakline | V1 | TODO | — | — | — | Translation and switched-flow fixtures |
+| 3.1 Streakline | V1 | ACTIVE | `ac9c570` (V2 pushed) | GPU translation, switch, wrap, allocation, exit and line regressions passed | `.build/vision/V3/{streak,lines}.log` | Gate journeys |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |

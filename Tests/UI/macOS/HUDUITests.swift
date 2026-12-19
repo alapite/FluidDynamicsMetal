@@ -1779,6 +1779,8 @@ final class HUDUITests: XCTestCase {
         command("2")
         app.checkBoxes["lab.paths.streamline"].click()
         app.checkBoxes["lab.paths.trail"].click()
+        app.checkBoxes["vision.streak.show"].click()
+        waitForText("vision.streak.count", containing: "Releases retained: 1.")
         waitForText("lab.paths.prompt", containing: "dashed streamline")
         XCTAssertFalse(app.staticTexts["lab.paths.readout"].exists)
         app.buttons["lab.paths.predict.0"].click()

@@ -5,6 +5,18 @@ import simd
 /// Visual-mathematics plan V1: geometry, the allocation seam, the capability table, one input owner and
 /// release without reset. Pure state; the GPU side is checked by Tests/Integration/test_vision_workspace.py.
 final class VisionWorkspaceTests: XCTestCase {
+    func testStreakOwnsIndependentVisibilityAndRelease() {
+        var state = SimulationState()
+        state.setStreakShown(true)
+        XCTAssertTrue(state.showsPaths)
+        XCTAssertFalse(state.paths.showsTrail)
+        XCTAssertEqual(state.paths.streakStart, 0)
+        state.setTrailShown(true)
+        state.setStreakShown(false)
+        XCTAssertTrue(state.showsPaths)
+        state.setStreakShown(false, failed: true)
+        XCTAssertTrue(state.paths.showsTrail)
+    }
     private let shapes = [GridGeometry2D(width: 256, height: 256)!, GridGeometry2D(width: 320, height: 180)!,
                           GridGeometry2D(width: 181, height: 319)!]
 

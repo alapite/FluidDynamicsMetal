@@ -1,6 +1,44 @@
 import Metal
 import simd
 
+/// Normalized positions in release order. Negative coordinates mark exited parcels.
+/// Only the head slot is overwritten; the other threads each own a distinct slot.
+@MainActor
+final class Streakline {
+    static let capacity = 1024
+    let positions: MTLBuffer
+    private let pipeline: MTLComputePipelineState
+    private(set) var seed: SIMD2<Float>
+    private(set) var count = 0
+    private(set) var next = 0
+    var order: SIMD2<UInt32> { SIMD2(UInt32((next + Self.capacity - count) % Self.capacity), UInt32(count)) }
+
+    init?(metal: MetalDevice, seed: SIMD2<Float>, command: MTLCommandBuffer) {
+        guard let buffer = metal.device.makeBuffer(length: Self.capacity * 8, options: .storageModePrivate),
+              let pipeline = try? metal.createComputePipeline(computeFunctionName: "advanceStreak") else { return nil }
+        positions = buffer; self.pipeline = pipeline; self.seed = seed
+        reset(command, seed)
+    }
+    func reset(_ command: MTLCommandBuffer, _ seed: SIMD2<Float>) {
+        self.seed = seed; count = 0; next = 0
+        advance(command, nil)
+    }
+    func advance(_ command: MTLCommandBuffer, _ velocity: MTLTexture?) {
+        guard let encoder = command.makeComputeCommandEncoder() else { return }
+        var source = seed, slot = UInt32(next)
+        count = min(Self.capacity, count + 1)
+        next = (next + 1) % Self.capacity
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBuffer(positions, offset: 0, index: 0)
+        encoder.setBytes(&source, length: 8, index: 1)
+        encoder.setBytes(&slot, length: 4, index: 2)
+        encoder.setTexture(velocity, index: 0)
+        encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
+                                threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        encoder.endEncoding()
+    }
+}
+
 /// GPU ABI: matches SeedTracerState in Shaders.metal (16 bytes).
 struct SeedTracerState {
     var position: SIMD2<Float>
@@ -29,6 +67,7 @@ private struct LICParams {
 /// for the trail.
 @MainActor
 final class SeedTracer {
+    var streak: Streakline?
     let state: MTLBuffer
     let history: MTLBuffer
     private let resetPipeline: MTLComputePipelineState
@@ -46,6 +85,7 @@ final class SeedTracer {
     }
     /// `seed` is in normalized texture coordinates (y down).
     func encodeReset(command: MTLCommandBuffer, seed: SIMD2<Float>, step: Int) {
+        streak?.reset(command, seed)
         var seed = seed, start = UInt32(max(0, step))
         let encoder = command.makeComputeCommandEncoder()!
         encoder.label = "Seed tracer reset"
@@ -56,6 +96,7 @@ final class SeedTracer {
         encoder.endEncoding()
     }
     func encodeAdvance(command: MTLCommandBuffer, velocity: MTLTexture) {
+        streak?.advance(command, velocity)
         var capacity = UInt32(FlowLineLimits.trailCapacity)
         let encoder = command.makeComputeCommandEncoder()!
         encoder.label = "Seed tracer advance"
@@ -133,8 +174,8 @@ final class FlowLines {
         blit.endEncoding()
     }
     func encodeDisplay(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
-                       tracer: SeedTracer, streamline: Bool, trail: Bool) {
-        guard streamline || trail else { return }
+                       tracer: SeedTracer, streamline: Bool, trail: Bool, streak: Bool = false) {
+        guard streamline || trail || streak else { return }
         var draw = FlowLineDraw(pointSize: pointSize, streamline: streamline ? 1 : 0, trail: trail ? 1 : 0)
         let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
         encoder.label = "Streamline and trail"
@@ -142,8 +183,12 @@ final class FlowLines {
         encoder.setVertexBuffer(points, offset: 0, index: 0); encoder.setVertexBuffer(info, offset: 0, index: 1)
         encoder.setVertexBuffer(tracer.state, offset: 0, index: 2); encoder.setVertexBuffer(tracer.history, offset: 0, index: 3)
         encoder.setVertexBytes(&draw, length: MemoryLayout<FlowLineDraw>.stride, index: 4)
+        let ring = streak ? tracer.streak : nil
+        var order = ring?.order ?? .zero
+        encoder.setVertexBuffer(ring?.positions ?? tracer.history, offset: 0, index: 5)
+        encoder.setVertexBytes(&order, length: 8, index: 6)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6,
-                               instanceCount: 2 * FlowLineLimits.maximumSteps + FlowLineLimits.trailCapacity - 1)
+                               instanceCount: 2 * FlowLineLimits.maximumSteps + FlowLineLimits.trailCapacity - 1 + max(0, Int(order.y)-1))
         encoder.endEncoding()
     }
     /// Returns the LIC texture for `key`, computing it into `command` only when the snapshot or the
