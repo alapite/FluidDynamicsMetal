@@ -97,6 +97,16 @@ Units are solver units: velocity in cells per step, curl and spin per step, cell
 
 These are two-dimensional qualitative demonstrations. Each step solves for pressure with 20 red-black over-relaxation sweeps (40 passes), and passive markers move with the pressure-corrected velocity. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
 
+### Three experiments in Investigate
+
+Use **Pause** and **Step** for a static comparison. These instruments use cells and steps.
+
+1. In **Dye carried by a flow**, enable the dashed streamline and solid trail. Will continuous releases follow the same curve? Enable **Dotted streakline**, make a prediction and step 30 times. Move the seed one notch. The release count returns to one without rewinding the fluid. The dots represent different particles now; the solid line records one particle at different times.
+2. In **Two interacting vortices**, choose **Opposite rotation**. Will the spins cancel? Enable **Show circulation loop → Edit polygon → Rectangle**. Compare the boundary and curl sums, then move one vertex right. The centred rectangle encloses opposite spins symmetrically; nudging a vertex changes their balance. Compare absolute errors near zero.
+3. In **Stretching dye by stirring**, turn on **Record flow histories**. Step once, choose **Uniformity**, and set the dye baseline. Will the score rise? Step again and use **Previous** to compare without rewinding. A score of 0.5 means variance halved; dye loss alone can also do that.
+
+See the [instrument contract](docs/instrument-contract.md) for sampling limits and checks.
+
 ### Material grid, streamlines and circulation loop
 
 These lesson tools sit below the speed-and-spin inspector. Each tool asks for a prediction before it shows a number. **Why?** explains the result, and **Show calculation** shows the arithmetic. While a canvas tool is on (**Select cell**, **Place seed**, or the circulation loop), clicking or tapping the canvas works the tool instead of adding dye, pausing or cycling fields. Every canvas action also has a button (◀ ▶ ▲ ▼, − +), so you can use keyboard, Full Keyboard Access or VoiceOver without drawing. Restart and adjustment changes keep the tools but clear old readings. Changing lesson resets the tools.

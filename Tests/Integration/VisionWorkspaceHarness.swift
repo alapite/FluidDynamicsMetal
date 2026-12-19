@@ -130,7 +130,10 @@ final class WorkspaceCheck: LabCheck {
     }
     func showAll(_ renderer: Renderer) {
         renderer.setGridShown(true); renderer.setStreamlineShown(true); renderer.setTrailShown(true)
-        renderer.setLoopShown(true); renderer.setInspecting(true)
+        renderer.setStreakShown(true); renderer.setHistoryShown(true)
+        renderer.setLoopShown(true); renderer.setPolygon(true); renderer.editPolygon(.rectangle)
+        renderer.setInspecting(true)
+        require(renderer.state.paths.showsStreak && renderer.state.history.recording && renderer.state.loop.polygon?.closed == true, "V3 instruments")
         renderer.setWorkspaceView(.investigate)
         renderer.setMagnifying(true)
         require(renderer.selectProbeCell(SIMD2(32,32)), "operator probe selection")
@@ -443,6 +446,7 @@ final class WorkspaceCheck: LabCheck {
                 require(false, "readbacks not drained: grid \(tools.grid.inFlightCount) paths \(tools.paths.inFlightCount) loops \(tools.loops.inFlightCount) retry \(tools.retryPending) shows grid \(renderer.state.showsGrid) paths \(renderer.state.showsPaths) loop \(renderer.state.showsLoop) valid \(renderer.state.loopCircleValid)")
             }
             renderer.setGridShown(false); renderer.setStreamlineShown(false); renderer.setTrailShown(false)
+            renderer.setStreakShown(false); renderer.setHistoryShown(false); renderer.setPolygon(false)
             renderer.setLoopShown(false); renderer.setInspecting(false)
             redraw(renderer, view, times: 1)
             drainGPU()
@@ -478,11 +482,14 @@ final class WorkspaceCheck: LabCheck {
             simulation.encodeReset(command: reset, mode: config.mode, adjustment: config.adjustment)
             let geometry = simulation.geometry
             let seed = PathLab.defaultSeed(for: config.mode.experiment, geometry: geometry)
-            let circle = config.mode == .freePlay ? LoopCircle.centred(in: geometry) : LoopPreset.oneCore.circle
+            var polygon = PolygonLoop()
+            polygon.edit(.rectangle, in: geometry)
+            let history = withTools ? HistorySampler(metal: metal)! : nil
             if withTools {
                 _ = simulation.ensureMaterialGrid(policy: nil); _ = simulation.ensureSeedTracer(policy: nil)
                 _ = simulation.encodeReleaseMaterialGrid(command: reset, mode: config.mode)
                 simulation.encodeReleaseSeed(command: reset, seed: seed, step: 0)
+                simulation.seedTracer!.streak = Streakline(metal: metal, seed: geometry.normalized(seed), command: reset)!
             }
             finish(reset)
             var times: [Double] = [], all: [MTLCommandBuffer] = [], inFlight: [MTLCommandBuffer] = [], peak = 0
@@ -511,17 +518,21 @@ final class WorkspaceCheck: LabCheck {
                             guard case let .reading(r, _) = outcome, r.stages != nil else { fatalError("timed probe") }
                         }, "timed probe")
                     }
-                    tools.circulation.encode(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
-                                             statistics: visualization.statistics, loops: [circle], resolution: .fine, to: readback, offset: 0)
+                    spin(until: { history!.readback.inFlightCount < Renderer.MaxBuffers }, "history slot")
+                    require(history!.encode(command: command, simulation: simulation, cell: MaterialLattice.defaultCell) {
+                        if $0 == nil { fatalError("timed history") }
+                    }, "history encoding")
+                    tools.circulation.encodePolygon(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
+                                                     statistics: visualization.statistics, polygon: polygon, resolution: .fine, to: readback, offset: 0)
                     simulation.materialGrid!.encodeCopy(command: command, to: readback, offset: 4096)
                     tools.flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(seed))
                     tools.flowLines.encodeCopy(command: command, tracer: simulation.seedTracer!, to: readback, offset: 1 << 17)
                     simulation.materialGrid!.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: SIMD2(512, 512),
                                                            selected: MaterialLattice.defaultCell, grid: geometry.size)
                     tools.flowLines.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: SIMD2(512, 512),
-                                                  tracer: simulation.seedTracer!, streamline: true, trail: true)
-                    tools.circulation.encodeGlyph(command: command, destination: target, viewport: viewport, pointSize: SIMD2(512, 512),
-                                                  circle: circle, geometry: geometry, handles: true)
+                                                  tracer: simulation.seedTracer!, streamline: true, trail: true, streak: true)
+                    tools.circulation.drawPolygon(polygon, command: command, destination: target, viewport: viewport,
+                                                  pointSize: SIMD2(512,512), geometry: geometry)
                 }
                 command.commit(); inFlight.append(command)
                 if step >= 60 { all.append(command) }

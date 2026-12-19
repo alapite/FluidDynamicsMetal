@@ -24,4 +24,6 @@
 | 2.3 Equation terms | 2.2 | PASS | `7996d67`, `f0d8a9a`, `8fc6e3b` + `V2` | Five stage samples match trace; correction, acceleration, channel ghost, refusal/retry and 20 cycles (0 B growth); physical F5 passed | `.build/vision/V2/{lab-vision-operators-steps,physical}.log` | — |
 | V2 gate | 2.1–2.3 | PASS | `6dc4e44` + `V2` | Both builds, 77 state tests, focused native journeys, operators 2/2, projection 4/4, probe 6/6, invariant, V0 replay and timing passed; maximum busy ratios 1.006 disabled, 1.234 enabled | `V2.md`, `.build/vision/V2/`, `$RUN/V2.patch` (V1→V2) | Push through V2 then 3.1 |
 | 3.1 Streakline | V1 | ACTIVE | `ac9c570` (V2 pushed) | GPU translation, switch, wrap, allocation, exit and line regressions passed | `.build/vision/V3/{streak,lines}.log` | Gate journeys |
+| 3.2 Polygon | 3.1 | ACTIVE | `7b5bc62` | Rotation, translation, cancellation and circle regressions passed | `.build/vision/V3/polygons.log` | Native checks |
+| 3.3 Histories | 3.2 | ACTIVE | `c112b0d` | 600 samples, rectangular CPU fixtures and comparison passed | `.build/vision/V3/histories.log` | Gate |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
