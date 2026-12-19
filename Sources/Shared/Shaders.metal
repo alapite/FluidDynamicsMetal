@@ -688,7 +688,7 @@ fragment float4 probeGlyphFragment(ProbeGlyphOut in [[stage_in]]) {
 
 // MARK: - Fluid Lab release 2: material grid, paths and engraved flow
 
-struct MaterialGridParams { float origin; float spacing; uint nodesPerSide; uint step; };
+struct MaterialGridParams { float2 origin; float spacing; uint nodesPerSide; uint step; uint padding; };   // 24 bytes
 
 kernel void resetMaterialGrid(device float4 *nodes [[buffer(0)]], constant MaterialGridParams &p [[buffer(1)]],
                               constant float2 &grid [[buffer(2)]], uint i [[thread_position_in_grid]]) {
@@ -717,7 +717,8 @@ kernel void advanceMaterialGrid(device float4 *nodes [[buffer(0)]], constant Mat
 }
 
 struct LineOut { float4 position [[position]]; float across; float alpha; float3 color; float dash; };
-struct MaterialGridDraw { float2 pointSize; int2 selected; float origin; float spacing; uint nodesPerSide; float grid; };
+// Origin and spacing in grid units; grid = (width, height): x is normalized by the width, y by the height.
+struct MaterialGridDraw { float2 pointSize; int2 selected; float2 origin; float2 grid; float spacing; uint nodesPerSide; };   // 40 bytes
 
 inline float2 materialInitial(uint id, constant MaterialGridDraw &d) {
     return (d.origin + d.spacing * float2(id % d.nodesPerSide, id / d.nodesPerSide)) / d.grid;

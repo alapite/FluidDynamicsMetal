@@ -187,6 +187,21 @@ struct SimulationState {
     private(set) var physical = PhysicalLab()
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
+    /// V1.4: which reversible view of the current scene the panels show. Never touches the simulation, field or step.
+    private(set) var workspaceView: WorkspaceView = .explore
+    /// V1.4: every instrument panel hidden; transport, the view choice and this switch stay reachable.
+    private(set) var panelsHidden = false
+    /// V1.4 Learn view in Free Play: the learner's prediction for "where is spin greatest?".
+    private(set) var learnPrediction: ProbePrediction?
+    /// V1.2: the single owner of canvas pointer input. Tool visibility is independent of it.
+    private(set) var inputOwner: CanvasInputOwner = .brush
+    /// V1.1: the legacy 2D solver grid the canvas tools measure (Free Play: view bounds in points; lessons: 256²).
+    private(set) var grid = GridGeometry2D.lesson
+    /// V1.3: a visible explanation of the last automatic tool change, such as "Grid resized"; cleared by the next
+    /// explicit tool action, reset or mode change.
+    private(set) var toolNotice: String?
+    /// V1.3: an optional tool whose resources could not be allocated, with the reason. The fluid is unaffected.
+    private(set) var toolFailures: [CanvasTool: String] = [:]
     private(set) var stepCount = 0
     private(set) var pendingSteps = 0
     private(set) var resetting = false
@@ -216,33 +231,95 @@ struct SimulationState {
         startingOutlineEnabled = enabled
         return true
     }
-    var acceptsInput: Bool { mode == .freePlay && shouldAdvance && !lab.isInspecting && !canvasToolActive }
-    var offersGrid: Bool { mode == .experiment(.dyeStretching) && !comparing }
-    var offersPaths: Bool { mode.experiment != nil && !comparing }
-    var offersLoop: Bool { mode == .experiment(.interactingVortices) && !comparing }
+    var acceptsInput: Bool { mode == .freePlay && shouldAdvance && inputOwner == .brush }
+    /// The session the legacy canvas tools would act on (V1.2 capability table input).
+    var labSession: LabSession {
+        if mode.is3D { return .volume3D }
+        if comparing { return .comparison }
+        if showsPhysical { return .physical }
+        return .legacy2D
+    }
+    func supports(_ tool: CanvasTool) -> Bool { CanvasToolCapabilities.supports(tool, in: labSession) }
+    /// Why a supported tool cannot run on the current grid, or nil when it can.
+    func unavailableReason(_ tool: CanvasTool) -> String? {
+        guard supports(tool) else { return nil }
+        if let failure = toolFailures[tool] { return failure }
+        return CanvasToolCapabilities.marginReason(tool, grid: grid)
+    }
+    func offers(_ tool: CanvasTool) -> Bool { supports(tool) }
+    var offersGrid: Bool { supports(.grid) }
+    var offersPaths: Bool { supports(.paths) }
+    var offersLoop: Bool { supports(.loop) }
     var offersStyles: Bool { !mode.is3D }
     var showsGrid: Bool { offersGrid && shape.showsGrid }
     var showsPaths: Bool { offersPaths && (paths.showsStreamline || paths.showsTrail) }
     var showsLoop: Bool { offersLoop && loop.shows }
-    /// While a canvas tool is active, canvas clicks and taps go to it instead of pausing,
-    /// switching views or adding dye. The probe takes precedence.
-    var canvasToolActive: Bool {
-        lab.isInspecting || showsLoop || (offersPaths && paths.placingSeed) || (offersGrid && shape.selectingCell)
+    var showsProbe: Bool { offersProbe && lab.isInspecting }
+    /// Lesson-specific predictions and presets; Free Play shows readings immediately.
+    var gridHasLesson: Bool { mode == .experiment(.dyeStretching) }
+    var pathsHaveLesson: Bool { mode.experiment != nil }
+    var loopHasLesson: Bool { mode == .experiment(.interactingVortices) }
+    /// While a canvas tool owns input, canvas clicks and taps go to it instead of pausing, switching views or adding dye.
+    var canvasToolActive: Bool { inputOwner != .brush }
+    var probeOwnsInput: Bool { inputOwner == .probe && showsProbe }
+    /// Input owners whose tools are visible, for the "Canvas input" control; brush is always first.
+    var availableInputOwners: [CanvasInputOwner] {
+        var owners: [CanvasInputOwner] = [.brush]
+        if showsProbe { owners.append(.probe) }
+        if showsGrid { owners.append(.gridCell) }
+        if showsPaths { owners.append(.seed) }
+        if showsLoop { owners.append(.loop) }
+        return owners
     }
+    /// Gives canvas input to one owner. The previous owner's gesture ends (the renderer clears queued brush contacts);
+    /// its overlay and readings stay. An owner whose tool is hidden falls back to the brush.
+    mutating func setInputOwner(_ owner: CanvasInputOwner) {
+        let target = availableInputOwners.contains(owner) ? owner : .brush
+        inputOwner = target
+        shape.selectingCell = target == .gridCell
+        paths.placingSeed = target == .seed
+    }
+    /// Re-validates the owner after a visibility or session change.
+    private mutating func settleInputOwner() { setInputOwner(inputOwner) }
     mutating func setStyle(_ value: DisplayStyle) { guard offersStyles else { return }; style = value }
+    // V1.4 navigation
+    mutating func setWorkspaceView(_ value: WorkspaceView) { guard !mode.is3D else { return }; workspaceView = value }
+    mutating func setPanelsHidden(_ value: Bool) { panelsHidden = value }
+    mutating func predictLearn(_ value: ProbePrediction) { guard mode == .freePlay else { return }; learnPrediction = value }
+    private mutating func noteToolAction() { toolNotice = nil }
+    /// Records an allocation failure: the tool stays hidden and says why; showing it again retries.
+    mutating func failTool(_ tool: CanvasTool, reason: String) {
+        toolFailures[tool] = reason
+        switch tool {
+        case .grid: shape.showsGrid = false
+        case .paths: paths.showsStreamline = false; paths.showsTrail = false
+        case .loop: loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
+        case .probe: lab.setInspecting(false)
+        }
+        settleInputOwner()
+    }
+    private mutating func canShow(_ tool: CanvasTool) -> Bool {
+        guard supports(tool), CanvasToolCapabilities.marginReason(tool, grid: grid) == nil else { return false }
+        toolFailures[tool] = nil; noteToolAction(); return true
+    }
     // Material grid
     mutating func setGridShown(_ value: Bool) {
-        guard offersGrid else { return }
+        guard offersGrid, !value || canShow(.grid) else { return }
         shape.showsGrid = value
-        if !value { shape.selectingCell = false }
+        settleInputOwner()
+    }
+    /// The lattice was released at `step` (reset, first show in Free Play, explicit release or resize).
+    mutating func noteGridReleased(step: Int, layout: MaterialLatticeLayout) {
+        shape.releaseStep = step
+        shape.initialCellArea = Double(layout.cellSize * layout.cellSize)
+        shape.result.clear()
     }
     mutating func setSelectingCell(_ value: Bool) {
         guard offersGrid, shape.showsGrid || !value else { return }
-        shape.selectingCell = value
-        if value { lab.setInspecting(false); paths.placingSeed = false }
+        if value { setInputOwner(.gridCell) } else if inputOwner == .gridCell { setInputOwner(.brush) }
     }
     @discardableResult mutating func selectGridCell(_ cell: SIMD2<Int32>) -> Bool { offersGrid && !resetting && shape.select(cell) }
-    mutating func predictShape(_ value: ShapePrediction) { guard offersGrid else { return }; shape.prediction = value }
+    mutating func predictShape(_ value: ShapePrediction) { guard gridHasLesson else { return }; shape.prediction = value }
     mutating func setShapeWhy(_ value: Bool) { shape.showsWhy = value && shape.prediction != nil }
     mutating func setShapeCalculation(_ value: Bool) { shape.showsCalculation = value }
     @discardableResult mutating func acceptGrid(_ value: CellAreaAssessment?, id: LabSnapshotID) -> Bool {
@@ -250,19 +327,23 @@ struct SimulationState {
         return shape.result.accept(value, id: id, generation: lab.snapshotGeneration)
     }
     // Streamline and trail
-    mutating func setStreamlineShown(_ value: Bool) { guard offersPaths else { return }; paths.showsStreamline = value; settlePaths() }
-    mutating func setTrailShown(_ value: Bool) { guard offersPaths else { return }; paths.showsTrail = value; settlePaths() }
-    private mutating func settlePaths() {
-        if !paths.showsStreamline && !paths.showsTrail { paths.placingSeed = false }
+    mutating func setStreamlineShown(_ value: Bool) {
+        guard offersPaths, !value || canShow(.paths) else { return }
+        paths.showsStreamline = value; settleInputOwner()
+    }
+    mutating func setTrailShown(_ value: Bool) {
+        guard offersPaths, !value || canShow(.paths) else { return }
+        paths.showsTrail = value; settleInputOwner()
     }
     mutating func setPlacingSeed(_ value: Bool) {
         guard offersPaths, showsPaths || !value else { return }
-        paths.placingSeed = value
-        if value { lab.setInspecting(false); shape.selectingCell = false }
+        if value { setInputOwner(.seed) } else if inputOwner == .seed { setInputOwner(.brush) }
     }
-    @discardableResult mutating func placeSeed(_ point: SIMD2<Float>) -> Bool { offersPaths && !resetting && paths.placeSeed(point) }
-    mutating func resetSeed() { guard offersPaths else { return }; paths.resetSeed(for: mode.experiment) }
-    mutating func predictPath(_ value: PathPrediction) { guard offersPaths else { return }; paths.prediction = value }
+    @discardableResult mutating func placeSeed(_ point: SIMD2<Float>) -> Bool {
+        offersPaths && !resetting && paths.placeSeed(point, geometry: grid)
+    }
+    mutating func resetSeed() { guard offersPaths else { return }; paths.resetSeed(for: mode.experiment, geometry: grid) }
+    mutating func predictPath(_ value: PathPrediction) { guard pathsHaveLesson else { return }; paths.prediction = value }
     mutating func setPathWhy(_ value: Bool) { paths.showsWhy = value && paths.prediction != nil }
     mutating func setPathCalculation(_ value: Bool) { paths.showsCalculation = value }
     @discardableResult mutating func acceptPath(_ value: PathComparison?, id: LabSnapshotID) -> Bool {
@@ -270,13 +351,15 @@ struct SimulationState {
         return paths.result.accept(value, id: id, generation: lab.snapshotGeneration)
     }
     // Circulation loop
+    /// Showing the loop makes it the active editor (it takes over from Inspect, as before); a probe reading stays visible.
     mutating func setLoopShown(_ value: Bool) {
-        guard offersLoop else { return }
+        guard offersLoop, !value || canShow(.loop) else { return }
         loop.shows = value
-        if value { lab.setInspecting(false) } else { loop.showsContours = false; loop.contourExtent = nil }
+        if value { setInputOwner(.loop) } else { loop.showsContours = false; loop.contourExtent = nil; settleInputOwner() }
     }
     mutating func setLoopCircle(_ circle: LoopCircle) { guard showsLoop, !resetting else { return }; loop.setCircle(circle) }
-    mutating func applyLoopPreset(_ preset: LoopPreset) { setLoopCircle(preset.circle) }
+    var loopCircleValid: Bool { loop.circle.isValid(in: grid) }
+    mutating func applyLoopPreset(_ preset: LoopPreset) { guard loopHasLesson else { return }; setLoopCircle(preset.circle) }
     mutating func setLoopResolution(_ value: LoopResolution) { guard offersLoop else { return }; loop.setResolution(value) }
     /// Contours need a locked symmetric range: the current frame's curl extent, captured once.
     mutating func setContours(_ value: Bool, extent: Float?) {
@@ -284,7 +367,7 @@ struct SimulationState {
         if value, let extent, extent.isFinite, extent > 0 { loop.showsContours = true; loop.contourExtent = extent }
         else if !value { loop.showsContours = false; loop.contourExtent = nil }
     }
-    mutating func predictLoop(_ value: LoopPrediction) { guard offersLoop else { return }; loop.prediction = value }
+    mutating func predictLoop(_ value: LoopPrediction) { guard loopHasLesson else { return }; loop.prediction = value }
     mutating func setLoopWhy(_ value: Bool) { loop.showsWhy = value && loop.prediction != nil }
     mutating func setLoopCalculation(_ value: Bool) { loop.showsCalculation = value }
     @discardableResult mutating func acceptLoop(_ value: CirculationResult?, id: LabSnapshotID) -> Bool {
@@ -301,7 +384,7 @@ struct SimulationState {
                 comparison.variable = ComparisonVariable.offered(for: lesson)[0]
             }
             comparison.shows = true; comparison.failure = nil
-            lab.setInspecting(false); shape.selectingCell = false; paths.placingSeed = false
+            lab.setInspecting(false); setInputOwner(.brush)
             loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
             projection = ProjectionLab()
         } else {
@@ -356,12 +439,14 @@ struct SimulationState {
     mutating func predictProjection(_ value: ProjectionPrediction) { guard showsProjection else { return }; projection.prediction = value }
     mutating func setProjectionWhy(_ value: Bool) { projection.showsWhy = value && projection.prediction != nil }
     mutating func setProjectionCalculation(_ value: Bool) { projection.showsCalculation = value }
-    /// Inspect is an explicit Free Play tool and part of Two interacting vortices.
-    var offersProbe: Bool { (mode == .freePlay || mode == .experiment(.interactingVortices)) && !comparing }
+    /// Inspect is offered wherever the capability table allows it: Free Play and every legacy 2D lesson.
+    var offersProbe: Bool { supports(.probe) }
+    /// Turning Inspect on shows the probe and gives it canvas input; the loop, grid and paths stay visible.
     mutating func setInspecting(_ value: Bool) {
         guard offersProbe || !value else { return }
+        if value, !canShow(.probe) { return }
         lab.setInspecting(value)
-        if value { shape.selectingCell = false; paths.placingSeed = false; loop.shows = false; loop.showsContours = false; loop.contourExtent = nil }
+        if value { setInputOwner(.probe) } else { settleInputOwner() }
     }
     @discardableResult mutating func selectProbeCell(_ cell: SIMD2<Int32>, grid: SIMD2<Int32>) -> Bool {
         guard offersProbe, !resetting else { return false }
@@ -392,6 +477,38 @@ struct SimulationState {
     }
     /// Resize or replaced resources: outstanding measurements become obsolete.
     mutating func invalidateLabSnapshots(grid: SIMD2<Int32>?) { lab.invalidateSnapshots(grid: grid) }
+    /// V1.3: the solver grid changed size while the fluid was kept (Free Play window resize). Every tool reading and
+    /// history becomes obsolete; seeds and loops are restored for the new grid and a visible notice says so. Returns
+    /// whether the size actually changed: a display-only change (same grid) changes nothing.
+    @discardableResult mutating func gridDidChange(_ geometry: GridGeometry2D) -> Bool {
+        guard geometry != grid else { return false }
+        let toolsShown = showsGrid || showsPaths || showsLoop || showsProbe
+        adoptGrid(geometry)
+        lab.invalidateSnapshots(grid: geometry.grid)
+        shape.result.clear(); paths.result.clear(); loop.result.clear()
+        projection.clearCapture()
+        toolNotice = toolsShown ? "Grid resized to \(geometry) cells at step \(stepCount): the tools restarted on the new grid. The fluid was resampled, not reset." : nil
+        return true
+    }
+    /// Takes the grid a reset or resize produced. Free Play's seed and loop are placed for it; tools that no longer
+    /// fit their stencil margin are hidden (their sections say why).
+    mutating func adoptGrid(_ geometry: GridGeometry2D) {
+        guard geometry != grid else { return }
+        grid = geometry
+        if mode == .freePlay {
+            paths.resetSeed(for: nil, geometry: geometry)
+            loop.setCircle(.centred(in: geometry))
+        }
+        for tool in CanvasTool.allCases where CanvasToolCapabilities.marginReason(tool, grid: geometry) != nil {
+            switch tool {
+            case .grid: shape.showsGrid = false
+            case .paths: paths.showsStreamline = false; paths.showsTrail = false
+            case .loop: loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
+            case .probe: lab.setInspecting(false)
+            }
+        }
+        settleInputOwner()
+    }
     mutating func setScaleLock(_ field: LabScaleField, locked: Bool) { lab.setScale(field, locked: locked) }
     mutating func predictProbe(_ value: ProbePrediction) { lab.predict(value) }
     mutating func advanceProbeStage() { lab.advanceStage() }
@@ -443,6 +560,9 @@ struct SimulationState {
     mutating func beginReset() {
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
         lab.invalidateSnapshots(grid: nil)
+        lab.clearPinned()
+        toolNotice = nil
+        shape.releaseStep = 0
         shape.result.clear(); paths.result.clear(); loop.result.clear()
         projection.clearCapture()
         comparison.clearHistory(generation: lab.snapshotGeneration)
@@ -453,7 +573,13 @@ struct SimulationState {
         self.mode = mode
         startingOutlineEnabled = false
         lab.resetForModeChange()
-        shape = ShapeLab(); loop = LoopLab(); paths = PathLab(); paths.resetSeed(for: mode.experiment); projection = ProjectionLab()
+        inputOwner = .brush; toolFailures = [:]
+        // Free Play opens uncluttered; lessons keep every panel they had (Investigate).
+        workspaceView = mode == .freePlay ? .explore : .investigate
+        learnPrediction = nil
+        if mode.experiment != nil || mode.is3D { grid = .lesson }
+        shape = ShapeLab(); loop = mode == .freePlay ? LoopLab(freePlay: grid) : LoopLab()
+        paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
         physical = PhysicalLab()
         if let lesson = mode.experiment {
@@ -475,11 +601,13 @@ struct SimulationState {
         guard offersPhysical || !value else { return }
         if value {
             userPaused = true; pendingSteps = 0
-            lab.setInspecting(false); shape.selectingCell = false; paths.placingSeed = false
+            lab.setInspecting(false)
             physical.shows = true; physical.restart()
+            setInputOwner(.brush)
         } else {
             let experiment = physical.experiment
             physical = PhysicalLab(); physical.choose(experiment)
+            settleInputOwner()
         }
     }
     mutating func failPhysical(_ reason: String) { physical = PhysicalLab(); physical.failure = reason }
@@ -503,5 +631,92 @@ struct SimulationState {
     @discardableResult mutating func setExperimentAdjustment(_ value: ExperimentAdjustment) -> Bool {
         guard let lesson = mode.experiment, lesson.choices.contains(value) else { return false }
         adjustment = value; beginReset(); return true
+    }
+}
+
+// MARK: - V1.2 canvas tool capabilities
+
+/// The legacy 2D solver's canvas instruments.
+enum CanvasTool: String, CaseIterable, Sendable {
+    case grid, paths, loop, probe
+    var title: String {
+        switch self {
+        case .grid: return "material grid"
+        case .paths: return "streamline and trail"
+        case .loop: return "circulation loop"
+        case .probe: return "probe"
+        }
+    }
+}
+
+/// Who receives canvas pointer input. Exactly one at a time; tool visibility is separate.
+enum CanvasInputOwner: String, CaseIterable, Sendable {
+    case brush, probe, gridCell, seed, loop
+    var title: String {
+        switch self {
+        case .brush: return "Brush"
+        case .probe: return "Probe"
+        case .gridCell: return "Grid cell"
+        case .seed: return "Seed"
+        case .loop: return "Loop"
+        }
+    }
+    /// What a click or tap on the canvas does with this owner.
+    var help: String {
+        switch self {
+        case .brush: return "Canvas input: Brush. Drag to stir; in a lesson, click or tap to pause."
+        case .probe: return "Canvas input: Probe. Click or tap a cell to read it; arrow keys move it."
+        case .gridCell: return "Canvas input: Grid cell. Click or tap a material-grid cell to measure its area."
+        case .seed: return "Canvas input: Seed. Click or tap to move the shared streamline and trail seed."
+        case .loop: return "Canvas input: Loop. Drag inside to move it, drag its ring to resize it."
+        }
+    }
+}
+
+/// The kinds of session a canvas tool could act on.
+enum LabSession: String, Sendable { case legacy2D, comparison, physical, volume3D }
+
+/// The one table of which sessions offer which canvas tools (V1.2). Free Play and every legacy 2D lesson offer all
+/// four; comparison, physical and 3D sessions offer none until a tool is validated there.
+enum CanvasToolCapabilities {
+    static func supports(_ tool: CanvasTool, in session: LabSession) -> Bool {
+        switch session {
+        case .legacy2D: return true
+        case .comparison, .physical, .volume3D: return false
+        }
+    }
+    /// Shorter grid side each tool needs for its stencils: the probe and seed one cell of margin around a cell, the loop
+    /// its 4-cell minimum radius plus 2 cells of margin, the material grid lattice cells at least two cells across.
+    static func minimumSide(_ tool: CanvasTool) -> Int {
+        switch tool {
+        case .probe, .paths: return 3
+        case .loop: return 2 * (Int(LoopCircle.minimumRadius) + 2)
+        case .grid: return 2 * MaterialLattice.cells * 2
+        }
+    }
+    static func marginReason(_ tool: CanvasTool, grid: GridGeometry2D) -> String? {
+        guard grid.shorterSide < minimumSide(tool) else { return nil }
+        return "Unavailable: the canvas is \(grid) cells; the \(tool.title) needs at least \(minimumSide(tool)) cells on its shorter side. Enlarge the window."
+    }
+}
+
+// MARK: - V1.4 navigation
+
+/// Three reversible views of the same scene. Switching never changes the fluid, field, camera or step.
+enum WorkspaceView: Int, CaseIterable, Sendable {
+    /// Brush and playback, with the experiment and style controls that were always there.
+    case explore
+    /// One guided question.
+    case learn
+    /// Layers, instruments and equations.
+    case investigate
+    var title: String { ["Explore", "Learn", "Investigate"][rawValue] }
+    var identifier: String { ["explore", "learn", "investigate"][rawValue] }
+    var help: String {
+        switch self {
+        case .explore: return "Explore: stir with the brush and use playback. Tools you switched on stay on the canvas."
+        case .learn: return "Learn: one guided question about this scene."
+        case .investigate: return "Investigate: every layer, instrument and equation for this scene."
+        }
     }
 }

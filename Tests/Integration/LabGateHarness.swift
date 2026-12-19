@@ -91,7 +91,7 @@ final class GateCheck: LabCheck {
                                              contourExtent: overlays && lesson == .interactingVortices ? 0.08 : 0) {
                 guard overlays else { return }
                 if let grid = simulation.materialGrid {
-                    grid.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: pointSize, selected: SIMD2(3, 3), grid: Float(self.n))
+                    grid.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: pointSize, selected: SIMD2(3, 3), grid: SIMD2(repeating: Float(self.n)))
                 }
                 tools.flow.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: seed / Float(self.n))
                 tools.flow.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: pointSize,
@@ -135,7 +135,7 @@ final class GateCheck: LabCheck {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 2048, height: 2048, mipmapped: false)
         descriptor.usage = [.renderTarget]; descriptor.storageMode = .private
         let target = device.makeTexture(descriptor: descriptor)!
-        let tools = (grid: nil as MaterialGrid?, flow: FlowLines(metal: metal), loop: try CirculationMeasurement(metal: metal), tracer: SeedTracer(metal: metal))
+        let tools = (grid: nil as MaterialGrid?, flow: FlowLines(metal: metal), loop: try CirculationMeasurement(metal: metal), tracer: SeedTracer(metal: metal)!)
         var overBudget: [String] = []
         for (lesson, adjustment) in [(ExperimentID.dyeStretching, ExperimentAdjustment.strength(.strong)), (.interactingVortices, .rotation(.same))] {
             for configuration in Configuration.allCases {   // warm-up

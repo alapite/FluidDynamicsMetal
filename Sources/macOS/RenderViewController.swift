@@ -165,6 +165,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private var overlayButtons: [NSButton] = []
     private let bodyStack = NSStackView()
     private let pinnedStack = NSStackView()
+    /// V1.4: Explore / Learn / Investigate and Hide panels, pinned with the transport so they stay reachable.
+    private let workspaceRow = NSStackView()
+    private var workspaceButtons: [WorkspaceView: NSButton] = [:]
+    private let hidePanelsButton = NSButton(checkboxWithTitle: "Hide panels", target: nil, action: nil)
     private var displayedLesson: ExperimentID?
     private var displayedInspection: InspectionState3D?
     private var mouseHeld = false
@@ -264,7 +268,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
                 self.keyDown(with: $0)
                 return nil
             }
-            if self.renderer.state.lab.isInspecting, (0x7B...0x7E).contains($0.keyCode) {
+            if self.renderer.state.probeOwnsInput, (0x7B...0x7E).contains($0.keyCode) {
                 self.keyDown(with: $0)
                 return nil
             }
@@ -689,6 +693,20 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         stepLabel.setAccessibilityIdentifier("stepCount")
         vertical(pinnedStack)
         for view in [experimentSelector, transportStack, stepLabel] { pinnedStack.addArrangedSubview(view) }
+        for item in WorkspaceView.allCases {
+            let control = NSButton(title: item.title, target: self, action: #selector(selectWorkspaceView(_:)))
+            control.tag = item.rawValue; control.setButtonType(.toggle); control.bezelStyle = .rounded; control.controlSize = .small
+            control.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            control.setAccessibilityIdentifier("vision.view.\(item.identifier)"); control.setAccessibilityLabel(item.title)
+            control.toolTip = item.help
+            workspaceButtons[item] = control; workspaceRow.addArrangedSubview(control)
+        }
+        workspaceRow.orientation = .horizontal; workspaceRow.distribution = .fillEqually; workspaceRow.spacing = 2
+        workspaceRow.setAccessibilityIdentifier("vision.view")
+        hidePanelsButton.target = self; hidePanelsButton.action = #selector(toggleHidePanels(_:))
+        hidePanelsButton.setAccessibilityIdentifier("vision.panels.hide")
+        pinnedStack.addArrangedSubview(workspaceRow); pinnedStack.addArrangedSubview(hidePanelsButton)
+        workspaceRow.widthAnchor.constraint(equalTo: pinnedStack.widthAnchor).isActive = true
         vertical(bodyStack); vertical(twoDBodyStack); vertical(threeDBodyStack)
         vertical(threeDIntroStack); vertical(threeDLegendStack)
         vertical(fieldGroup); vertical(lessonGroup); vertical(tuningGroup)
@@ -1519,6 +1537,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     }
     private func changeMode(_ mode: SimulationMode) {
         guard !modeTransitionInProgress else { return }
+        // V1.4 preserves keyboard focus across a mode change: the control that chose the mode keeps focus
+        // (AppKit would otherwise move it while the panel's rows change), so the documented key-view order holds.
+        let focused = controlsPanel?.firstResponder as? NSView
+        defer { restoreFocus(focused) }
         dismissFreePlayPreview()
         modeTransitionSource = renderer.state.mode
         modeTransitionInProgress = true
@@ -1530,6 +1552,16 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         renderer.selectMode(mode)
         modeTransitionInProgress = false
         refreshControls()
+    }
+    private func restoreFocus(_ view: NSView?) {
+        guard let view, let panel = controlsPanel else { return }
+        let restore = { [weak panel, weak view] in
+            guard let panel, let view, view.window === panel, !view.isHiddenOrHasHiddenAncestor,
+                  view.canBecomeKeyView, panel.firstResponder !== view else { return }
+            panel.makeFirstResponder(view)
+        }
+        restore()
+        DispatchQueue.main.async { restore() }
     }
     @objc private func singleStep(_ sender: Any?) {
         guard !modeTransitionInProgress else { return }
@@ -1580,6 +1612,18 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         restartButton.setAccessibilityLabel(restartButton.title)
     }
 
+    @objc private func selectWorkspaceView(_ sender: NSButton) {
+        guard !renderer.state.mode.is3D, let value = WorkspaceView(rawValue: sender.tag) else { return }
+        dismissFreePlayPreview()
+        renderer.setWorkspaceView(value)
+        refreshControls()
+        updateControlLayout()
+    }
+    @objc private func toggleHidePanels(_ sender: NSButton) {
+        renderer.setPanelsHidden(sender.state == .on)
+        refreshControls()
+        updateControlLayout()
+    }
     @objc private func selectField(_ sender: NSButton) {
         guard !renderer.state.mode.is3D else { return }
         guard let field = DisplayField(rawValue: sender.tag) else { return }
@@ -1686,8 +1730,15 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         refreshTransport()
         let state = renderer.state
         let isThreeD = state.mode.is3D
-        twoDBodyStack.isHidden = isThreeD
+        twoDBodyStack.isHidden = isThreeD || state.panelsHidden
         threeDBodyStack.isHidden = !isThreeD
+        workspaceRow.isHidden = isThreeD; hidePanelsButton.isHidden = isThreeD
+        hidePanelsButton.state = state.panelsHidden ? .on : .off
+        for (item, control) in workspaceButtons {
+            let selected = state.workspaceView == item
+            control.state = selected ? .on : .off
+            control.setAccessibilityValue(selected ? "Selected" : "Not selected")
+        }
         threeDColourLegend.isThreeD = isThreeD
         if isThreeD {
             restartButton.nextKeyView = inspectionPlaneControl
@@ -1764,7 +1815,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         guard event.window === metalView.window else { return }
         let point = metalView.convert(event.locationInWindow, from: nil)
         guard metalView.bounds.contains(point) else { return }
-        if renderer.state.lab.isInspecting {
+        if renderer.state.probeOwnsInput {
             dismissFreePlayPreview()
             mouseHeld = false
             probeDragActive = true
@@ -1836,7 +1887,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
 
         if probeDragActive {
-            if renderer.state.lab.isInspecting { selectProbe(atWindowLocation: event.locationInWindow) }
+            if renderer.state.probeOwnsInput { selectProbe(atWindowLocation: event.locationInWindow) }
             return
         }
         if labPointerActive {
@@ -1936,7 +1987,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         }
         let windowPoint = window.convertPoint(fromScreen: NSEvent.mouseLocation)
         let canvasPoint = metalView.convert(windowPoint, from: nil)
-        if renderer.state.lab.isInspecting || renderer.state.canvasToolActive, !renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) {
+        if renderer.state.canvasToolActive, !renderer.state.mode.is3D, metalView.bounds.contains(canvasPoint) {
             NSCursor.crosshair.set()
             return
         }
@@ -1953,10 +2004,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             changePauseState()
         case 0x01:
             changeSource()
-        case 0x7B where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(-1, 0))
-        case 0x7C where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(1, 0))
-        case 0x7D where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(0, 1))
-        case 0x7E where renderer.state.lab.isInspecting: renderer.moveProbe(by: SIMD2(0, -1))
+        case 0x7B where renderer.state.probeOwnsInput: renderer.moveProbe(by: SIMD2(-1, 0))
+        case 0x7C where renderer.state.probeOwnsInput: renderer.moveProbe(by: SIMD2(1, 0))
+        case 0x7D where renderer.state.probeOwnsInput: renderer.moveProbe(by: SIMD2(0, 1))
+        case 0x7E where renderer.state.probeOwnsInput: renderer.moveProbe(by: SIMD2(0, -1))
         default:
             break
         }

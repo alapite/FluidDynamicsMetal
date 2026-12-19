@@ -11,20 +11,13 @@ import simd
 // MARK: - Shared geometry and result slots
 
 enum LabGridGeometry {
-    /// Continuous grid point under a y-down view point, or nil in a letterbox region.
+    /// Continuous grid point under a y-down view point, or nil in a letterbox region (see `GridGeometry2D`).
     static func gridPoint(pointYDown point: CGPoint, boundsSize: CGSize, drawableSize: CGSize,
                           viewport: LabViewport, grid: SIMD2<Int32>) -> SIMD2<Float>? {
-        guard boundsSize.width > 0, boundsSize.height > 0, drawableSize.width > 0, drawableSize.height > 0,
-              viewport.width > 0, viewport.height > 0, grid.x > 0, grid.y > 0,
-              point.x.isFinite, point.y.isFinite else { return nil }
-        let px = Double(point.x) * Double(drawableSize.width) / Double(boundsSize.width)
-        let py = Double(point.y) * Double(drawableSize.height) / Double(boundsSize.height)
-        let tx = (px - viewport.x) / viewport.width, ty = (py - viewport.y) / viewport.height
-        guard tx.isFinite, ty.isFinite, tx >= 0, ty >= 0, tx < 1, ty < 1 else { return nil }
-        return SIMD2(Float(tx * Double(grid.x)), Float(ty * Double(grid.y)))
+        GridGeometry2D(grid: grid)?.gridPoint(viewPointYDown: point, boundsSize: boundsSize, drawableSize: drawableSize, viewport: viewport)
     }
     /// y-down grid units → y-up mathematical coordinates with the same origin row flipped.
-    static func math(_ p: SIMD2<Double>, gridHeight: Double = 256) -> SIMD2<Double> { SIMD2(p.x, gridHeight - p.y) }
+    static func math(_ p: SIMD2<Double>, gridHeight: Double) -> SIMD2<Double> { SIMD2(p.x, gridHeight - p.y) }
 }
 
 /// The latest accepted value of one tool, tagged with the snapshot it represents.
@@ -67,13 +60,14 @@ enum MaterialLattice {
     static let subdivisions = 8
     static let nodesPerSide = cells * subdivisions + 1          // 65
     static let nodeCount = nodesPerSide * nodesPerSide          // 4225, stable IDs row * 65 + column
-    /// Centred lattice from grid unit 64 to 192: lattice cells are 16 grid cells, nodes 2 apart.
+    /// The lessons' centred lattice from grid unit 64 to 192: lattice cells are 16 grid cells, nodes 2 apart. Free Play
+    /// uses `MaterialLatticeLayout.centred(in:)`, which equals this on the 256² grid.
     static let origin: Float = 64
     static let span: Float = 128
     static var nodeSpacing: Float { span / Float(cells * subdivisions) }
     static var cellSize: Float { span / Float(cells) }
     static func id(column: Int, row: Int) -> Int { row * nodesPerSide + column }
-    /// Initial node position in grid units (y down).
+    /// Initial lesson node position in grid units (y down).
     static func initialPosition(id: Int) -> SIMD2<Float> {
         SIMD2(origin + nodeSpacing * Float(id % nodesPerSide), origin + nodeSpacing * Float(id / nodesPerSide))
     }
@@ -161,15 +155,23 @@ enum MaterialGridMath {
         }
         return true
     }
-    /// Node positions in mathematical grid units (y up).
-    static func mathPoints(_ nodes: [MaterialNode], ids: [Int], grid: Double = 256) -> [SIMD2<Double>] {
-        ids.map { LabGridGeometry.math(SIMD2(Double(nodes[$0].x) * grid, Double(nodes[$0].y) * grid), gridHeight: grid) }
+    /// Node positions in mathematical grid units (y up). Normalized node coordinates scale per axis.
+    static func mathPoints(_ nodes: [MaterialNode], ids: [Int], geometry: GridGeometry2D) -> [SIMD2<Double>] {
+        ids.map { geometry.math(geometry.gridPoint(normalized: SIMD2(Double(nodes[$0].x), Double(nodes[$0].y)))) }
     }
+    /// Square lesson grid of side `grid`.
+    static func mathPoints(_ nodes: [MaterialNode], ids: [Int], grid: Double = 256) -> [SIMD2<Double>] {
+        mathPoints(nodes, ids: ids, geometry: GridGeometry2D(width: Int(grid), height: Int(grid))!)
+    }
+    /// Square lesson grid of side `grid` with the lesson lattice.
     static func assess(nodes: [MaterialNode], cell: SIMD2<Int32>, grid: Double = 256) -> CellAreaAssessment? {
+        assess(nodes: nodes, cell: cell, geometry: GridGeometry2D(width: Int(grid), height: Int(grid))!, layout: .lesson)
+    }
+    static func assess(nodes: [MaterialNode], cell: SIMD2<Int32>, geometry: GridGeometry2D, layout: MaterialLatticeLayout) -> CellAreaAssessment? {
         guard nodes.count == MaterialLattice.nodeCount, MaterialLattice.contains(cell: cell) else { return nil }
         let fineIDs = MaterialLattice.boundary(cell: cell), coarseIDs = MaterialLattice.boundary(cell: cell, subdivisions: 4)
-        let fine = mathPoints(nodes, ids: fineIDs, grid: grid), coarse = mathPoints(nodes, ids: coarseIDs, grid: grid)
-        let side = Double(MaterialLattice.cellSize)
+        let fine = mathPoints(nodes, ids: fineIDs, geometry: geometry), coarse = mathPoints(nodes, ids: coarseIDs, geometry: geometry)
+        let side = Double(layout.cellSize)
         let area = signedArea(fine), coarseArea = signedArea(coarse)
         let reliability: ShapeReliability
         let length = perimeter(fine)
@@ -182,13 +184,16 @@ enum MaterialGridMath {
         return CellAreaAssessment(cell: cell, area: area, coarseArea: coarseArea, initialArea: side * side,
                                   perimeter: length, initialPerimeter: 4 * side, reliability: reliability)
     }
-    /// The lattice cell whose current fine outline contains a y-down grid point.
+    /// The lattice cell whose current fine outline contains a y-down grid point (square lesson grid of side `grid`).
     static func cell(containing point: SIMD2<Float>, nodes: [MaterialNode], grid: Double = 256) -> SIMD2<Int32>? {
+        cell(containing: point, nodes: nodes, geometry: GridGeometry2D(width: Int(grid), height: Int(grid))!)
+    }
+    static func cell(containing point: SIMD2<Float>, nodes: [MaterialNode], geometry: GridGeometry2D) -> SIMD2<Int32>? {
         guard nodes.count == MaterialLattice.nodeCount else { return nil }
-        let p = LabGridGeometry.math(SIMD2(Double(point.x), Double(point.y)), gridHeight: grid)
+        let p = geometry.math(SIMD2(Double(point.x), Double(point.y)))
         for row in 0..<MaterialLattice.cells { for column in 0..<MaterialLattice.cells {
             let cell = SIMD2<Int32>(Int32(column), Int32(row))
-            let polygon = mathPoints(nodes, ids: MaterialLattice.boundary(cell: cell), grid: grid)
+            let polygon = mathPoints(nodes, ids: MaterialLattice.boundary(cell: cell), geometry: geometry)
             var inside = false
             for k in polygon.indices {
                 let a = polygon[k], b = polygon[(k + 1) % polygon.count]
@@ -207,7 +212,11 @@ enum ShapePrediction: Int, CaseIterable, Sendable {
 
 struct ShapeLab: Equatable, Sendable {
     var showsGrid = false
+    /// Mirrors `SimulationState.inputOwner == .gridCell`; written only by the state's owner transition.
     var selectingCell = false
+    /// Accepted step at which the lattice was last released (V1.3), and one lattice cell's starting area in cells².
+    var releaseStep = 0
+    var initialCellArea = Double(MaterialLattice.cellSize * MaterialLattice.cellSize)
     private(set) var cell = MaterialLattice.defaultCell
     var result = LabResultSlot<CellAreaAssessment>()
     var prediction: ShapePrediction?
@@ -275,6 +284,7 @@ enum PathPrediction: Int, CaseIterable, Sendable {
 struct PathLab: Equatable, Sendable {
     var showsStreamline = false
     var showsTrail = false
+    /// Mirrors `SimulationState.inputOwner == .seed`; written only by the state's owner transition.
     var placingSeed = false
     /// Shared seed for the streamline and the trail marker, grid units (y down).
     private(set) var seed = SIMD2<Float>(179.2, 128)
@@ -284,22 +294,26 @@ struct PathLab: Equatable, Sendable {
     var prediction: PathPrediction?
     var showsWhy = false
     var showsCalculation = false
-    static func defaultSeed(for lesson: ExperimentID?) -> SIMD2<Float> {
+    /// Lesson seeds are fixed on the 256² grid; Free Play's is at (½, 0.3) of its own width and height.
+    static func defaultSeed(for lesson: ExperimentID?, geometry: GridGeometry2D = .lesson) -> SIMD2<Float> {
         switch lesson {
         case .advection?: return SIMD2(179.2, 128)            // centre of the dye patch
         case .interactingVortices?: return SIMD2(89.6, 102.4)  // above the left core
-        default: return SIMD2(128, 76.8)
+        case .dyeStretching?: return SIMD2(128, 76.8)
+        case nil: return SIMD2(Float(geometry.width) / 2, Float(geometry.height) * 3 / 10)
         }
     }
+    /// A seed needs one cell of margin on every side.
+    static func isValidSeed(_ p: SIMD2<Float>, geometry: GridGeometry2D) -> Bool { geometry.contains(point: p, margin: 1) }
     static func isValidSeed(_ p: SIMD2<Float>, grid: Float = 256) -> Bool {
         p.x.isFinite && p.y.isFinite && p.x >= 1 && p.y >= 1 && p.x <= grid - 1 && p.y <= grid - 1
     }
-    mutating func placeSeed(_ p: SIMD2<Float>) -> Bool {
-        guard Self.isValidSeed(p) else { return false }
+    mutating func placeSeed(_ p: SIMD2<Float>, geometry: GridGeometry2D = .lesson) -> Bool {
+        guard Self.isValidSeed(p, geometry: geometry) else { return false }
         seed = p; seedGeneration &+= 1; result.bumpSelection(); return true
     }
-    mutating func resetSeed(for lesson: ExperimentID?) {
-        seed = Self.defaultSeed(for: lesson); seedGeneration &+= 1; result.bumpSelection()
+    mutating func resetSeed(for lesson: ExperimentID?, geometry: GridGeometry2D = .lesson) {
+        seed = Self.defaultSeed(for: lesson, geometry: geometry); seedGeneration &+= 1; result.bumpSelection()
     }
 }
 
@@ -318,10 +332,18 @@ struct LoopCircle: Equatable, Sendable {
     var centre: SIMD2<Float>
     var radius: Float
     static let minimumRadius: Float = 4
-    /// Every boundary sample and every covered cell lies inside the centred-stencil region.
+    /// Every boundary sample and every covered cell lies inside the centred-stencil region: two cells from each edge.
+    func isValid(in geometry: GridGeometry2D) -> Bool {
+        radius >= Self.minimumRadius && geometry.contains(circleCentre: centre, radius: radius, margin: 2)
+    }
+    /// Square grid of side `grid` (the lessons).
     func isValid(grid: Float = 256) -> Bool {
         centre.x.isFinite && centre.y.isFinite && radius.isFinite && radius >= Self.minimumRadius &&
         centre.x - radius >= 2 && centre.y - radius >= 2 && centre.x + radius <= grid - 2 && centre.y + radius <= grid - 2
+    }
+    /// Free Play's starting loop: centred, radius 30/256 of the shorter side (at least the minimum).
+    static func centred(in geometry: GridGeometry2D) -> LoopCircle {
+        LoopCircle(centre: geometry.centre, radius: max(minimumRadius, (30 * Float(geometry.shorterSide) / 256).rounded()))
     }
 }
 
@@ -371,6 +393,10 @@ struct LoopLab: Equatable, Sendable {
     var prediction: LoopPrediction?
     var showsWhy = false
     var showsCalculation = false
+    /// Free Play has no presets: its loop starts centred on the current grid.
+    init(freePlay geometry: GridGeometry2D? = nil) {
+        if let geometry { circle = LoopCircle.centred(in: geometry) }
+    }
     mutating func setCircle(_ circle: LoopCircle) {
         guard circle != self.circle, circle.centre.x.isFinite, circle.centre.y.isFinite, circle.radius.isFinite else { return }
         self.circle = circle; result.bumpSelection()
@@ -409,6 +435,11 @@ enum LabToolCopy {
         return (value < 0 && Double(text) != 0 ? "−" : "") + text
     }
 
+    /// Release step and starting area (V1.3).
+    static func gridReleased(_ shape: ShapeLab, layoutCells: Bool) -> String {
+        "Released at step \(shape.releaseStep); each lattice cell started as a square of \(fixed(shape.initialCellArea, 1)) cells²." +
+            (layoutCells ? " The lattice spans half the canvas's shorter side, centred." : "")
+    }
     static func gridReadout(_ shape: ShapeLab, step: Int) -> String {
         let cell = "Cell (\(shape.cell.x + 1), \(shape.cell.y + 1))"
         if shape.result.unavailable { return "\(cell): area unavailable for this step." }
@@ -434,8 +465,8 @@ enum LabToolCopy {
         guard let value else { return "" }
         return "Streamline: midpoint steps of 0.5 cell along u/|u| through the frozen velocity, both directions, \(value.streamlinePoints) points; stopped by \(value.endReasons.forward) (forward) and \(value.endReasons.backward) (backward). Trail: the marker moves u·Δt per step with the same sampling as the particles, \(value.trailPoints) positions."
     }
-    static func loopReadout(_ loop: LoopLab) -> String {
-        guard loop.circle.isValid() else { return loopInvalid }
+    static func loopReadout(_ loop: LoopLab, geometry: GridGeometry2D = .lesson) -> String {
+        guard loop.circle.isValid(in: geometry) else { return loopInvalid }
         if loop.result.unavailable { return "Circulation unavailable for this step." }
         guard let result = loop.result.value, let id = loop.result.id else { return sampling }
         let value = result.primary

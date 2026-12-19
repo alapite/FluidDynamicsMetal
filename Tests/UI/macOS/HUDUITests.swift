@@ -1650,6 +1650,57 @@ final class HUDUITests: XCTestCase {
     }
     private func readout(_ id: String) -> String { app.staticTexts[id].value as? String ?? "" }
 
+    /// V1 first-delivery journey: create a vortex in Free Play, pause, compare local spin, measure circulation,
+    /// release a grid and step once; the three views and Hide panels change only the panels.
+    func testFreePlayFirstDeliveryJourneyAndReversibleViews() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        let panel = app.windows["Simulation Controls"]
+        let investigate = panel.descendants(matching: .any)["vision.view.investigate"]
+        XCTAssertTrue(investigate.waitForExistence(timeout: 5), "The view choice is pinned with the transport")
+        XCTAssertFalse(app.checkBoxes["lab.grid.show"].exists, "Explore keeps the instruments out of the way")
+        // Stir a vortex with the brush, then pause.
+        panel.buttons[XCUIIdentifierCloseWindow].click()
+        let canvas = app.windows["FluidDynamicsMetalOSX"]
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
+            .click(forDuration: 0.3, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
+        canvas.typeKey(XCUIKeyboardKey.space, modifierFlags: [])
+        app.typeKey("k", modifierFlags: [.command, .option])
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Resume simulation"].waitForExistence(timeout: 5))
+        let paused = readout("stepCount")
+        investigate.click()
+        XCTAssertTrue(app.checkBoxes["lab.grid.show"].waitForExistence(timeout: 5), "Investigate offers the Free Play instruments")
+        XCTAssertEqual(readout("stepCount"), paused, "Changing view never steps")
+        // Compare local spin with the probe at the same step.
+        app.checkBoxes["lab.probe.inspect"].click()
+        clickCanvas(CGVector(dx: 0.5, dy: 0.5))
+        waitForText("lab.probe.readout", containing: paused.lowercased())
+        // Measure circulation and release a material grid without resetting the fluid.
+        app.checkBoxes["lab.loop.show"].click()
+        waitForText("lab.loop.readout", containing: "∮ u·dl")
+        app.checkBoxes["lab.grid.show"].click()
+        waitForText("lab.grid.readout", containing: "A/A₀ = 1.000")
+        app.buttons["vision.grid.release"].click()
+        waitForText("lab.grid.released", containing: "Released")
+        XCTAssertEqual(readout("stepCount"), paused, "Release never resets or steps the fluid")
+        captureLab("first-delivery-paused")
+        step(1)
+        waitForText("lab.loop.readout", containing: "Step \((Int(paused.dropFirst(5)) ?? 0) + 1)")
+        // Learn and Explore are reversible and change only the panels.
+        panel.descendants(matching: .any)["vision.view.learn"].click()
+        XCTAssertTrue(app.staticTexts["vision.learn.heading"].waitForExistence(timeout: 5))
+        panel.descendants(matching: .any)["vision.view.investigate"].click()
+        XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Returning keeps the instruments")
+        let hide = app.checkBoxes["vision.panels.hide"]
+        hide.click()
+        XCTAssertFalse(app.checkBoxes["lab.grid.show"].isHittable, "Hide panels leaves only the toolbar")
+        XCTAssertTrue(app.buttons["transport.step"].isHittable, "Transport stays reachable")
+        hide.click()
+        XCTAssertTrue(app.checkBoxes["lab.grid.show"].waitForExistence(timeout: 5))
+        panel.descendants(matching: .any)["vision.view.explore"].click()
+        XCTAssertEqual(readout("stepCount"), "Step \((Int(paused.dropFirst(5)) ?? 0) + 1)")
+    }
+
     func testMaterialGridSelectsCellsAndShowsUnreliableStateWithoutReseeding() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("4")

@@ -163,3 +163,19 @@ The solver change was authorized by the user. Full report: [verification/fluid-l
   - iPad 22/22;
   - `git diff --check` clean.
 - **NOT TESTED:** hardware, the macOS 26 runtime, real accessibility settings, the five-learner protocol, displayed frame pacing.
+
+## V1 (vision plan) — tools on any 2D grid (2026-12-19)
+
+- **What changed:**
+  - The grid, streamline/trail, circulation loop and probe now work in Free Play at the view's own grid size (`GridGeometry2D`), as well as in the three 256² lessons.
+  - Lesson geometry is unchanged: lattice 64…192, the same seeds and presets.
+  - In Free Play:
+    - The lattice spans half the shorter side, centred.
+    - The default seed is (w/2, 0.3h).
+    - The default loop radius is round(30·shorter/256), with a minimum of 4.
+  - One canvas input owner: brush, probe, grid cell, seed or loop.
+  - Release at the current step without resetting the fluid.
+  - A grid-resize notice appears.
+  - An allocation failure is disclosed without touching the fluid.
+- **Invariant preserved:** with tools on or off, velocity, dye, pressure, curl, particles, history and existing tracers are bitwise identical. Candidate scenario hashes match the pre-change V0 baseline.
+- **Report:** `docs/verification/vision/V1.md`. **Ledger:** `docs/verification/vision/STATUS.md`.

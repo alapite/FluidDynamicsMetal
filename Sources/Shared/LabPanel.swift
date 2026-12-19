@@ -73,11 +73,17 @@ struct LabPanelModel: Equatable, Sendable {
     init(state: SimulationState) {
         var sections: [LabPanelSection] = []
         let lessonActive = !state.resetting && !state.inactive
+        if state.panelsHidden && !state.mode.is3D {
+            self.sections = []
+            return
+        }
         if state.showsPhysical {
             // The physical experiment replaces the canvas; Free Play's tools wait until it closes.
             self.sections = [Self.physical(state)]
             return
         }
+        if let input = Self.input(state) { sections.append(input) }
+        if state.workspaceView == .learn, let learn = Self.learn(state) { sections.append(learn) }
         if state.offersGrid { sections.append(Self.grid(state, enabled: lessonActive)) }
         if state.offersPaths { sections.append(Self.paths(state, enabled: lessonActive)) }
         if state.offersLoop { sections.append(Self.loop(state, enabled: lessonActive)) }
@@ -92,18 +98,91 @@ struct LabPanelModel: Equatable, Sendable {
                 .text(id: "lab.style.explanation", text: state.style.explanation, prominent: false)
             ]))
         }
-        self.sections = sections
+        self.sections = sections.filter { Self.visible($0.id, in: state) }
+    }
+
+    /// Lesson sections that carry that lesson's guided question (the Learn view).
+    static func lessonQuestionSection(_ lesson: ExperimentID) -> String {
+        switch lesson {
+        case .advection: return "lab.paths"
+        case .interactingVortices: return "lab.loop"
+        case .dyeStretching: return "lab.grid"
+        }
+    }
+    /// V1.4: which sections each view shows. Explore keeps everything Free Play always had (experiments and style);
+    /// Learn one guided question; Investigate every layer, instrument and equation.
+    static func visible(_ id: String, in state: SimulationState) -> Bool {
+        if state.mode.is3D { return true }
+        switch state.workspaceView {
+        case .explore: return ["vision.input", "lab.physical", "lab.style"].contains(id)
+        case .learn:
+            if let lesson = state.mode.experiment { return id == "vision.input" || id == lessonQuestionSection(lesson) }
+            return ["vision.input", "vision.learn"].contains(id)
+        case .investigate: return id != "vision.learn"
+        }
+    }
+
+    /// V1.4 Learn in Free Play: where does a vortex spin fastest? Uses the probe's same-step comparison.
+    private static func learn(_ state: SimulationState) -> LabPanelSection? {
+        guard state.mode == .freePlay else { return nil }
+        var items: [LabPanelItem] = [
+            .heading(id: "vision.learn.heading", text: LearnCopy.question),
+            .text(id: "vision.learn.setup", text: LearnCopy.setup, prominent: false),
+            .choice(id: "vision.learn.predict", label: "Prediction", titles: LearnCopy.choices,
+                    selected: state.learnPrediction?.rawValue, compact: false)
+        ]
+        guard let prediction = state.learnPrediction else { return LabPanelSection(id: "vision.learn", items: items) }
+        let lab = state.lab
+        guard state.showsProbe, lab.comparisonIsSameStep, let a = lab.pinned, let b = lab.current, let ca = a.curl, let cb = b.curl else {
+            items.append(.text(id: "vision.learn.progress", text: LearnCopy.progress, prominent: true))
+            return LabPanelSection(id: "vision.learn", items: items)
+        }
+        items.append(.text(id: "vision.learn.answer", text: LearnCopy.answer(a: a, b: b, curlA: ca, curlB: cb, prediction: prediction), prominent: false))
+        items.append(.text(id: "vision.learn.why", text: LearnCopy.why, prominent: false))
+        return LabPanelSection(id: "vision.learn", items: items)
+    }
+
+    /// V1.2: which tool receives canvas input, a return-to-brush action and the last automatic change.
+    private static func input(_ state: SimulationState) -> LabPanelSection? {
+        let owners = state.availableInputOwners
+        let probeFailure = state.supports(.probe) ? state.toolFailures[.probe] : nil
+        guard owners.count > 1 || state.toolNotice != nil || probeFailure != nil else { return nil }
+        var items: [LabPanelItem] = []
+        if let notice = state.toolNotice { items.append(.text(id: "vision.input.notice", text: notice, prominent: true)) }
+        // The probe has its own panel; its allocation failure is reported here.
+        if let probeFailure { items.append(.text(id: "vision.probe.unavailable", text: probeFailure, prominent: false)) }
+        if owners.count > 1 {
+            items += [
+                .choice(id: "vision.input.owner", label: "Canvas input", titles: owners.map(\.title),
+                        selected: owners.firstIndex(of: state.inputOwner), compact: true),
+                .text(id: "vision.input.help", text: state.inputOwner.help, prominent: false),
+                .buttons(id: "vision.input.actions", [
+                    LabPanelButton(id: "vision.input.brush", title: "Return to brush",
+                                   accessibilityLabel: "Return canvas input to the brush", enabled: state.inputOwner != .brush)
+                ])
+            ]
+        }
+        return LabPanelSection(id: "vision.input", items: items)
+    }
+    private static func unavailable(_ state: SimulationState, _ tool: CanvasTool, id: String) -> [LabPanelItem] {
+        state.unavailableReason(tool).map { [.text(id: id, text: $0, prominent: false)] } ?? []
     }
 
     private static func grid(_ state: SimulationState, enabled: Bool) -> LabPanelSection {
         let shape = state.shape
+        let fits = CanvasToolCapabilities.marginReason(.grid, grid: state.grid) == nil
         var items: [LabPanelItem] = [
             .heading(id: "lab.grid.heading", text: LabToolCopy.gridHeading),
             .text(id: "lab.grid.question", text: LabToolCopy.gridQuestion, prominent: false),
-            .toggle(id: "lab.grid.show", title: "Show material grid", on: shape.showsGrid, enabled: true)
-        ]
+            .toggle(id: "lab.grid.show", title: "Show material grid", on: shape.showsGrid, enabled: fits || shape.showsGrid)
+        ] + unavailable(state, .grid, id: "lab.grid.unavailable")
         guard shape.showsGrid else { return LabPanelSection(id: "lab.grid", items: items) }
         items += [
+            .buttons(id: "lab.grid.release", [
+                LabPanelButton(id: "vision.grid.release", title: "Release grid here",
+                               accessibilityLabel: "Release the material grid again at its starting square at this step", enabled: enabled)
+            ]),
+            .text(id: "lab.grid.released", text: LabToolCopy.gridReleased(shape, layoutCells: state.mode.experiment == nil), prominent: false),
             .toggle(id: "lab.grid.select", title: "Select cell by clicking or tapping", on: shape.selectingCell, enabled: enabled),
             .buttons(id: "lab.grid.cell", [
                 LabPanelButton(id: "lab.grid.cell.left", title: "◀", accessibilityLabel: "Select cell to the left", enabled: shape.cell.x > 0),
@@ -111,12 +190,16 @@ struct LabPanelModel: Equatable, Sendable {
                 LabPanelButton(id: "lab.grid.cell.up", title: "▲", accessibilityLabel: "Select cell above", enabled: shape.cell.y > 0),
                 LabPanelButton(id: "lab.grid.cell.down", title: "▼", accessibilityLabel: "Select cell below", enabled: shape.cell.y < Int32(MaterialLattice.cells - 1))
             ]),
-            .text(id: "lab.grid.help", text: LabToolCopy.gridSelectHelp, prominent: false),
-            .text(id: "lab.grid.prompt", text: LabToolCopy.gridPrompt, prominent: true),
-            .choice(id: "lab.grid.predict", label: "Prediction", titles: ShapePrediction.allCases.map(\.title),
-                    selected: shape.prediction?.rawValue, compact: false)
+            .text(id: "lab.grid.help", text: LabToolCopy.gridSelectHelp, prominent: false)
         ]
-        guard shape.prediction != nil else { return LabPanelSection(id: "lab.grid", items: items) }
+        if state.gridHasLesson {
+            items += [
+                .text(id: "lab.grid.prompt", text: LabToolCopy.gridPrompt, prominent: true),
+                .choice(id: "lab.grid.predict", label: "Prediction", titles: ShapePrediction.allCases.map(\.title),
+                        selected: shape.prediction?.rawValue, compact: false)
+            ]
+            guard shape.prediction != nil else { return LabPanelSection(id: "lab.grid", items: items) }
+        }
         items.append(.text(id: "lab.grid.readout", text: LabToolCopy.gridReadout(shape, step: state.stepCount), prominent: false))
         let feedback = LabToolCopy.gridFeedback(shape)
         if !feedback.isEmpty { items.append(.text(id: "lab.grid.feedback", text: feedback, prominent: false)) }
@@ -136,7 +219,7 @@ struct LabPanelModel: Equatable, Sendable {
             .text(id: "lab.paths.question", text: LabToolCopy.pathsQuestion, prominent: false),
             .toggle(id: "lab.paths.streamline", title: "Dashed streamline (velocity now)", on: paths.showsStreamline, enabled: true),
             .toggle(id: "lab.paths.trail", title: "Solid trail (one marker's history)", on: paths.showsTrail, enabled: true)
-        ]
+        ] + unavailable(state, .paths, id: "lab.paths.unavailable")
         guard state.showsPaths else { return LabPanelSection(id: "lab.paths", items: items) }
         items += [
             .toggle(id: "lab.paths.place", title: "Place seed by clicking or tapping", on: paths.placingSeed, enabled: enabled),
@@ -147,12 +230,16 @@ struct LabPanelModel: Equatable, Sendable {
                 LabPanelButton(id: "lab.paths.seed.down", title: "▼", accessibilityLabel: "Move seed down", enabled: enabled),
                 LabPanelButton(id: "lab.paths.seed.reset", title: "Reset seed", enabled: enabled)
             ]),
-            .text(id: "lab.paths.help", text: LabToolCopy.pathsSeedHelp, prominent: false),
-            .text(id: "lab.paths.prompt", text: LabToolCopy.pathsPrompt, prominent: true),
-            .choice(id: "lab.paths.predict", label: "Prediction", titles: PathPrediction.allCases.map(\.title),
-                    selected: paths.prediction?.rawValue, compact: false)
+            .text(id: "lab.paths.help", text: LabToolCopy.pathsSeedHelp, prominent: false)
         ]
-        guard paths.prediction != nil else { return LabPanelSection(id: "lab.paths", items: items) }
+        if state.pathsHaveLesson {
+            items += [
+                .text(id: "lab.paths.prompt", text: LabToolCopy.pathsPrompt, prominent: true),
+                .choice(id: "lab.paths.predict", label: "Prediction", titles: PathPrediction.allCases.map(\.title),
+                        selected: paths.prediction?.rawValue, compact: false)
+            ]
+            guard paths.prediction != nil else { return LabPanelSection(id: "lab.paths", items: items) }
+        }
         items.append(.text(id: "lab.paths.readout", text: LabToolCopy.pathReadout(paths), prominent: false))
         items.append(.toggle(id: "lab.paths.why", title: "Why?", on: paths.showsWhy, enabled: true))
         if paths.showsWhy { items.append(.text(id: "lab.paths.whyText", text: LabToolCopy.pathsWhy, prominent: false)) }
@@ -169,11 +256,13 @@ struct LabPanelModel: Equatable, Sendable {
             .heading(id: "lab.loop.heading", text: LabToolCopy.loopHeading),
             .text(id: "lab.loop.question", text: LabToolCopy.loopQuestion, prominent: false),
             .toggle(id: "lab.loop.show", title: "Show circulation loop", on: loop.shows, enabled: true)
-        ]
+        ] + unavailable(state, .loop, id: "lab.loop.unavailable")
         guard loop.shows else { return LabPanelSection(id: "lab.loop", items: items) }
+        if state.loopHasLesson {
+            items.append(.choice(id: "lab.loop.preset", label: "Loop preset", titles: LoopPreset.allCases.map(\.title),
+                                 selected: loop.preset()?.rawValue, compact: true))
+        }
         items += [
-            .choice(id: "lab.loop.preset", label: "Loop preset", titles: LoopPreset.allCases.map(\.title),
-                    selected: loop.preset()?.rawValue, compact: true),
             .buttons(id: "lab.loop.move", [
                 LabPanelButton(id: "lab.loop.move.left", title: "◀", accessibilityLabel: "Move loop left", enabled: enabled),
                 LabPanelButton(id: "lab.loop.move.right", title: "▶", accessibilityLabel: "Move loop right", enabled: enabled),
@@ -182,14 +271,18 @@ struct LabPanelModel: Equatable, Sendable {
                 LabPanelButton(id: "lab.loop.smaller", title: "−", accessibilityLabel: "Make loop smaller", enabled: enabled),
                 LabPanelButton(id: "lab.loop.larger", title: "+", accessibilityLabel: "Make loop larger", enabled: enabled)
             ]),
-            .text(id: "lab.loop.help", text: "Drag inside the loop to move it, drag its ring to resize it, or click or tap elsewhere to centre it there.", prominent: false),
-            .text(id: "lab.loop.prompt", text: LabToolCopy.loopPrompt, prominent: true),
-            .choice(id: "lab.loop.predict", label: "Prediction", titles: LoopPrediction.allCases.map(\.title),
-                    selected: loop.prediction?.rawValue, compact: false)
+            .text(id: "lab.loop.help", text: "While Canvas input is Loop, drag inside the loop to move it, drag its ring to resize it, or click or tap elsewhere to centre it there.", prominent: false)
         ]
-        if loop.prediction != nil {
-            items.append(.text(id: "lab.loop.readout", text: LabToolCopy.loopReadout(loop), prominent: false))
-            let feedback = LabToolCopy.loopFeedback(loop, rotation: state.adjustment?.rotation)
+        if state.loopHasLesson {
+            items += [
+                .text(id: "lab.loop.prompt", text: LabToolCopy.loopPrompt, prominent: true),
+                .choice(id: "lab.loop.predict", label: "Prediction", titles: LoopPrediction.allCases.map(\.title),
+                        selected: loop.prediction?.rawValue, compact: false)
+            ]
+        }
+        if (loop.prediction != nil || !state.loopHasLesson) && state.loopCircleValid {
+            items.append(.text(id: "lab.loop.readout", text: LabToolCopy.loopReadout(loop, geometry: state.grid), prominent: false))
+            let feedback = state.loopHasLesson ? LabToolCopy.loopFeedback(loop, rotation: state.adjustment?.rotation) : ""
             if !feedback.isEmpty { items.append(.text(id: "lab.loop.feedback", text: feedback, prominent: false)) }
             items.append(.choice(id: "lab.loop.resolution", label: "Measurement resolution", titles: LoopResolution.allCases.map(\.title),
                                  selected: loop.resolution.rawValue, compact: false))
@@ -199,7 +292,7 @@ struct LabPanelModel: Equatable, Sendable {
             if loop.showsCalculation {
                 items.append(.text(id: "lab.loop.calculationText", text: LabToolCopy.loopCalculation(loop.result.value?.primary), prominent: false))
             }
-        } else if !loop.circle.isValid() {
+        } else if !state.loopCircleValid {
             items.append(.text(id: "lab.loop.readout", text: LabToolCopy.loopInvalid, prominent: false))
         }
         items.append(.toggle(id: "lab.loop.contours", title: "Curl contours (locked range)", on: loop.showsContours, enabled: true))
@@ -435,6 +528,10 @@ extension Renderer {
             case "lab.grid.predict": if let value = ShapePrediction(rawValue: index) { predictShape(value) }
             case "lab.paths.predict": if let value = PathPrediction(rawValue: index) { predictPath(value) }
             case "lab.loop.predict": if let value = LoopPrediction(rawValue: index) { predictLoop(value) }
+            case "vision.learn.predict": if let value = ProbePrediction(rawValue: index) { predictLearn(value) }
+            case "vision.input.owner":
+                let owners = state.availableInputOwners
+                if owners.indices.contains(index) { setInputOwner(owners[index]) }
             case "lab.loop.preset": if let value = LoopPreset(rawValue: index) { applyLoopPreset(value) }
             case "lab.loop.resolution": if let value = LoopResolution(rawValue: index) { setLoopResolution(value) }
             case "lab.projection.predict": if let value = ProjectionPrediction(rawValue: index) { predictProjection(value) }
@@ -473,6 +570,8 @@ extension Renderer {
             case "lab.loop.move.down": moveLoop(by: SIMD2(0, move))
             case "lab.loop.smaller": resizeLoop(by: -LabPanelModel.loopResize)
             case "lab.loop.larger": resizeLoop(by: LabPanelModel.loopResize)
+            case "vision.input.brush": setInputOwner(.brush)
+            case "vision.grid.release": releaseGrid()
             case "lab.projection.capture.arm": armProjectionCapture()
             case "lab.projection.capture.clear": clearProjectionCapture()
             case "lab.compare.cursor.back50": moveComparisonCursor(by: -50)
@@ -576,5 +675,22 @@ struct LabPlotLayout: Equatable {
             }
         }
         context.restoreGState()
+    }
+}
+
+/// V1.4 Learn copy for Free Play.
+enum LearnCopy {
+    static let question = "Where does a vortex spin fastest: at its core or at its rim?"
+    static let setup = "Start: in Explore, stir one small circle with the brush, then pause. One change: turn on Inspect, pin a cell at the vortex core (A), then choose a cell at its rim (B). Both readings come from the same step."
+    static let choices = ["At the core", "At the rim"]
+    static let progress = "Pause, turn on Inspect, click the core and Pin it (A), then click a rim cell (B). The answer appears when A and B come from the same step."
+    static let why = "Why: speed measures how fast fluid passes a point; spin depends on how the velocity changes across it. The probe computes ω = ∂v/∂x − ∂u/∂y ≈ (v_right − v_left)/2 − (u_top − u_bottom)/2 with one-cell spacing; a tiny paddle wheel turns at ω/2. Units: ω per step, velocity in cells per step. Limitation: the differences span one cell on each side, so features smaller than a few cells are smoothed, and cells on the edge have no reading."
+    static func answer(a: ProbeReading, b: ProbeReading, curlA: Float, curlB: Float, prediction: ProbePrediction) -> String {
+        let fixed = { (v: Float) in LabToolCopy.fixed(Double(v), 3) }
+        let observed: ProbePrediction = abs(curlA) >= abs(curlB) ? .core : .rim
+        let verdict = observed == prediction ? "as you predicted." : "not where you predicted; compare the two readings."
+        return "Step \(a.id.step): A cell (\(a.cell.x), \(a.cell.y)) |ω| = \(fixed(abs(curlA))) per step, speed \(fixed(a.speed)) cells/step; " +
+            "B cell (\(b.cell.x), \(b.cell.y)) |ω| = \(fixed(abs(curlB))) per step, speed \(fixed(b.speed)) cells/step. " +
+            "Spin is greater at \(observed == .core ? "A (your core cell)" : "B (your rim cell)") — \(verdict)"
     }
 }

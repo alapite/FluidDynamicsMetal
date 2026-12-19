@@ -40,6 +40,7 @@ SWIFT_SOURCES = [
     "Sources/Shared/LabInspection.swift",
     "Sources/Shared/ProbeSampler.swift",
     "Sources/Shared/LabTools.swift",
+    "Sources/Shared/GridGeometry2D.swift",
     "Sources/Shared/LabReadback.swift",
     "Sources/Shared/MaterialGrid.swift",
     "Sources/Shared/FlowLines.swift",

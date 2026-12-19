@@ -123,6 +123,15 @@ final class HUDUITests: XCTestCase {
         }
     }
     private func tap(_ element: XCUIElement) { reveal(element); element.tap() }
+    /// The compact view menu pinned beside the step counter.
+    private func chooseView(_ title: String) {
+        app.buttons["vision.view"].tap()
+        let item = app.buttons[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "The view menu offers \(title)")
+        item.tap()
+        let chosen = NSPredicate(format: "value == %@", title)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: chosen, object: app.buttons["vision.view"])], timeout: 5), .completed)
+    }
     private func rotate(to orientation: UIDeviceOrientation) {
         XCUIDevice.shared.orientation = orientation
         let landscape = orientation == .landscapeLeft || orientation == .landscapeRight
@@ -224,6 +233,55 @@ final class HUDUITests: XCTestCase {
         let before = Int(app.staticTexts["stepCount"].label.dropFirst(5)) ?? 0
         for _ in 0..<count { step.tap() }
         XCTAssertTrue(app.staticTexts["Step \(before + count)"].waitForExistence(timeout: 10))
+    }
+
+    /// V1 first-delivery journey on iPhone/iPad, in portrait and landscape: stir a vortex in Free Play, pause,
+    /// compare local spin, measure circulation, release a grid and step once; views and Hide panels are reversible.
+    func testFreePlayFirstDeliveryJourneyAndReversibleViews() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            app.terminate(); app.launch()
+            rotate(to: orientation)
+            defer { XCUIDevice.shared.orientation = .portrait }
+            XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+            XCTAssertTrue(app.buttons["vision.view"].isHittable, "The view choice is pinned with the transport")
+            XCTAssertTrue(app.buttons["vision.panels.hide"].isHittable, "Hide panels is pinned with the transport")
+            XCTAssertFalse(app.switches["lab.grid.show"].exists, "Explore keeps the instruments out of the way")
+            let window = app.windows.firstMatch
+            let point = CGVector(dx: 0.3, dy: 0.17)
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.17))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: point), withVelocity: .slow, thenHoldForDuration: 0.05)
+            app.buttons["transport.pause"].tap()
+            XCTAssertTrue(app.buttons["transport.step"].isEnabled)
+            let paused = app.staticTexts["stepCount"].label
+            let next = "Step \((Int(paused.dropFirst(5)) ?? 0) + 1)"
+            chooseView("Investigate")
+            XCTAssertTrue(app.switches["lab.grid.show"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["stepCount"].label, paused, "Changing view never steps")
+            tap(app.switches["lab.probe.inspect"])
+            window.coordinate(withNormalizedOffset: point).tap()
+            waitForLabel("lab.probe.readout", containing: "· " + paused.lowercased())
+            tap(app.switches["lab.loop.show"])
+            waitForLabel("lab.loop.readout", containing: "∮ u·dl")
+            tap(app.switches["lab.grid.show"])
+            waitForLabel("lab.grid.readout", containing: "A/A₀ = 1.000")
+            tap(app.buttons["vision.grid.release"])
+            waitForLabel("lab.grid.released", containing: "Released")
+            XCTAssertEqual(app.staticTexts["stepCount"].label, paused, "Release never resets or steps the fluid")
+            shot("first-delivery-\(orientation.rawValue)")
+            app.buttons["transport.step"].tap()
+            XCTAssertTrue(app.staticTexts[next].waitForExistence(timeout: 10))
+            waitForLabel("lab.loop.readout", containing: next)
+            chooseView("Learn")
+            XCTAssertTrue(app.staticTexts["vision.learn.heading"].waitForExistence(timeout: 5))
+            chooseView("Investigate")
+            XCTAssertTrue(app.switches["lab.grid.show"].waitForExistence(timeout: 5), "Returning keeps the instruments")
+            app.buttons["vision.panels.hide"].tap()
+            XCTAssertFalse(app.switches["lab.grid.show"].isHittable, "Hide panels leaves only the toolbar")
+            XCTAssertTrue(app.buttons["transport.pause"].isHittable)
+            app.buttons["vision.panels.hide"].tap()
+            chooseView("Explore")
+            XCTAssertEqual(app.staticTexts["stepCount"].label, next)
+        }
     }
 
     func testMaterialGridJourney() {

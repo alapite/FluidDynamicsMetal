@@ -144,6 +144,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var probePhaseStep: Int?
     /// Release 2 and 3 tools: created on first use; nothing runs while every tool is off.
     private(set) var labTools: LabToolsEngine?
+    /// V1.1: session-owned allocation policy for optional instrument resources (one-shot test refusals only).
+    let allocationPolicy = VisionAllocationPolicy()
     /// Fluid Lab D1: the one-step projection trace, allocated only while a capture is armed, running or shown.
     private(set) var projectionTrace: ProjectionTrace?
     /// Fluid Lab E1: run B and the comparison resources, only while comparing.
@@ -413,15 +415,23 @@ final class Renderer: NSObject, MTKViewDelegate {
         guard let view = metalView else { return }
         let width = state.mode.experiment == nil ? max(1, Int(view.bounds.width)) : ExperimentRecipes.gridSize
         let height = state.mode.experiment == nil ? max(1, Int(view.bounds.height)) : ExperimentRecipes.gridSize
+        // A display-only change (same grid in points) keeps everything, including tracer positions and histories.
         if !reset, simulation?.width == width, simulation?.height == height { return }
         resetProbeTransientState()
+        let geometry = GridGeometry2D(width: width, height: height)!
+        let resized = !reset && simulation != nil
+        if resized { state.gridDidChange(geometry) } else { state.adoptGrid(geometry) }
         if !reset { state.invalidateLabSnapshots(grid: SIMD2(Int32(width), Int32(height))) }
+        labTools?.resetTransientState()   // also invalidates the LIC cache; tracer release below sets the trail start
         withAllBuffersDrained {
             let old = simulation
             let next = FluidSimulation(width: width, height: height, metal: metal)
             let command = metal.newCommandBuffer()
             if !reset, let old { next.encodeResample(from: old, command: command) }
             else { next.encodeReset(command: command, mode: state.mode, adjustment: state.adjustment, seed: state.paths.seed) }
+            // V1.3: shown tools whose tracers a reset does not create are released at step 0; on a resize every carried
+            // tracer is released again on the new grid at the current step. Only tracer buffers are written.
+            prepareTracers(on: next, command: command, releaseExisting: !reset)
             if reset { prepareComparison(command: command, a: next) }
             command.commit(); command.waitUntilCompleted()
             precondition(command.status == .completed, "Fluid resource replacement failed: \(String(describing: command.error))")
@@ -429,7 +439,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             clearInput()
             state.finishReset()
         }
-        if reset { labTools?.resetTransientState(); projectionTrace = nil } else { labTools?.flowLines.invalidateLIC() }
+        if reset { projectionTrace = nil }
+        if let pending = pendingTracerFailure { pendingTracerFailure = nil; state.failTool(pending.0, reason: pending.1) }
         updateScheduling(); redrawIfPaused()
         requestProbeSample()
         requestLabSamples()
@@ -922,14 +933,88 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     var labToolsShown: Bool { state.showsGrid || state.showsPaths || state.showsLoop }
     private func ensureLabTools() -> LabToolsEngine? {
-        if labTools == nil { labTools = LabToolsEngine(metal: metal) }
+        if labTools == nil, allocationPolicy.allow(.labTools) { labTools = LabToolsEngine(metal: metal) }
         return labTools
     }
+    private var pendingTracerFailure: (CanvasTool, String)?
+    /// Snapshot each readback last encoded. A retry re-encodes only readbacks whose snapshot is not already requested,
+    /// so one shared retry flag cannot keep the three readbacks re-requesting each other (and every slot busy) while
+    /// paused. Cleared by any explicit tool change.
+    private var labRequested: [CanvasTool: LabSnapshotID] = [:]
+    static func allocationFailure(_ tool: CanvasTool) -> String {
+        "Unavailable: the \(tool.title) could not be allocated. The fluid and step are unchanged; turn it on again to retry."
+    }
+    /// Creates (if needed) and releases the tracers shown tools need on `simulation`, in `command`. With
+    /// `releaseExisting`, tracers that already exist are released again too (grid resize). Writes only tracer buffers.
+    private func prepareTracers(on simulation: FluidSimulation, command: MTLCommandBuffer, releaseExisting: Bool) {
+        let step = state.stepCount
+        let hadGrid = simulation.materialGrid != nil, hadSeed = simulation.seedTracer != nil
+        if state.showsGrid || (releaseExisting && hadGrid) {
+            if simulation.ensureMaterialGrid(policy: allocationPolicy) != nil {
+                if !hadGrid || releaseExisting, let layout = simulation.encodeReleaseMaterialGrid(command: command, mode: state.mode) {
+                    state.noteGridReleased(step: step, layout: layout); labTools?.latestNodes = nil
+                } else if hadGrid {
+                    state.noteGridReleased(step: 0, layout: simulation.materialLayout(for: state.mode))
+                }
+            } else { pendingTracerFailure = (.grid, Self.allocationFailure(.grid)) }
+        }
+        if state.showsPaths || (releaseExisting && hadSeed) {
+            if simulation.ensureSeedTracer(policy: allocationPolicy) != nil {
+                if !hadSeed || releaseExisting {
+                    simulation.encodeReleaseSeed(command: command, seed: state.paths.seed, step: step)
+                    labTools?.trailStartStep = step
+                } else { labTools?.trailStartStep = 0 }
+            } else { pendingTracerFailure = (.paths, Self.allocationFailure(.paths)) }
+        }
+    }
+    /// Shows a tool's tracer on the live simulation, creating and releasing it at the current step if needed.
+    /// Returns false (and records why) when it cannot be allocated; the fluid and step are untouched.
+    private func showTracer(_ tool: CanvasTool) -> Bool {
+        guard let simulation else { return false }
+        guard ensureLabTools() != nil else { state.failTool(tool, reason: Self.allocationFailure(tool)); return false }
+        let exists = tool == .grid ? simulation.materialGrid != nil : simulation.seedTracer != nil
+        if exists { return true }
+        let created = tool == .grid ? simulation.ensureMaterialGrid(policy: allocationPolicy) != nil
+                                    : simulation.ensureSeedTracer(policy: allocationPolicy) != nil
+        guard created else { state.failTool(tool, reason: Self.allocationFailure(tool)); return false }
+        releaseTracer(tool, on: simulation)
+        return true
+    }
+    private func releaseTracer(_ tool: CanvasTool, on simulation: FluidSimulation) {
+        let command = metal.newCommandBuffer()
+        command.label = tool == .grid ? "Release material grid" : "Release seed marker"
+        if tool == .grid {
+            if let layout = simulation.encodeReleaseMaterialGrid(command: command, mode: state.mode) {
+                state.noteGridReleased(step: state.stepCount, layout: layout); labTools?.latestNodes = nil
+            }
+        } else {
+            simulation.encodeReleaseSeed(command: command, seed: state.paths.seed, step: state.stepCount)
+            labTools?.trailStartStep = state.stepCount
+        }
+        command.commit()
+    }
+    /// Releases the material grid again at its starting square at the current step (fluid untouched).
+    func releaseGrid() {
+        guard state.showsGrid, !state.resetting, let simulation, simulation.materialGrid != nil else { return }
+        releaseTracer(.grid, on: simulation)
+        labToolChanged()
+    }
+    /// Gives canvas input to `owner`; ends the previous gesture and clears queued brush contacts, keeping overlays.
+    func setInputOwner(_ owner: CanvasInputOwner) {
+        let wasProbe = state.inputOwner == .probe
+        state.setInputOwner(owner)
+        if wasProbe, state.inputOwner != .probe { resetProbeTransientState() }
+        loopDrag = nil
+        clearInput()
+        redrawIfPaused()
+        stateDidChange?()
+    }
     private func resetLabTransientState() {
-        labNeedsSample = false; loopDrag = nil
+        labNeedsSample = false; loopDrag = nil; labRequested.removeAll()
         labTools?.resetTransientState()
     }
     private func labToolChanged(sample: Bool = true) {
+        labRequested.removeAll()
         if sample { requestLabSamples() }
         redrawIfPaused()
         stateDidChange?()
@@ -946,7 +1031,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.setStyle(value); redrawIfPaused(); stateDidChange?()
     }
     func setGridShown(_ value: Bool) {
-        if value { guard ensureLabTools() != nil else { stateDidChange?(); return } }
+        if value {
+            guard state.offersGrid, CanvasToolCapabilities.marginReason(.grid, grid: state.grid) == nil else { stateDidChange?(); return }
+            guard showTracer(.grid) else { stateDidChange?(); return }
+        }
         changeCanvasTool { state.setGridShown(value) }; labToolChanged()
     }
     func setSelectingCell(_ value: Bool) { changeCanvasTool { state.setSelectingCell(value) }; labToolChanged(sample: false) }
@@ -958,11 +1046,15 @@ final class Renderer: NSObject, MTKViewDelegate {
     func setShapeWhy(_ value: Bool) { state.setShapeWhy(value); stateDidChange?() }
     func setShapeCalculation(_ value: Bool) { state.setShapeCalculation(value); stateDidChange?() }
     func setStreamlineShown(_ value: Bool) {
-        if value { guard ensureLabTools() != nil else { stateDidChange?(); return } }
+        if value {
+            guard state.offersPaths, CanvasToolCapabilities.marginReason(.paths, grid: state.grid) == nil, showTracer(.paths) else { stateDidChange?(); return }
+        }
         changeCanvasTool { state.setStreamlineShown(value) }; labToolChanged()
     }
     func setTrailShown(_ value: Bool) {
-        if value { guard ensureLabTools() != nil else { stateDidChange?(); return } }
+        if value {
+            guard state.offersPaths, CanvasToolCapabilities.marginReason(.paths, grid: state.grid) == nil, showTracer(.paths) else { stateDidChange?(); return }
+        }
         changeCanvasTool { state.setTrailShown(value) }; labToolChanged()
     }
     func setPlacingSeed(_ value: Bool) { changeCanvasTool { state.setPlacingSeed(value) }; labToolChanged(sample: false) }
@@ -976,15 +1068,14 @@ final class Renderer: NSObject, MTKViewDelegate {
     func setPathCalculation(_ value: Bool) { state.setPathCalculation(value); stateDidChange?() }
     /// Releases the seed marker again from the current seed at the current step.
     private func restartTrail() {
-        guard let simulation, let tracer = simulation.seedTracer else { return }
-        let command = metal.newCommandBuffer()
-        command.label = "Restart seed trail"
-        tracer.encodeReset(command: command, seed: state.paths.seed / Float(simulation.width), step: state.stepCount)
-        command.commit()
-        labTools?.trailStartStep = state.stepCount
+        guard let simulation, simulation.seedTracer != nil else { return }
+        releaseTracer(.paths, on: simulation)
     }
     func setLoopShown(_ value: Bool) {
-        if value { guard ensureLabTools() != nil else { stateDidChange?(); return } }
+        if value {
+            guard state.offersLoop, CanvasToolCapabilities.marginReason(.loop, grid: state.grid) == nil else { stateDidChange?(); return }
+            guard ensureLabTools() != nil else { state.failTool(.loop, reason: Self.allocationFailure(.loop)); stateDidChange?(); return }
+        }
         changeCanvasTool { state.setLoopShown(value) }; labToolChanged()
     }
     func setLoopCircle(_ circle: LoopCircle) { state.setLoopCircle(circle); labToolChanged() }
@@ -1001,6 +1092,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         redrawIfPaused(); stateDidChange?()
     }
     func predictLoop(_ value: LoopPrediction) { state.predictLoop(value); stateDidChange?() }
+    /// V1.4: a reversible view of the same scene; the fluid, field, camera, step and tool layers are untouched.
+    func setWorkspaceView(_ value: WorkspaceView) { state.setWorkspaceView(value); stateDidChange?() }
+    func setPanelsHidden(_ value: Bool) { state.setPanelsHidden(value); stateDidChange?() }
+    func predictLearn(_ value: ProbePrediction) { state.predictLearn(value); stateDidChange?() }
     func setLoopWhy(_ value: Bool) { state.setLoopWhy(value); stateDidChange?() }
     func setLoopCalculation(_ value: Bool) { state.setLoopCalculation(value); stateDidChange?() }
 
@@ -1008,12 +1103,12 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Routes a canvas pointer to the active release 2/3 tool. Returns false when none is active,
     /// so the platform keeps its normal canvas behaviour. The probe is handled separately.
     @discardableResult func labPointer(_ phase: LabPointerPhase, atPointYDown point: CGPoint, in view: MTKView) -> Bool {
-        guard !state.mode.is3D, !state.lab.isInspecting, state.canvasToolActive, let simulation else { return false }
+        guard !state.mode.is3D, state.canvasToolActive, !state.probeOwnsInput, let simulation else { return false }
         let viewport = viewport(in: view)
-        let grid = SIMD2<Int32>(Int32(simulation.width), Int32(simulation.height))
-        let p = LabGridGeometry.gridPoint(pointYDown: point, boundsSize: view.bounds.size, drawableSize: view.drawableSize,
-            viewport: LabViewport(x: viewport.originX, y: viewport.originY, width: viewport.width, height: viewport.height), grid: grid)
-        if state.showsLoop {
+        let geometry = simulation.geometry
+        let p = geometry.gridPoint(viewPointYDown: point, boundsSize: view.bounds.size, drawableSize: view.drawableSize,
+            viewport: LabViewport(x: viewport.originX, y: viewport.originY, width: viewport.width, height: viewport.height))
+        if state.inputOwner == .loop, state.showsLoop {
             let circle = state.loop.circle
             switch phase {
             case .began:
@@ -1032,13 +1127,13 @@ final class Renderer: NSObject, MTKViewDelegate {
             }
             return true
         }
-        if state.offersPaths, state.paths.placingSeed {
+        if state.inputOwner == .seed, state.showsPaths {
             if phase != .ended, let p { placeSeed(p) }
             return true
         }
-        if state.offersGrid, state.shape.selectingCell {
+        if state.inputOwner == .gridCell, state.showsGrid {
             if phase == .began, let p, let nodes = labTools?.latestNodes,
-               let cell = MaterialGridMath.cell(containing: p, nodes: nodes, grid: Double(simulation.width)) { selectGridCell(cell) }
+               let cell = MaterialGridMath.cell(containing: p, nodes: nodes, geometry: geometry) { selectGridCell(cell) }
             return true
         }
         return false
@@ -1058,30 +1153,36 @@ final class Renderer: NSObject, MTKViewDelegate {
     private func encodeLabMeasurements(command: MTLCommandBuffer, statisticsEncoded: Bool) {
         guard let tools = labTools, let simulation, labToolsShown else { labNeedsSample = false; return }
         labNeedsSample = false
-        let step = state.stepCount, generation = state.lab.snapshotGeneration, size = Double(simulation.width)
+        let step = state.stepCount, generation = state.lab.snapshotGeneration, geometry = simulation.geometry
         if state.showsGrid, let materialGrid = simulation.materialGrid {
             let id = LabSnapshotID(generation: generation, step: step, selection: state.shape.result.selection)
-            let cell = state.shape.cell
+            let cell = state.shape.cell, layout = materialGrid.layout
+            if labRequested[.grid] != id {
             let encoded = tools.grid.encode(command: command, write: { materialGrid.encodeCopy(command: command, to: $0, offset: $1) },
                 decode: { bytes in
                     let nodes = bytes.values(MaterialNode.self, count: MaterialLattice.nodeCount)
-                    return GridSnapshot(nodes: nodes, assessment: MaterialGridMath.assess(nodes: nodes, cell: cell, grid: size))
+                    return GridSnapshot(nodes: nodes, assessment: MaterialGridMath.assess(nodes: nodes, cell: cell, geometry: geometry, layout: layout))
                 }, deliver: { [weak self] value in self?.receiveGrid(value, id: id) })
-            if !encoded { tools.retryPending = true }
+            if encoded { labRequested[.grid] = id } else { tools.retryPending = true }
+            }
         }
         if state.showsPaths, let tracer = simulation.seedTracer {
             let id = LabSnapshotID(generation: generation, step: step, selection: state.paths.result.selection)
             let start = tools.trailStartStep, flowLines = tools.flowLines
-            flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: state.paths.seed / Float(size))
+            if labRequested[.paths] != id {
+            flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(state.paths.seed))
+            let grid = geometry.sizeDouble
             let encoded = tools.paths.encode(command: command, write: { flowLines.encodeCopy(command: command, tracer: tracer, to: $0, offset: $1) },
-                decode: { FlowLines.comparison(from: $0, grid: size, trailStartStep: start) },
+                decode: { FlowLines.comparison(from: $0, grid: grid, trailStartStep: start) },
                 deliver: { [weak self] value in self?.receivePath(value, id: id) })
-            if !encoded { tools.retryPending = true }
+            if encoded { labRequested[.paths] = id } else { tools.retryPending = true }
+            }
         }
-        if state.showsLoop, state.loop.circle.isValid(grid: Float(size)) {
+        if state.showsLoop, state.loop.circle.isValid(in: geometry) {
             if !statisticsEncoded { visualization.encodeStatistics(command: command, simulation: simulation) }
             let id = LabSnapshotID(generation: generation, step: step, selection: state.loop.result.selection)
-            let loops = [state.loop.circle] + (state.loop.preset() == .bothCores ? [LoopPreset.oneCore.circle] : [])
+            if labRequested[.loop] != id {
+            let loops = [state.loop.circle] + (state.loopHasLesson && state.loop.preset() == .bothCores ? [LoopPreset.oneCore.circle] : [])
             let resolution = state.loop.resolution, circulation = tools.circulation, statistics = visualization.statistics
             let encoded = tools.loops.encode(command: command, write: {
                     circulation.encode(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
@@ -1090,7 +1191,8 @@ final class Renderer: NSObject, MTKViewDelegate {
                 deliver: { [weak self] value in
                     self?.receiveLoop(value.map { CirculationResult(primary: $0[0], reference: $0.count > 1 ? $0[1] : nil) }, id: id)
                 })
-            if !encoded { tools.retryPending = true }
+            if encoded { labRequested[.loop] = id } else { tools.retryPending = true }
+            }
         }
     }
     private func publishLabResult(step: Int) {
@@ -1118,27 +1220,27 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     private func encodeLabOverlays(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>) {
         guard let simulation, labToolsShown else { return }
-        let size = Float(simulation.width)
+        let geometry = simulation.geometry
         if state.showsGrid, let materialGrid = simulation.materialGrid {
             materialGrid.encodeDisplay(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
-                                       selected: state.shape.cell, grid: size)
+                                       selected: state.shape.cell, grid: geometry.size)
         }
         if state.showsPaths, let tools = labTools, let tracer = simulation.seedTracer {
             if state.paths.showsStreamline {
-                tools.flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: state.paths.seed / size)
+                tools.flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(state.paths.seed))
             }
             tools.flowLines.encodeDisplay(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
                                           tracer: tracer, streamline: state.paths.showsStreamline, trail: state.paths.showsTrail)
         }
         if state.showsLoop, let tools = labTools {
             tools.circulation.encodeGlyph(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
-                                          circle: state.loop.circle, grid: size, handles: true)
+                                          circle: state.loop.circle, geometry: geometry, handles: state.inputOwner == .loop)
         }
     }
     /// The shared seed, drawn with the probe's ring glyph.
     func seedGlyphs() -> [ProbeGlyph] {
         guard state.showsPaths, let simulation else { return [] }
-        return [ProbeGlyph(centre: state.paths.seed / Float(simulation.width), direction: SIMD2(1, 0), length: 0, radius: 8,
+        return [ProbeGlyph(centre: simulation.geometry.normalized(state.paths.seed), direction: SIMD2(1, 0), length: 0, radius: 8,
                            phase: 0, spin: 0, kind: 3, alpha: 1)]
     }
 
@@ -1152,8 +1254,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     func setInspecting(_ value: Bool) {
         guard !state.mode.is3D else { return }
         if value, probeSampler == nil {
-            probeSampler = try? ProbeSampler(metal: metal)
-            guard probeSampler != nil else { stateDidChange?(); return }
+            probeSampler = allocationPolicy.allow(.probeSampler) ? try? ProbeSampler(metal: metal) : nil
+            guard probeSampler != nil else { state.failTool(.probe, reason: Self.allocationFailure(.probe)); stateDidChange?(); return }
         }
         state.setInspecting(value)
         resetProbeTransientState()
@@ -1163,7 +1265,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     /// Converts a y-down point in view points to a cell; letterbox regions are rejected.
     @discardableResult func selectProbe(atPointYDown point: CGPoint, in view: MTKView) -> Bool {
-        guard state.lab.isInspecting, !state.mode.is3D, let grid = probeGrid else { return false }
+        guard state.probeOwnsInput, !state.mode.is3D, let grid = probeGrid else { return false }
         let viewport = viewport(in: view)
         guard let cell = LabProbeGeometry.cell(
             pointYDown: point, boundsSize: view.bounds.size, drawableSize: view.drawableSize,

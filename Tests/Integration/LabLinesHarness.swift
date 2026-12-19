@@ -65,7 +65,7 @@ final class LinesCheck: LabCheck {
     func trails() throws {
         // Manufactured flows: the marker either stays on the final frozen streamline or leaves it.
         func compare(_ name: String, steps: Int, velocity: (Int) -> SIMD2<Double>) -> PathComparison {
-            let tracer = SeedTracer(metal: metal)
+            guard let tracer = SeedTracer(metal: metal) else { require(false, "Seed tracer allocation failed"); fatalError() }
             let seed = SIMD2<Float>(128, 128) / Float(n)
             var command = metal.newCommandBuffer()
             tracer.encodeReset(command: command, seed: seed, step: 0); finish(command)

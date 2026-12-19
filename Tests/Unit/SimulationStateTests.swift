@@ -558,7 +558,7 @@ final class SimulationStateTests: XCTestCase {
         for lesson in ExperimentID.allCases {
             var lessonState = SimulationState()
             lessonState.selectMode(.experiment(lesson))
-            XCTAssertEqual(lessonState.offersProbe, lesson == .interactingVortices)
+            XCTAssertTrue(lessonState.offersProbe, "V1.2: every legacy 2D lesson offers the probe")
         }
         var threeD = SimulationState(); threeD.selectMode(.dyeAdvection3D)
         XCTAssertFalse(threeD.offersProbe)
@@ -837,18 +837,22 @@ final class SimulationStateTests: XCTestCase {
 
     // MARK: Fluid Lab B4/C3 — grid, paths, loop and styles
 
-    func testLabToolsAreOfferedOnlyInTheirLessons() {
+    /// V1.2 replaced "each tool only in its lesson" with one capability table: Free Play and every legacy 2D lesson
+    /// offer the grid, paths, loop and probe (the probe has its own panel).
+    func testLabToolsAreOfferedByTheCapabilityTable() {
         var state = SimulationState()
-        XCTAssertFalse(state.offersGrid); XCTAssertFalse(state.offersPaths); XCTAssertFalse(state.offersLoop)
+        XCTAssertTrue(state.offersGrid); XCTAssertTrue(state.offersPaths); XCTAssertTrue(state.offersLoop)
         XCTAssertTrue(state.offersStyles)
         XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.physical", "lab.style"],
-                       "Free Play offers no Equation Explorer or comparison; it offers the physical experiments (F5)")
-        state.selectMode(.experiment(.dyeStretching))
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.projection", "lab.compare", "lab.style"])
-        state.selectMode(.experiment(.interactingVortices))
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.loop", "lab.projection", "lab.compare", "lab.style"])
-        state.selectMode(.experiment(.advection))
-        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.paths", "lab.projection", "lab.compare", "lab.style"])
+                       "Free Play opens uncluttered in Explore: the physical experiments (F5) and style, as before")
+        state.setWorkspaceView(.investigate)
+        XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id), ["lab.grid", "lab.paths", "lab.loop", "lab.physical", "lab.style"],
+                       "Free Play offers no Equation Explorer or comparison; Investigate adds every canvas tool")
+        for lesson in ExperimentID.allCases {
+            state.selectMode(.experiment(lesson))
+            XCTAssertEqual(LabPanelModel(state: state).sections.map(\.id),
+                           ["lab.grid", "lab.paths", "lab.loop", "lab.projection", "lab.compare", "lab.style"], "\(lesson)")
+        }
     }
 
     func testCanvasToolsBlockStirringAndExcludeEachOther() {
@@ -865,7 +869,9 @@ final class SimulationStateTests: XCTestCase {
         state.setInspecting(true)
         XCTAssertFalse(state.paths.placingSeed, "Inspect takes over the canvas")
         state.setLoopShown(true)
-        XCTAssertFalse(state.lab.isInspecting, "The loop replaces the probe")
+        XCTAssertFalse(state.probeOwnsInput, "The loop replaces the probe as the active editor")
+        XCTAssertEqual(state.inputOwner, .loop)
+        XCTAssertTrue(state.lab.isInspecting, "V1.2: the probe's overlay and readings stay visible")
         XCTAssertTrue(state.canvasToolActive)
     }
 

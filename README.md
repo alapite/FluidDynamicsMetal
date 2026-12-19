@@ -125,13 +125,40 @@ The grid moves exactly like the passive markers. In an ideal incompressible flui
 
 **Can a loop contain two strong vortices and have almost no net circulation?** (Two interacting vortices)
 
-1. Choose **Two interacting vortices**, then **Opposite rotation**. Turn on **Show circulation loop**, which turns Inspect off, and press **Both cores**.
+1. Choose **Two interacting vortices**, then **Opposite rotation**. Turn on **Show circulation loop**, which takes over canvas clicks and taps from Inspect (a pinned reading stays visible), and press **Both cores**.
 2. Choose a prediction. The readout shows **∮ u·dl = 0.00 · ∬ ω dA = 0.00 cells²/step** and **One core alone: −125.06**, so both cores ÷ one core is 0.000.
 3. Choose **Same rotation**. The loop stays; press **Both cores** again. The ratio is 1.27: the cores reinforce, but not to double, because each vortex's circulation falls off at large radius.
 4. Drag inside the loop to move it and drag its ring to resize it, or use the buttons. A loop that leaves the valid region (at least 2 cells inside the edge, radius at least 4) shows **No reading** instead of a number.
 5. **Show calculation** compares the two independent routes: 512 midpoint samples around the loop, and curl × cell coverage inside it. It gives their absolute difference and lets you choose the resolution. **Curl contours (locked range)** draws ±25/50/75% of the curl range fixed when you turn it on: solid blue anticlockwise, dashed orange clockwise.
 
 The two routes agree because of Green's theorem. The near-cancellation is a property of this symmetric pair and loop, not of every flow. Units are solver units: velocity in cells/step and lengths in cells. Turning on any of these tools never changes the simulation: velocity, dye, pressure, curl, particles, seed trail and grid are bitwise identical with all tools on or off at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
+
+### Explore, Learn and Investigate
+
+Three views sit under the transport controls, on Mac and on iPhone and iPad. Each view changes only the panels. The fluid, the step, the field and any pinned reading stay the same, and **Hide panels** leaves only the toolbar over the canvas.
+
+- **Explore** (Free Play default): brush and playback.
+- **Learn**: one guided question. In Free Play it asks where a stirred vortex spins fastest. You answer first, then it compares the core and rim at the same step.
+- **Investigate**: every instrument the current experiment supports, with its equations. Lessons open in Investigate.
+
+Free Play and all three 2D lessons support the probe, material grid, streamlines and trails, and the circulation loop. Physical, comparison and 3D sessions show only the tools validated for them.
+
+One input owner at a time receives canvas clicks and taps: brush, probe, grid cell, seed or loop. The **Canvas input** row names it, and **Return to brush** gives the canvas back. Choosing a new owner ends the current gesture. Visibility does not change: the other tools stay on screen.
+
+A tool too large for the grid (the grid needs 32 cells, the loop 12) is unavailable and says why. If its resources cannot be allocated it says so, and the fluid and step stay unchanged. Turning it on again retries.
+
+**What happens to a square of fluid inside a vortex you made?** (Free Play)
+
+1. Drag across the canvas to stir a vortex, then **Pause**. Choose **Investigate**.
+2. Turn on **Inspect speed and spin** and click or tap the vortex centre, then a point a few cells out. The core spins faster than the rim at the same step.
+3. Turn on **Show circulation loop**, then **Show material grid**. The grid appears at the current step, not step 0. Its readout starts at **A/A₀ = 1.000**. **Released at step N** gives the starting cell area: the lattice spans half the canvas's shorter side, in 8 cells. A 320×180-cell canvas gives 11.25-cell squares of 126.6 cells².
+4. Press **Release grid here** to restart the lattice at the current step without touching the fluid. Then press **Step**: the fluid, grid, seed and loop each advance exactly once.
+
+Free Play has no 600-step limit. The grid, seed and loop keep advancing for as long as it runs; after 1,000 steps an outline that has left the domain is labelled **Unreliable**.
+
+A real grid-size change resamples the fluid without resetting it. On Mac this is a window resize; on iPhone and iPad it is rotation. It restarts the tools on the new grid with a **Grid resized to W×H cells at step N** notice. A display-only resize changes nothing.
+
+With every tool on or off, velocity, dye, pressure, curl and particles are bitwise identical. The Free Play grid is measured in cells of the view, with x normalised by width and y by height. See `docs/verification/vision/V1.md`.
 
 ### Physical experiments: how does viscosity change a flow?
 

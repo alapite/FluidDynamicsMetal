@@ -18,7 +18,7 @@ SOURCES = [ROOT / "Sources/Shared" / name for name in [
     "MaterialGrid.swift", "FlowLines.swift", "CirculationMeasurement.swift", "LabToolsEngine.swift", "ProjectionTrace.swift", "ProjectionLab.swift", "ComparisonSession.swift", "PhysicalLabSession.swift", "FlowDiagnostics.swift", "ComparisonLab.swift", "LabPanel.swift",
     "SimulationTypes3D.swift", "VolumeField3D.swift", "FluidSimulation3D.swift", "PressureProjection3D.swift",
     "TracerSystem3D.swift", "ExperimentRecipes3D.swift", "FieldVisualization3D.swift", "VolumeRenderer3D.swift", "Streamtubes3D.swift",
-    "InspectionState3D.swift", "Camera3D.swift", "PhysicalFluid2D.swift", "PhysicalBoundaries.swift", "CylinderExperiment.swift", "PhysicalLab.swift"]]
+    "InspectionState3D.swift", "Camera3D.swift", "PhysicalFluid2D.swift", "PhysicalBoundaries.swift", "CylinderExperiment.swift", "PhysicalLab.swift", "GridGeometry2D.swift"]]
 EVIDENCE = ROOT / ".build/fluid-lab-evidence"
 
 
@@ -43,7 +43,7 @@ class LabHarnessTestCase(unittest.TestCase):
         cls.executable = Path(cls.directory.name) / f"lab-{cls.TOPIC}"
         here = Path(__file__).parent
         result = subprocess.run(
-            ["xcrun", "swiftc", "-swift-version", "6", "-parse-as-library", "-O", *map(str, SOURCES),
+            ["xcrun", "swiftc", "-swift-version", "6", "-parse-as-library", "-O", "-D", "VISION_TESTING", *map(str, SOURCES),
              str(here / "LabHarnessSupport.swift"), *[str(here / name) for name in cls.EXTRA], str(here / cls.HARNESS),
              "-o", str(cls.executable)],
             capture_output=True, text=True, timeout=400)

@@ -1,26 +1,38 @@
 import Metal
 import simd
 
-/// GPU ABI: matches MaterialGridParams in Shaders.metal (16 bytes).
-private struct MaterialGridParams {
-    var origin: Float = MaterialLattice.origin
+/// GPU ABI: matches MaterialGridParams in Shaders.metal (24 bytes: float2 origin, spacing, nodesPerSide, step, pad).
+struct MaterialGridParams {
+    var origin: SIMD2<Float> = SIMD2(repeating: MaterialLattice.origin)
     var spacing: Float = MaterialLattice.nodeSpacing
     var nodesPerSide = UInt32(MaterialLattice.nodesPerSide)
     var step: UInt32 = 0
+    var padding: UInt32 = 0
 }
-/// GPU ABI: matches MaterialGridDraw in Shaders.metal (32 bytes).
-private struct MaterialGridDraw {
+/// GPU ABI: matches MaterialGridDraw in Shaders.metal (40 bytes). Origin and spacing are grid units; `grid` is the
+/// solver grid's width and height, so x is normalized by the width and y by the height.
+struct MaterialGridDraw {
     var pointSize: SIMD2<Float>
     var selected: SIMD2<Int32>
-    var origin: Float = MaterialLattice.origin
+    var origin: SIMD2<Float> = SIMD2(repeating: MaterialLattice.origin)
+    var grid: SIMD2<Float>
     var spacing: Float = MaterialLattice.nodeSpacing
     var nodesPerSide = UInt32(MaterialLattice.nodesPerSide)
-    var grid: Float
+}
+enum MaterialGridLayoutCheck {
+    static let paramsStride = 24
+    static let drawStride = 40
+    static var matches: Bool {
+        MemoryLayout<MaterialGridParams>.stride == paramsStride && MemoryLayout<MaterialGridDraw>.stride == drawStride
+            && MemoryLayout<MaterialGridDraw>.offset(of: \.grid) == 24 && MemoryLayout<MaterialGridDraw>.offset(of: \.spacing) == 32
+    }
 }
 
 /// A centred 8×8-cell material lattice, eight subdivisions per edge, with stable node IDs. Nodes
 /// move with the same velocity sampling and displacement as the passive markers, once per
 /// accepted step, whether or not the grid is visible. Escaped nodes are frozen and flagged.
+/// The lattice's layout (`MaterialLatticeLayout`) is fixed at release: 64…192 in the lessons, half the shorter side
+/// centred in Free Play.
 @MainActor
 final class MaterialGrid {
     static let instanceCount = 2 * (MaterialLattice.cells + 1) * (MaterialLattice.nodesPerSide - 1)
@@ -30,10 +42,16 @@ final class MaterialGrid {
     private let advancePipeline: MTLComputePipelineState
     private let drawPipeline: MTLRenderPipelineState
     private let metal: MetalDevice
+    /// Where the current nodes were released, in grid units.
+    private(set) var layout = MaterialLatticeLayout.lesson
 
-    init(metal: MetalDevice) {
+    /// Nil when the node buffer cannot be allocated; the simulation is unaffected.
+    init?(metal: MetalDevice) {
+        precondition(MaterialGridLayoutCheck.matches, "MaterialGridParams/MaterialGridDraw layout differs from Shaders.metal")
         self.metal = metal
-        nodes = metal.device.makeBuffer(length: MaterialLattice.nodeCount * MemoryLayout<MaterialNode>.stride, options: .storageModePrivate)!
+        guard let nodes = metal.device.makeBuffer(length: MaterialLattice.nodeCount * MemoryLayout<MaterialNode>.stride,
+                                                  options: .storageModePrivate) else { return nil }
+        self.nodes = nodes
         nodes.label = "Material grid nodes"
         do {
             resetPipeline = try metal.createComputePipeline(computeFunctionName: "resetMaterialGrid")
@@ -46,8 +64,10 @@ final class MaterialGrid {
         encoder.dispatchThreads(MTLSize(width: MaterialLattice.nodeCount, height: 1, depth: 1),
                                 threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
     }
-    func encodeReset(command: MTLCommandBuffer, grid: SIMD2<Float>) {
-        var parameters = MaterialGridParams(), size = grid
+    /// Releases every node at its starting position for `layout`. Writes only the node buffer.
+    func encodeReset(command: MTLCommandBuffer, grid: SIMD2<Float>, layout: MaterialLatticeLayout = .lesson) {
+        self.layout = layout
+        var parameters = MaterialGridParams(origin: layout.origin, spacing: layout.nodeSpacing), size = grid
         let encoder = command.makeComputeCommandEncoder()!
         encoder.label = "Material grid reset"
         encoder.setComputePipelineState(resetPipeline)
@@ -82,8 +102,9 @@ final class MaterialGrid {
         blit.endEncoding()
     }
     func encodeDisplay(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
-                       selected: SIMD2<Int32>?, grid: Float) {
-        var draw = MaterialGridDraw(pointSize: pointSize, selected: selected ?? SIMD2(-1, -1), grid: grid)
+                       selected: SIMD2<Int32>?, grid: SIMD2<Float>) {
+        var draw = MaterialGridDraw(pointSize: pointSize, selected: selected ?? SIMD2(-1, -1), origin: layout.origin,
+                                    grid: grid, spacing: layout.nodeSpacing)
         let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
         encoder.label = "Material grid"
         encoder.setRenderPipelineState(drawPipeline)

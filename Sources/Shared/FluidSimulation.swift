@@ -19,9 +19,16 @@ final class FluidSimulation {
     private(set) var finalCurl: Slab
     private(set) var pressure: Slab
     private(set) var particles: ParticleSystem
-    /// Lesson tracers, created only where offered: the Stretching material grid and the seed marker.
+    /// Passive tracers. Lessons create theirs at reset (the Stretching material grid and every lesson's seed marker);
+    /// Free Play and the other lessons create them on first use (`ensureMaterialGrid`, `ensureSeedTracer`). Once
+    /// created, a tracer advances once per accepted step after the pressure correction, shown or hidden.
     private(set) var materialGrid: MaterialGrid?
     private(set) var seedTracer: SeedTracer?
+    var geometry: GridGeometry2D { GridGeometry2D(width: width, height: height)! }
+    /// Lessons keep the original 64…192 lattice; Free Play centres one half the shorter side across.
+    func materialLayout(for mode: SimulationMode) -> MaterialLatticeLayout {
+        mode.experiment != nil ? .lesson : .centred(in: geometry)
+    }
     private var stirring: [MTLTexture] = []
     let vertices: MTLBuffer
     let indices: MTLBuffer
@@ -78,7 +85,7 @@ final class FluidSimulation {
         let size = SIMD2<Float>(Float(width), Float(height))
         if mode == .experiment(.dyeStretching) {
             if materialGrid == nil { materialGrid = MaterialGrid(metal: metal) }
-            materialGrid?.encodeReset(command: command, grid: size)
+            materialGrid?.encodeReset(command: command, grid: size, layout: materialLayout(for: mode))
         }
         if let lesson = mode.experiment {
             if seedTracer == nil { seedTracer = SeedTracer(metal: metal) }
@@ -149,9 +156,34 @@ final class FluidSimulation {
         // Passive markers, the material grid and the seed trail move with the pressure-corrected
         // velocity, the most nearly divergence-free field of the step.
         particles.encodeAdvance(command: command, velocity: velocity.ping)
-        if mode == .experiment(.dyeStretching) { materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step) }
-        if mode.experiment != nil { seedTracer?.encodeAdvance(command: command, velocity: velocity.ping) }
+        materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step)
+        seedTracer?.encodeAdvance(command: command, velocity: velocity.ping)
         encodeFinalCurl(command: command, data: data)
+    }
+    /// Creates the material grid on first use. Nil when the policy refuses or the buffer cannot be allocated; then
+    /// nothing changes. Encodes nothing: release it with `encodeReleaseMaterialGrid`.
+    func ensureMaterialGrid(policy: VisionAllocationPolicy?) -> MaterialGrid? {
+        if let materialGrid { return materialGrid }
+        guard policy?.allow(.materialGrid) ?? true, let created = MaterialGrid(metal: metal) else { return nil }
+        materialGrid = created
+        return created
+    }
+    func ensureSeedTracer(policy: VisionAllocationPolicy?) -> SeedTracer? {
+        if let seedTracer { return seedTracer }
+        guard policy?.allow(.seedTracer) ?? true, let created = SeedTracer(metal: metal) else { return nil }
+        seedTracer = created
+        return created
+    }
+    /// Releases the lattice at its starting positions for `mode` at the current step. Writes only the node buffer.
+    func encodeReleaseMaterialGrid(command: MTLCommandBuffer, mode: SimulationMode) -> MaterialLatticeLayout? {
+        guard let materialGrid else { return nil }
+        let layout = materialLayout(for: mode)
+        materialGrid.encodeReset(command: command, grid: geometry.size, layout: layout)
+        return layout
+    }
+    /// Releases the seed marker at `seed` (grid units) at `step`. Writes only the tracer buffers.
+    func encodeReleaseSeed(command: MTLCommandBuffer, seed: SIMD2<Float>, step: Int) {
+        seedTracer?.encodeReset(command: command, seed: geometry.normalized(seed), step: step)
     }
     func field(_ field: DisplayField) -> MTLTexture {
         switch field {
@@ -161,6 +193,8 @@ final class FluidSimulation {
         case .vorticity: return finalCurl.ping
         }
     }
+    /// Keeps the fluid through a grid-size change. Tracers carry over, but their positions belong to the old grid: the
+    /// caller releases them again on this grid (`encodeReleaseMaterialGrid`, `encodeReleaseSeed`).
     func encodeResample(from old: FluidSimulation, command: MTLCommandBuffer) {
         particles = old.particles; materialGrid = old.materialGrid; seedTracer = old.seedTracer
         for (index, pair) in zip(old.slabs, slabs).enumerated() {

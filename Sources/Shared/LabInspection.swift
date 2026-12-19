@@ -133,28 +133,14 @@ enum ProbeMath {
 
 // MARK: - Pointer to cell mapping
 
-/// Drawable-pixel viewport with a top-left origin, as returned by `Renderer.viewport(in:)`.
-struct LabViewport: Equatable, Sendable {
-    let x: Double, y: Double, width: Double, height: Double
-}
-
 enum LabProbeGeometry {
-    /// Converts a y-down point in view points to a grid cell once: points → drawable pixels →
-    /// viewport → texture coordinates. Letterbox regions and invalid geometry return nil.
+    /// Converts a y-down point in view points to a grid cell once (see `GridGeometry2D`). Letterbox regions and invalid
+    /// geometry return nil.
     static func cell(pointYDown point: CGPoint, boundsSize: CGSize, drawableSize: CGSize,
                      viewport: LabViewport, grid: SIMD2<Int32>) -> SIMD2<Int32>? {
-        guard boundsSize.width > 0, boundsSize.height > 0, drawableSize.width > 0, drawableSize.height > 0,
-              viewport.width > 0, viewport.height > 0, grid.x > 0, grid.y > 0,
-              point.x.isFinite, point.y.isFinite else { return nil }
-        let px = Double(point.x) * Double(drawableSize.width) / Double(boundsSize.width)
-        let py = Double(point.y) * Double(drawableSize.height) / Double(boundsSize.height)
-        let tx = (px - viewport.x) / viewport.width
-        let ty = (py - viewport.y) / viewport.height
-        guard tx.isFinite, ty.isFinite, tx >= 0, ty >= 0, tx < 1, ty < 1 else { return nil }
-        return SIMD2(Int32(min(Double(grid.x - 1), floor(tx * Double(grid.x)))),
-                     Int32(min(Double(grid.y - 1), floor(ty * Double(grid.y)))))
+        GridGeometry2D(grid: grid)?.cell(viewPointYDown: point, boundsSize: boundsSize, drawableSize: drawableSize, viewport: viewport)
     }
-    /// Cell centre in normalized texture coordinates (top-left origin).
+    /// Cell centre in normalized texture coordinates (top-left origin), per axis.
     static func normalizedCentre(of cell: SIMD2<Int32>, grid: SIMD2<Int32>) -> SIMD2<Float> {
         (SIMD2<Float>(Float(cell.x), Float(cell.y)) + 0.5) / SIMD2<Float>(Float(grid.x), Float(grid.y))
     }

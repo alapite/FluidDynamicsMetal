@@ -87,6 +87,12 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private let caption = UILabel()
     private let fieldStack = UIStackView()
     private let controlsScroll = UIScrollView()
+    /// V1.4: Explore / Learn / Investigate and Hide panels, pinned with the transport (the compact toolbar).
+    /// The experiment selector's row also holds the compact view menu and an icon Hide panels button, so the
+    /// pinned toolbar keeps its V0 height and the scrolling panel keeps its room on iPhone in landscape.
+    private let selectorRow = UIStackView()
+    private let viewMenuButton = UIButton(type: .system)
+    private let hidePanelsButton = UIButton(type: .system)
     private let pauseButton = UIButton(type: .system)
     private let tuningButton = UIButton(type: .system)
     private let tuningStack = UIStackView()
@@ -216,7 +222,29 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
             restartButton.widthAnchor.constraint(equalTo: stepButton.widthAnchor, multiplier: 1.25)
         ])
         label(stepLabel, "Step 0", style: .caption1); stepLabel.accessibilityIdentifier = "stepCount"
-        for view in [experimentSelector, transport, stepLabel] { pinnedStack.addArrangedSubview(view) }
+        configureButton(viewMenuButton, title: "Explore ▾", id: "vision.view"); viewMenuButton.showsMenuAsPrimaryAction = true
+        viewMenuButton.accessibilityLabel = "View"
+        configureButton(hidePanelsButton, title: "Hide panels", id: "vision.panels.hide", action: #selector(toggleHidePanels))
+        for control in [viewMenuButton, hidePanelsButton] {
+            control.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
+            control.configuration?.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { [weak control] attributes in
+                var attributes = attributes
+                attributes.font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: control?.traitCollection)
+                return attributes
+            }
+            control.setContentHuggingPriority(.required, for: .horizontal)
+            control.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        hidePanelsButton.configuration?.title = nil
+        hidePanelsButton.configuration?.image = UIImage(systemName: "rectangle.dashed")
+        hidePanelsButton.setTitle(nil, for: .normal)
+        hidePanelsButton.accessibilityLabel = "Hide panels"
+        hidePanelsButton.showsLargeContentViewer = true; hidePanelsButton.largeContentTitle = "Hide panels"
+        experimentSelector.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        experimentSelector.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        selectorRow.axis = .horizontal; selectorRow.spacing = 6; selectorRow.alignment = .center
+        for view in [experimentSelector, viewMenuButton, hidePanelsButton] { selectorRow.addArrangedSubview(view) }
+        for view in [selectorRow, transport, stepLabel] { pinnedStack.addArrangedSubview(view) }
         label(probeCompact, "", style: .caption1); probeCompact.accessibilityIdentifier = "lab.probe.compact"
         probeCompact.numberOfLines = 2; probeCompact.isHidden = true
         pinnedStack.addArrangedSubview(probeCompact)
@@ -466,7 +494,10 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         hudWidth?.constant = width
         let pinnedHeight = pinnedStack.systemLayoutSizeFitting(CGSize(width: width - 24, height: UIView.layoutFittingCompressedSize.height), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
         let height: CGFloat
-        if lesson {
+        if renderer.state.panelsHidden {
+            // Hide panels: only the toolbar (transport, view choice, Show panels) stays over the canvas.
+            height = min(safe.height - 32, pinnedHeight + 24)
+        } else if lesson {
             height = landscape ? safe.height - 32 : min(safe.height * 0.6, max(safe.height * 0.4, pinnedHeight + 72))
         } else { height = min(safe.height - 32, max(pinnedHeight + 100, safe.height * 0.65)) }
         hudHeight?.constant = height
@@ -525,6 +556,17 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         if lastComplete != state.complete { lastComplete = state.complete; updateControlLayout() }
     }
 
+    private func selectWorkspaceView(_ value: WorkspaceView) {
+        dismissFreePlayPreview()
+        renderer.setWorkspaceView(value)
+        refreshControls()
+        updateControlLayout()
+    }
+    @objc private func toggleHidePanels() {
+        renderer.setPanelsHidden(!renderer.state.panelsHidden)
+        refreshControls()
+        updateControlLayout()
+    }
     private func refreshControls() {
         for (field, button) in fieldButtons {
             let selected = renderer.state.field == field
@@ -538,6 +580,18 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         }
         refreshTransport()
         let state = renderer.state
+        viewMenuButton.setTitle(state.workspaceView.title + "\u{00A0}▾", for: .normal)
+        viewMenuButton.accessibilityValue = state.workspaceView.title
+        viewMenuButton.accessibilityHint = WorkspaceView.allCases.map(\.help).joined(separator: " ")
+        viewMenuButton.isHidden = state.mode.is3D
+        viewMenuButton.menu = UIMenu(title: "View", children: WorkspaceView.allCases.map { item in
+            UIAction(title: item.title, identifier: UIAction.Identifier("vision.view.\(item.identifier)"),
+                     state: item == state.workspaceView ? .on : .off) { [weak self] _ in self?.selectWorkspaceView(item) }
+        })
+        hidePanelsButton.configuration?.image = UIImage(systemName: state.panelsHidden ? "rectangle.on.rectangle" : "rectangle.dashed")
+        hidePanelsButton.accessibilityLabel = "Hide panels"
+        hidePanelsButton.accessibilityValue = state.panelsHidden ? "On" : "Off"
+        if controlsScroll.isHidden != state.panelsHidden { controlsScroll.isHidden = state.panelsHidden; view.setNeedsLayout() }
         experimentSelector.setTitle(state.mode.title + "\u{00A0}▾", for: .normal)
         experimentSelector.menu = UIMenu(title: "Experiments", children: SimulationMode.twoDimensionalModes.map { mode in
             UIAction(title: mode.title, image: experimentThumbnails[mode.thumbnailName], state: mode == state.mode ? .on : .off) { [weak self] _ in
@@ -653,7 +707,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if renderer.state.canvasToolActive, !renderer.state.lab.isInspecting {
+        if renderer.state.canvasToolActive, !renderer.state.probeOwnsInput {
             // Lab tools take one finger: it selects, places or drags instead of stirring.
             guard labTouch == nil, let touch = touches.first(where: { !isHUDTouch($0) }) else { return }
             dismissFreePlayPreview()
@@ -740,7 +794,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc func changeSource() {
-        guard !renderer.state.inactive, !renderer.state.lab.isInspecting, !renderer.state.canvasToolActive else { return }
+        guard !renderer.state.inactive, !renderer.state.canvasToolActive else { return }
         cancelPendingHolds()
         dismissFreePlayPreview()
         renderer.nextSlab()
@@ -748,7 +802,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc final func doubleTap() {
-        guard !renderer.state.inactive, !renderer.state.lab.isInspecting, !renderer.state.canvasToolActive else { return }
+        guard !renderer.state.inactive, !renderer.state.canvasToolActive else { return }
         dismissFreePlayPreview()
         cancelPendingHolds()
         clearTouches()
@@ -757,8 +811,8 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc private func singleTap(_ recognizer: UITapGestureRecognizer) {
-        if renderer.state.canvasToolActive, !renderer.state.lab.isInspecting { return }   // handled by the lab touch
-        if renderer.state.lab.isInspecting {
+        if renderer.state.canvasToolActive, !renderer.state.probeOwnsInput { return }   // handled by the lab touch
+        if renderer.state.probeOwnsInput {
             guard !hud.bounds.contains(recognizer.location(in: hud)) else { return }
             dismissFreePlayPreview()
             renderer.selectProbe(atPointYDown: recognizer.location(in: metalView), in: metalView)

@@ -65,10 +65,18 @@ final class CirculationMeasurement {
                                coveredArea: Double($0.1.z), curlExtent: $0.1.w)
         }
     }
+    /// Square lesson grid of side `grid`.
     func encodeGlyph(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
                      circle: LoopCircle, grid: Float, handles: Bool) {
-        var draw = LoopGlyphDraw(pointSize: pointSize, centre: circle.centre / grid, radius: circle.radius / grid,
-                                 valid: circle.isValid(grid: grid) ? 1 : 0, handles: handles ? 1 : 0)
+        encodeGlyph(command: command, destination: destination, viewport: viewport, pointSize: pointSize, circle: circle,
+                    geometry: GridGeometry2D(width: Int(grid), height: Int(grid))!, handles: handles)
+    }
+    /// The centre is normalized per axis; the radius (cells) is normalized by the width, which the shader multiplies by
+    /// the viewport width in points: points per cell, the same in both directions, so the ring is a circle in cells.
+    func encodeGlyph(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
+                     circle: LoopCircle, geometry: GridGeometry2D, handles: Bool) {
+        var draw = LoopGlyphDraw(pointSize: pointSize, centre: geometry.normalized(circle.centre), radius: circle.radius / Float(geometry.width),
+                                 valid: circle.isValid(in: geometry) ? 1 : 0, handles: handles ? 1 : 0)
         let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
         encoder.label = "Circulation loop"
         encoder.setRenderPipelineState(glyphPipeline)

@@ -25,16 +25,19 @@ private struct LICParams {
 }
 
 /// One marker released from the shared seed. It moves exactly like a passive particle, once per
-/// accepted step in a lesson, and records its history for the trail.
+/// accepted step once allocated (every lesson; Free Play from the first time paths are shown), and records its history
+/// for the trail.
 @MainActor
 final class SeedTracer {
     let state: MTLBuffer
     let history: MTLBuffer
     private let resetPipeline: MTLComputePipelineState
     private let advancePipeline: MTLComputePipelineState
-    init(metal: MetalDevice) {
-        state = metal.device.makeBuffer(length: MemoryLayout<SeedTracerState>.stride, options: .storageModePrivate)!
-        history = metal.device.makeBuffer(length: FlowLineLimits.trailCapacity * 8, options: .storageModePrivate)!
+    /// Nil when the tracer buffers cannot be allocated; the simulation is unaffected.
+    init?(metal: MetalDevice) {
+        guard let state = metal.device.makeBuffer(length: MemoryLayout<SeedTracerState>.stride, options: .storageModePrivate),
+              let history = metal.device.makeBuffer(length: FlowLineLimits.trailCapacity * 8, options: .storageModePrivate) else { return nil }
+        self.state = state; self.history = history
         state.label = "Seed tracer"; history.label = "Seed trail history"
         do {
             resetPipeline = try metal.createComputePipeline(computeFunctionName: "resetSeedTracer")
@@ -171,7 +174,12 @@ final class FlowLines {
 
 extension FlowLines {
     /// Decodes a readback produced by `encodeCopy` into a comparison in grid units.
+    /// Square grid of side `grid` (the lessons).
     nonisolated static func comparison(from bytes: [UInt8], grid: Double, trailStartStep: Int) -> PathComparison? {
+        comparison(from: bytes, grid: SIMD2(grid, grid), trailStartStep: trailStartStep)
+    }
+    /// Normalized points scale per axis: x by the grid width, y by its height.
+    nonisolated static func comparison(from bytes: [UInt8], grid: SIMD2<Double>, trailStartStep: Int) -> PathComparison? {
         guard bytes.count >= readbackBytes else { return nil }
         let maximum = FlowLineLimits.maximumSteps, capacity = FlowLineLimits.trailCapacity
         let points = bytes.values(SIMD2<Float>.self, count: pointCount)

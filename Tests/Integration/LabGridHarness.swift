@@ -26,7 +26,7 @@ final class GridCheck: LabCheck {
         finish(command)
     }
     func freshGrid() -> MaterialGrid {
-        let grid = MaterialGrid(metal: metal)
+        guard let grid = MaterialGrid(metal: metal) else { require(false, "Material grid allocation failed"); fatalError() }
         let command = metal.newCommandBuffer(); grid.encodeReset(command: command, grid: size); finish(command)
         return grid
     }
