@@ -383,7 +383,19 @@ struct SimulationState {
         if value { setInputOwner(.loop) } else { loop.showsContours = false; loop.contourExtent = nil; settleInputOwner() }
     }
     mutating func setLoopCircle(_ circle: LoopCircle) { guard showsLoop, !resetting else { return }; loop.setCircle(circle) }
-    var loopCircleValid: Bool { loop.circle.isValid(in: grid) }
+    var loopCircleValid: Bool { loop.polygon?.closed ?? loop.circle.isValid(in: grid) }
+    mutating func setPolygon(_ on: Bool) {
+        guard showsLoop else { return }
+        loop.polygon = on ? PolygonLoop() : nil
+        loop.result.bumpSelection()
+        setInputOwner(.loop)
+    }
+    mutating func editPolygon(_ edit: PolygonLoop.Edit) {
+        guard showsLoop, var polygon = loop.polygon else { return }
+        polygon.edit(edit, in: grid)
+        loop.polygon = polygon
+        loop.result.bumpSelection()
+    }
     mutating func applyLoopPreset(_ preset: LoopPreset) { guard loopHasLesson else { return }; setLoopCircle(preset.circle) }
     mutating func setLoopResolution(_ value: LoopResolution) { guard offersLoop else { return }; loop.setResolution(value) }
     /// Contours need a locked symmetric range: the current frame's curl extent, captured once.
@@ -509,6 +521,7 @@ struct SimulationState {
         guard geometry != grid else { return false }
         let toolsShown = showsGrid || showsPaths || showsLoop || showsProbe
         adoptGrid(geometry)
+        if loop.polygon != nil { loop.polygon = PolygonLoop() }
         noteStreakReset()
         lab.invalidateSnapshots(grid: geometry.grid)
         shape.result.clear(); paths.result.clear(); loop.result.clear()

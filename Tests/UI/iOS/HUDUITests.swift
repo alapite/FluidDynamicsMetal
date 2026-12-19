@@ -377,6 +377,11 @@ final class HUDUITests: XCTestCase {
         waitForLabel("lab.loop.readout", containing: "radius 66.0")
         tap(app.switches["lab.loop.calculation"])
         waitForLabel("lab.loop.calculationText", containing: "512 midpoint samples")
+        tap(app.switches["vision.polygon.show"])
+        tap(app.buttons["vision.polygon.rectangle"])
+        waitForLabel("vision.polygon.result", containing: "Step 0")
+        tap(app.buttons["vision.polygon.vertexRight"])
+        waitForLabel("vision.polygon.result", containing: "absolute error")
         XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 0", "Measuring never steps")
         for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
             rotate(to: orientation)

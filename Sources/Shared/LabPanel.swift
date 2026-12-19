@@ -323,6 +323,34 @@ struct LabPanelModel: Equatable, Sendable {
             .toggle(id: "lab.loop.show", title: "Show circulation loop", on: loop.shows, enabled: true)
         ] + unavailable(state, .loop, id: "lab.loop.unavailable")
         guard loop.shows else { return LabPanelSection(id: "lab.loop", items: items) }
+        items.append(.toggle(id: "vision.polygon.show", title: "Edit polygon", on: loop.polygon != nil, enabled: enabled))
+        if let polygon = loop.polygon {
+            let n = polygon.points.count
+            func button(_ id: String, _ title: String, _ active: Bool = true) -> LabPanelButton {
+                LabPanelButton(id: "vision.polygon."+id, title: title, enabled: active && enabled)
+            }
+            let location = n == 0 ? "No vertices" : "Vertex \(polygon.selected+1)/\(n): \(ProbeReading.pair(polygon.points[polygon.selected])) cells from top left"
+            items += [
+                .text(id: "vision.polygon.help", text: "Will both spins cancel? Predict, then enclose them. Tap vertices or draw, then Close. Drag a corner or move the loop. Two-cell margin; 256 vertices.", prominent: false),
+                .buttons(id: "vision.polygon.edit", [button("rectangle","Rectangle"),button("close","Close",!polygon.closed),
+                                                       button("undo","Undo",n>0),button("clear","Clear")]),
+                .text(id: "vision.polygon.status", text: location + (polygon.message.map { "\n"+$0 } ?? ""), prominent: false),
+                .buttons(id: "vision.polygon.select", [button("next","Next vertex",n>0),button("shrink","Shrink",n>0),button("grow","Grow",n>0)])
+            ]
+            for (id, label) in [("vertex","Nudge vertex"), ("move","Translate loop")] {
+                items.append(.text(id: "vision.polygon."+id+"Label", text: label+" · 1 cell", prominent: false))
+                items.append(.buttons(id: "vision.polygon."+id, ["Left","Right","Up","Down"].map { button(id+$0,$0,n>0) }))
+            }
+            items.append(.choice(id: "lab.loop.resolution", label: "Coverage per cell", titles: ["Coarse 4×4","Medium 8×8","Fine 16×16"],
+                                 selected: loop.resolution.rawValue, compact: false))
+            var reading = polygon.closed ? (loop.result.unavailable ? "Unavailable: measurement failed" : "Pending") : "Open loop"
+            if polygon.closed, let r = loop.result.value?.primary, let id = loop.result.id, id.step == state.stepCount {
+                let f = LabToolCopy.fixed
+                reading = "Step \(id.step) · anticlockwise · \(4 << r.resolution.rawValue)² subcells\n∮ u·dl = \(f(r.lineIntegral,5)); Σ ωA = \(f(r.areaIntegral,5)); absolute error \(f(r.discrepancy,5)) cells²/step. Covered \(f(r.coveredArea,3)) cells². A short edge adds tangential speed × length. Opposite curl can cancel; finite coverage and interpolation cause differences."
+            }
+            items.append(.text(id: "vision.polygon.result", text: reading, prominent: true))
+            return LabPanelSection(id: "lab.loop", items: items)
+        }
         if state.loopHasLesson {
             items.append(.choice(id: "lab.loop.preset", label: "Loop preset", titles: LoopPreset.allCases.map(\.title),
                                  selected: loop.preset()?.rawValue, compact: true))
@@ -578,6 +606,7 @@ extension Renderer {
             case "lab.paths.why": setPathWhy(on)
             case "lab.paths.calculation": setPathCalculation(on)
             case "lab.loop.show": setLoopShown(on)
+            case "vision.polygon.show": setPolygon(on)
             case "lab.loop.why": setLoopWhy(on)
             case "lab.loop.calculation": setLoopCalculation(on)
             case "lab.loop.contours": setContours(on)
@@ -626,6 +655,24 @@ extension Renderer {
             default: break
             }
         case .press(let id):
+            if id.hasPrefix("vision.polygon.") {
+                let action = String(id.dropFirst("vision.polygon.".count))
+                switch action {
+                case "rectangle": editPolygon(.rectangle)
+                case "clear": editPolygon(.clear)
+                case "undo": editPolygon(.undo)
+                case "close": editPolygon(.close)
+                case "next": editPolygon(.next)
+                case "shrink": editPolygon(.scale(0.9))
+                case "grow": editPolygon(.scale(1.1))
+                default:
+                    let directions: [String: SIMD2<Float>] = ["Left": SIMD2(-1,0), "Right": SIMD2(1,0), "Up": SIMD2(0,-1), "Down": SIMD2(0,1)]
+                    if let key = directions.keys.first(where: { action.hasSuffix($0) }), let delta = directions[key] {
+                        editPolygon(action.hasPrefix("move") ? .move(delta) : .nudge(delta))
+                    }
+                }
+                return
+            }
             let cell = state.shape.cell, seed = state.paths.seed
             let step = LabPanelModel.seedNudge, move = LabPanelModel.loopNudge
             switch id {

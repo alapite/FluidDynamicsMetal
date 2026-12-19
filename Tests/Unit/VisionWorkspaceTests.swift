@@ -5,6 +5,25 @@ import simd
 /// Visual-mathematics plan V1: geometry, the allocation seam, the capability table, one input owner and
 /// release without reset. Pure state; the GPU side is checked by Tests/Integration/test_vision_workspace.py.
 final class VisionWorkspaceTests: XCTestCase {
+    func testPolygonRejectsCrossingAndOutOfBoundsEdits() {
+        var loop = PolygonLoop()
+        loop.edit(.stroke([.init(10,10),.init(90,90),.init(90,10),.init(10,90)]), in: .lesson)
+        XCTAssertNotNil(loop.message)
+        XCTAssertTrue(loop.points.isEmpty)
+        loop.edit(.rectangle, in: .lesson)
+        let original = loop.points
+        loop.edit(.move(.init(-200,0)), in: .lesson)
+        XCTAssertEqual(loop.points,original)
+        loop.edit(.scale(0.5), in: .lesson)
+        XCTAssertEqual(loop.area, 51.2*51.2, accuracy: 0.01)
+        loop.edit(.undo, in: .lesson)
+        XCTAssertFalse(loop.closed)
+        loop.edit(.clear, in: .lesson)
+        loop.edit(.stroke([.init(20,20),.init(30,20.2),.init(40,20)]), in: .lesson)
+        XCTAssertEqual(loop.points.count,2)
+        loop.edit(.close, in: .lesson)
+        XCTAssertFalse(loop.closed)
+    }
     func testStreakOwnsIndependentVisibilityAndRelease() {
         var state = SimulationState()
         state.setStreakShown(true)

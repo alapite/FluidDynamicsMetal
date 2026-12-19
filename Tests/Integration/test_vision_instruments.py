@@ -11,3 +11,6 @@ class VisionInstrumentsTests(LabHarnessTestCase):
 
     def test_emissions(self):
         self.assertIn("1025 releases", self.run_mode("emissions"))
+
+    def test_polygons(self):
+        self.assertIn("vortex cancellation", self.run_mode("polygons"))

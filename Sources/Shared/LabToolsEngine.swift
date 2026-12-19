@@ -28,7 +28,7 @@ final class LabToolsEngine {
               let grid = LabReadback<GridSnapshot>(metal: metal, bytesPerSlot: MaterialLattice.nodeCount * MemoryLayout<MaterialNode>.stride,
                                                    label: "Material grid readback"),
               let paths = LabReadback<PathComparison>(metal: metal, bytesPerSlot: FlowLines.readbackBytes, label: "Streamline readback"),
-              let loops = LabReadback<[CirculationReading]>(metal: metal, bytesPerSlot: CirculationMeasurement.bytesPerResult,
+              let loops = LabReadback<[CirculationReading]>(metal: metal, bytesPerSlot: CirculationMeasurement.polygonGroups * 16,
                                                             label: "Circulation results") else { return nil }
         flowLines = FlowLines(metal: metal)
         self.circulation = circulation; self.grid = grid; self.paths = paths; self.loops = loops

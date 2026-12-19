@@ -936,6 +936,72 @@ inline float2 bilinearVelocity(texture2d<float> velocity, float2 x) {
     float2 v = mix(mix(texel(i0), texel(i0 + int2(1, 0)), t.x), mix(texel(i0 + int2(0, 1)), texel(i0 + int2(1, 1)), t.x), t.y);
     return float2(v.x, -v.y);                            // mathematical components, y up
 }
+// Even/odd ray test; horizontal edges never divide by zero. For whole-cell
+// classification reject subcell work only if no segment can touch the square.
+inline bool polygonInside(constant float2 *p, uint n, float2 q, bool classify, thread bool &boundary) {
+    bool inside = false;
+    float2 a = p[n-1];
+    for (uint i = 0; i < n; i++) {
+        float2 b = p[i], e = b-a;
+        if ((a.y > q.y) != (b.y > q.y) && q.x < a.x + (q.y-a.y)*e.x/e.y) inside = !inside;
+        if (classify && all(max(a,b) >= q-0.5f) && all(min(a,b) <= q+0.5f) &&
+            abs(dot(float2(e.y,-e.x),q-a)) <= 0.501f*(abs(e.x)+abs(e.y))) boundary = true;
+        a = b;
+    }
+    return inside;
+}
+kernel void measurePolygon(texture2d<float> velocity [[texture(0)]], texture2d<float> curl [[texture(1)]],
+                           constant float2 *p [[buffer(0)]], device float4 *results [[buffer(1)]],
+                           constant uint4 &box [[buffer(2)]], constant uint4 &params [[buffer(3)]],
+                           device const float4 &stats [[buffer(4)]],
+                           uint tid [[thread_index_in_threadgroup]], uint group [[threadgroup_position_in_grid]]) {
+    threadgroup float4 sums[256];
+    uint n=params.x, s=params.y, base=params.z, groups=params.w;
+    uint id = group*256+tid;
+    float line=0, area=0, covered=0;
+    if (id < n) {
+        float2 a=p[id], d=p[(id+1)%n]-a;
+        uint panels=max(1u,uint(ceil(length(d)*float(s)*0.25f)));
+        float2 delta=d/float(panels);
+        for (uint j=0; j<panels; j++)
+            line += dot(bilinearVelocity(velocity,a+(float(j)+0.5f)*delta),float2(delta.x,-delta.y));
+    }
+    for (uint k=id; k<box.z*box.w; k+=groups*256) {
+        uint2 cell=box.xy+uint2(k%box.z,k/box.z);
+        bool boundary=false;
+        float coverage=polygonInside(p,n,float2(cell)+0.5f,true,boundary) ? 1 : 0;
+        if (boundary) {
+            uint hits=0;
+            for (uint j=0; j<s*s; j++) {
+                float2 q=float2(cell)+(float2(j%s,j/s)+0.5f)/float(s);
+                hits += polygonInside(p,n,q,false,boundary) ? 1 : 0;
+            }
+            coverage=float(hits)/float(s*s);
+        }
+        area -= curl.read(cell).x*coverage;
+        covered += coverage;
+    }
+    sums[tid]=float4(line,area,covered,0);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride=128; stride; stride/=2) {
+        if (tid<stride) sums[tid]+=sums[tid+stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (!tid) results[base+group]=float4(sums[0].xyz,stats.z);
+}
+vertex LineOut polygonVertex(uint vid [[vertex_id]], uint i [[instance_id]],
+                             constant float2 *p [[buffer(0)]], constant uint4 &params [[buffer(1)]],
+                             constant float2 &size [[buffer(2)]]) {
+    uint n=params.x;
+    if (i<n) {
+        bool selected= i==params.z;
+        float2 h=float2(selected ? 5.0f : 3.0f,0)/size;
+        return lineVertex(p[i]-h,p[i]+h,selected ? 10 : 6,vid,size,selected ? float3(1,0.5,0) : float3(1),1,0);
+    }
+    i-=n;
+    return lineVertex(p[i],p[(i+1)%n],2.5f,vid,size,float3(0.4,1,0.85),1,0);
+}
+
 // One threadgroup per loop. results[slot * 2 + group] = (∮ u·dl, ∬ ω dA, covered area, curl extent).
 // Both use Float32 accumulation and the same snapshot; neither is derived from the other.
 kernel void measureCirculation(texture2d<float> velocity [[texture(0)]], texture2d<float> curl [[texture(1)]],

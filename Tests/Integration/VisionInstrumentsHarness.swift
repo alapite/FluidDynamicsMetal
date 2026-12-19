@@ -5,13 +5,57 @@ import simd
 @main @MainActor
 struct VisionInstrumentsHarness {
     static func main() throws {
-        try runLabHarness(["emissions": { ($0 as! InstrumentsCheck).emissions() }],
+        try runLabHarness(["emissions": { ($0 as! InstrumentsCheck).emissions() },
+                           "polygons": { try ($0 as! InstrumentsCheck).polygons() }],
                           make: { InstrumentsCheck(device: $0, library: $1) })
     }
 }
 
 @MainActor
 final class InstrumentsCheck: LabCheck {
+    func polygons() throws {
+        let measurement = try CirculationMeasurement(metal: metal)
+        let stats = device.makeBuffer(length: 16, options: .storageModeShared)!
+        let output = device.makeBuffer(length: CirculationMeasurement.polygonGroups*16, options: .storageModeShared)!
+        let a = 1.0/64
+        let rotation = texture(field { x,y in a*SIMD2(128-y,x-128) })
+        let translation = texture(field { _,_ in SIMD2(2,-1) })
+        let curl = texture(Array(repeating: SIMD2(-Float(2*a),0), count: n*n))
+        let zero = texture(Array(repeating: .zero, count: n*n))
+        func measure(_ polygon: PolygonLoop, _ v: MTLTexture, _ w: MTLTexture, _ resolution: LoopResolution) -> CirculationReading {
+            let command = metal.newCommandBuffer()
+            measurement.encodePolygon(command: command, velocity: v, curl: w, statistics: stats,
+                                      polygon: polygon, resolution: resolution, to: output, offset: 0)
+            finish(command)
+            let bytes = Array(UnsafeRawBufferPointer(start: output.contents(), count: output.length))
+            return CirculationMeasurement.polygonReading(bytes, circle: LoopPreset.oneCore.circle, resolution: resolution)![0]
+        }
+        typealias P = SIMD2<Float>
+        let square = [P(70,80),P(150,80),P(150,144),P(70,144)]
+        let shapes: [([P],Double)] = [(square,5120),(Array(square.reversed()),5120),
+                                      ([P(70,80),P(150,80),P(70,144)],2560),
+                                      ([P(70,80),P(150,80),P(150,144),P(110,112),P(70,144)],3840)]
+        for (points,area) in shapes {
+            var loop = PolygonLoop()
+            for p in points { loop.edit(.add(p), in: .lesson) }
+            loop.edit(.close, in: .lesson)
+            require(loop.closed && loop.area == area, "orientation \(loop)")
+            let rest = measure(loop,translation,zero,.medium)
+            require(abs(rest.lineIntegral)<1e-4 && rest.areaIntegral==0, "translation")
+            for quality in LoopResolution.allCases {
+                let r = measure(loop,rotation,curl,quality)
+                let exact = 2*a*area
+                require(abs(r.lineIntegral/exact-1)<0.01 && abs(r.areaIntegral/exact-1)<0.01, "rotation \(r)")
+                note("\(quality) expected \(exact) line \(r.lineIntegral) curl \(r.areaIntegral)")
+            }
+        }
+        let (r,_) = lessonRenderer(.interactingVortices, adjustment: .rotation(.opposite))
+        r.setLoopShown(true); r.setPolygon(true); r.editPolygon(.rectangle)
+        spin(until: { r.state.loop.result.value != nil }, "polygon")
+        let reading = r.state.loop.result.value!.primary
+        require(abs(reading.lineIntegral)<0.01 && abs(reading.areaIntegral)<0.01, "cancellation \(reading)")
+        note("vortex cancellation \(reading.lineIntegral), \(reading.areaIntegral)")
+    }
     func emissions() {
         let tracer = SeedTracer(metal: metal)!
         let seed = SIMD2<Float>(0.5,0.5)

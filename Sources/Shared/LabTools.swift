@@ -385,7 +385,115 @@ enum LoopPrediction: Int, CaseIterable, Sendable {
     var title: String { ["About double one core", "About the same as one core", "Close to zero"][rawValue] }
 }
 
+/// Grid points are y down; negative shoelace area means mathematical CCW.
+struct PolygonLoop: Equatable, Sendable {
+    typealias Point = SIMD2<Float>
+    enum Edit {
+        case clear, undo, rectangle, close, next, move(Point), nudge(Point), scale(Float)
+        case add(Point), drag(Int, Point), stroke([Point])
+    }
+    private(set) var points: [Point] = []
+    private(set) var selected = 0
+    private(set) var closed = false
+    private(set) var message: String?
+    var area: Double {
+        guard points.count > 2 else { return 0 }
+        return points.indices.reduce(0.0) { sum, i in
+            sum - Self.cross(points[0], points[i], points[(i+1)%points.count]) / 2
+        }
+    }
+    private static func cross(_ a: Point, _ b: Point, _ c: Point) -> Double {
+        let p = SIMD2<Double>(b) - SIMD2<Double>(a), q = SIMD2<Double>(c) - SIMD2<Double>(a)
+        return p.x*q.y - p.y*q.x
+    }
+    private static func intersects(_ a: Point, _ b: Point, _ c: Point, _ d: Point) -> Bool {
+        for k in 0...1 where max(a[k],b[k]) < min(c[k],d[k]) || max(c[k],d[k]) < min(a[k],b[k]) { return false }
+        return cross(a,b,c)*cross(a,b,d) <= 0 && cross(c,d,a)*cross(c,d,b) <= 0
+    }
+    private var simple: Bool {
+        let n = points.count, edges = closed ? n : max(0,n-1)
+        for i in 0..<edges {
+            let a = points[i], b = points[(i+1)%n]
+            if simd_distance(a,b) < 0.0001 { return false }
+            if closed || i+1 < edges {
+                let c = points[(i+2)%n]
+                if Self.cross(a,b,c) == 0 && simd_dot(a-b,c-b) > 0 { return false }
+            }
+            for j in (i+1)..<edges where j != i+1 && !(closed && i == 0 && j == edges-1) {
+                if Self.intersects(a,b,points[j],points[(j+1)%n]) { return false }
+            }
+        }
+        return !closed || abs(area) > 1e-5
+    }
+
+    /// Iterative Ramer–Douglas–Peucker on the open stroke, measured in cells.
+    static func simplify(_ p: [Point]) -> [Point] {
+        guard p.count > 2 else { return p }
+        var keep: Set<Int> = [0,p.count-1], work = [(0,p.count-1)]
+        while let (i,j) = work.popLast() {
+            let v = p[j]-p[i], d = max(simd_length_squared(v),1e-12)
+            var best: Float = 0.25, index = i
+            for k in (i+1)..<j {
+                let t = min(1,max(0,simd_dot(p[k]-p[i],v)/d))
+                let distance = simd_distance(p[k],p[i]+t*v)
+                if distance > best { best = distance; index = k }
+            }
+            if index != i {
+                keep.insert(index)
+                if keep.count > 256 { return p }
+                work += [(i,index),(index,j)]
+            }
+        }
+        return keep.sorted().map { p[$0] }
+    }
+
+    mutating func edit(_ edit: Edit, in grid: GridGeometry2D) {
+        let old = self
+        message = nil
+        switch edit {
+        case .clear: self = Self()
+        case .rectangle:
+            let r = Float(grid.shorterSide)/5
+            points = [Point(-r,-r),Point(-r,r),Point(r,r),Point(r,-r)].map { grid.centre+$0 }
+            selected = 0; closed = true
+        case .undo:
+            if closed { closed = false } else { _ = points.popLast() }
+            selected = max(0,points.count-1)
+        case .close:
+            guard points.count >= 3 else { message = "Add at least three vertices."; return }
+            closed = true
+        case .next: selected = (selected+1)%max(1,points.count)
+        case .add(let p):
+            guard !closed else { return }
+            points.append(p); selected = points.count-1
+        case .stroke(let stroke):
+            guard !closed else { return }
+            points += Self.simplify(stroke)
+            if points.count > 3, simd_distance(points[0],points.last!) <= 0.25 { points.removeLast() }
+            selected = max(0,points.count-1)
+        case .drag(let index, let p):
+            guard points.indices.contains(index) else { return }
+            selected = index; points[index] = p
+        case .move(let delta): points = points.map { $0+delta }
+        case .nudge(let delta):
+            guard points.indices.contains(selected) else { return }
+            points[selected] += delta
+        case .scale(let factor):
+            guard !points.isEmpty else { return }
+            let centre = points.reduce(.zero,+)/Float(points.count)
+            points = points.map { centre+factor*($0-centre) }
+        }
+        guard points.count <= 256 else { self = old; message = "Limit: 256 vertices."; return }
+        guard points.allSatisfy({ grid.contains(point: $0, margin: 2) }) else {
+            self = old; message = "Stay two cells inside the grid."; return
+        }
+        guard simple else { self = old; message = "Rejected: crossing, overlap or degenerate loop."; return }
+        if closed && area < 0 { points.reverse(); selected = points.count-1-selected }
+    }
+}
+
 struct LoopLab: Equatable, Sendable {
+    var polygon: PolygonLoop?
     var shows = false
     private(set) var circle = LoopPreset.oneCore.circle
     var resolution = LoopResolution.fine

@@ -30,15 +30,58 @@ struct LoopGlyphDraw {
 /// Float32 accumulation on the GPU; the harness checks both against Double CPU references.
 @MainActor
 final class CirculationMeasurement {
+    nonisolated static let polygonGroups = 64
+    private let polygonPipeline: MTLComputePipelineState
+    private let polygonGlyph: MTLRenderPipelineState
     static let maximumLoops = 2
     static let requestStride = 32   // MemoryLayout<LoopRequestData>.stride; checked by test_lab_circulation
     static let bytesPerResult = maximumLoops * 16
     private let pipeline: MTLComputePipelineState
     private let glyphPipeline: MTLRenderPipelineState
     init(metal: MetalDevice) throws {
+        polygonPipeline = try metal.createComputePipeline(computeFunctionName: "measurePolygon")
+        polygonGlyph = try metal.createRenderPipeline(vertexFunctionName: "polygonVertex", fragmentFunctionName: "lineFragment",
+                                                      pixelFormat: .bgra8Unorm, blending: true)
         pipeline = try metal.createComputePipeline(computeFunctionName: "measureCirculation")
         glyphPipeline = try metal.createRenderPipeline(vertexFunctionName: "loopGlyphVertex", fragmentFunctionName: "loopGlyphFragment",
                                                        pixelFormat: .bgra8Unorm, blending: true)
+    }
+    func encodePolygon(command: MTLCommandBuffer, velocity: MTLTexture, curl: MTLTexture, statistics: MTLBuffer,
+                       polygon: PolygonLoop, resolution: LoopResolution, to buffer: MTLBuffer, offset: Int) {
+        let p = polygon.points
+        precondition(polygon.closed && p.count >= 3 && p.count <= 256)
+        let lo = p.reduce(p[0],simd_min).rounded(.down), hi = p.reduce(p[0],simd_max).rounded(.up)
+        var box = SIMD4(UInt32(lo.x),UInt32(lo.y),UInt32(hi.x-lo.x),UInt32(hi.y-lo.y))
+        var params = SIMD4(UInt32(p.count),UInt32(4 << resolution.rawValue),UInt32(offset/16),UInt32(Self.polygonGroups))
+        let e = command.makeComputeCommandEncoder()!
+        e.setComputePipelineState(polygonPipeline)
+        e.setTexture(velocity, index: 0); e.setTexture(curl, index: 1)
+        p.withUnsafeBytes { e.setBytes($0.baseAddress!, length: $0.count, index: 0) }
+        e.setBuffer(buffer, offset: 0, index: 1)
+        e.setBytes(&box, length: 16, index: 2); e.setBytes(&params, length: 16, index: 3)
+        e.setBuffer(statistics, offset: 0, index: 4)
+        e.dispatchThreadgroups(MTLSize(width: Self.polygonGroups,height: 1,depth: 1),
+                               threadsPerThreadgroup: MTLSize(width: 256,height: 1,depth: 1))
+        e.endEncoding()
+    }
+    nonisolated static func polygonReading(_ bytes: [UInt8], circle: LoopCircle, resolution: LoopResolution) -> [CirculationReading]? {
+        let sums = bytes.values(SIMD4<Float>.self, count: polygonGroups)
+        let total = sums.reduce(SIMD4<Double>.zero) { $0 + SIMD4<Double>($1) }
+        guard total.x.isFinite, total.y.isFinite, total.z.isFinite, total.z > 0 else { return nil }
+        return [CirculationReading(circle: circle, resolution: resolution, lineIntegral: total.x,
+                                   areaIntegral: total.y, coveredArea: total.z, curlExtent: sums[0].w)]
+    }
+    func drawPolygon(_ polygon: PolygonLoop, command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport,
+                     pointSize: SIMD2<Float>, geometry: GridGeometry2D) {
+        let p = polygon.points.map { geometry.normalized($0) }
+        guard !p.isEmpty else { return }
+        var params = SIMD4(UInt32(p.count),0,UInt32(polygon.selected),0), size = pointSize
+        let e = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
+        e.setRenderPipelineState(polygonGlyph)
+        p.withUnsafeBytes { e.setVertexBytes($0.baseAddress!, length: $0.count, index: 0) }
+        e.setVertexBytes(&params, length: 16, index: 1); e.setVertexBytes(&size, length: 8, index: 2)
+        e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: 2*p.count-(polygon.closed ? 0 : 1))
+        e.endEncoding()
     }
     /// Writes `loops.count` float4 results (line, area, covered area, curl extent) at `offset`.
     func encode(command: MTLCommandBuffer, velocity: MTLTexture, curl: MTLTexture, statistics: MTLBuffer,

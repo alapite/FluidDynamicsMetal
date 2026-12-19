@@ -164,6 +164,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var labNeedsSample = false
     private enum LoopDrag { case move(SIMD2<Float>), resize }
     private var loopDrag: LoopDrag?
+    private var polygonStroke: [SIMD2<Float>] = []
+    private var polygonVertex: Int?
     /// Reduce Motion replaces the turning wheel with its static signed arc.
     var reduceMotion = false { didSet { if oldValue != reduceMotion { redrawIfPaused() } } }
     /// Grid of the current 2D simulation, in cells.
@@ -1012,12 +1014,14 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.setInputOwner(owner)
         if wasProbe, state.inputOwner != .probe { resetProbeTransientState() }
         loopDrag = nil
+        polygonStroke = []; polygonVertex = nil
         clearInput()
         redrawIfPaused()
         stateDidChange?()
     }
     private func resetLabTransientState() {
         labNeedsSample = false; loopDrag = nil; labRequested.removeAll()
+        polygonStroke = []; polygonVertex = nil
         labTools?.resetTransientState()
     }
     private func labToolChanged(sample: Bool = true) {
@@ -1101,6 +1105,11 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         changeCanvasTool { state.setLoopShown(value) }; labToolChanged()
     }
+    func setPolygon(_ on: Bool) {
+        polygonStroke = []; polygonVertex = nil
+        changeCanvasTool { state.setPolygon(on) }; labToolChanged()
+    }
+    func editPolygon(_ edit: PolygonLoop.Edit) { state.editPolygon(edit); labToolChanged() }
     func setLoopCircle(_ circle: LoopCircle) { state.setLoopCircle(circle); labToolChanged() }
     func applyLoopPreset(_ preset: LoopPreset) { state.applyLoopPreset(preset); labToolChanged() }
     func moveLoop(by delta: SIMD2<Float>) {
@@ -1147,6 +1156,36 @@ final class Renderer: NSObject, MTKViewDelegate {
         let p = geometry.gridPoint(viewPointYDown: point, boundsSize: view.bounds.size, drawableSize: view.drawableSize,
             viewport: LabViewport(x: viewport.originX, y: viewport.originY, width: viewport.width, height: viewport.height))
         if state.inputOwner == .loop, state.showsLoop {
+            if let polygon = state.loop.polygon {
+                switch phase {
+                case .began:
+                    polygonStroke = []; polygonVertex = nil
+                    guard let p else { return true }
+                    polygonStroke = [p]
+                    if polygon.closed {
+                        let nearest = polygon.points.indices.min { simd_distance(p,polygon.points[$0]) < simd_distance(p,polygon.points[$1]) }
+                        if let nearest, simd_distance(p,polygon.points[nearest]) <= 8 { polygonVertex = nearest }
+                    }
+                case .moved:
+                    guard let p, let last = polygonStroke.last else { return true }
+                    if polygon.closed {
+                        if let polygonVertex { state.editPolygon(.drag(polygonVertex,p)) }
+                        else { state.editPolygon(.move(p-last)) }
+                        polygonStroke = [p]
+                    } else if polygonStroke.count <= 512 && simd_distance(last,p) >= 0.25 {
+                        polygonStroke.append(p)
+                        if polygonStroke.count > 512 { polygonStroke = PolygonLoop.simplify(polygonStroke) }
+                    }
+                    redrawIfPaused()
+                case .ended:
+                    guard let first = polygonStroke.first else { return true }
+                    if !polygon.closed { state.editPolygon(.stroke(polygonStroke)) }
+                    else if let polygonVertex { state.editPolygon(.drag(polygonVertex,p ?? first)) }
+                    polygonStroke = []; polygonVertex = nil
+                    labToolChanged()
+                }
+                return true
+            }
             let circle = state.loop.circle
             switch phase {
             case .began:
@@ -1216,16 +1255,25 @@ final class Renderer: NSObject, MTKViewDelegate {
             if encoded { labRequested[.paths] = id } else { tools.retryPending = true }
             }
         }
-        if state.showsLoop, state.loop.circle.isValid(in: geometry) {
+        if state.showsLoop, state.loopCircleValid, polygonStroke.isEmpty {
             if !statisticsEncoded { visualization.encodeStatistics(command: command, simulation: simulation) }
             let id = LabSnapshotID(generation: generation, step: step, selection: state.loop.result.selection)
             if labRequested[.loop] != id {
-            let loops = [state.loop.circle] + (state.loopHasLesson && state.loop.preset() == .bothCores ? [LoopPreset.oneCore.circle] : [])
+            let polygon = state.loop.polygon
+            let loops = [state.loop.circle] + (polygon == nil && state.loopHasLesson && state.loop.preset() == .bothCores ? [LoopPreset.oneCore.circle] : [])
             let resolution = state.loop.resolution, circulation = tools.circulation, statistics = visualization.statistics
             let encoded = tools.loops.encode(command: command, write: {
+                    if let polygon {
+                        circulation.encodePolygon(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
+                                                  statistics: statistics, polygon: polygon, resolution: resolution, to: $0, offset: $1)
+                        return
+                    }
                     circulation.encode(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
                                        statistics: statistics, loops: loops, resolution: resolution, to: $0, offset: $1)
-                }, decode: { CirculationMeasurement.readings(from: $0, loops: loops, resolution: resolution) },
+                }, decode: {
+                    if polygon != nil { return CirculationMeasurement.polygonReading($0, circle: loops[0], resolution: resolution) }
+                    return CirculationMeasurement.readings(from: $0, loops: loops, resolution: resolution)
+                },
                 deliver: { [weak self] value in
                     self?.receiveLoop(value.map { CirculationResult(primary: $0[0], reference: $0.count > 1 ? $0[1] : nil) }, id: id)
                 })
@@ -1272,6 +1320,12 @@ final class Renderer: NSObject, MTKViewDelegate {
                                           streak: state.paths.showsStreak)
         }
         if state.showsLoop, let tools = labTools {
+            if var polygon = state.loop.polygon {
+                if !polygon.closed && !polygonStroke.isEmpty { polygon.edit(.stroke(polygonStroke), in: geometry) }
+                tools.circulation.drawPolygon(polygon, command: command, destination: destination, viewport: viewport,
+                                             pointSize: pointSize, geometry: geometry)
+                return
+            }
             tools.circulation.encodeGlyph(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
                                           circle: state.loop.circle, geometry: geometry, handles: state.inputOwner == .loop)
         }
