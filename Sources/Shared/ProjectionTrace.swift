@@ -1,6 +1,48 @@
 import Metal
 import simd
 
+/// A single selected texel per stage, ordered on the solver queue. A redraw can
+/// sample these again, but only for the exact selection and advance that wrote them.
+@MainActor
+final class OperatorTrace {
+    let texture: MTLTexture
+    private var id: LabSnapshotID?
+    private var origin = MTLOrigin()
+    private var written = 0
+
+    init?(device: MTLDevice) {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg16Float, width: 5, height: 1, mipmapped: false)
+        d.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: d) else { return nil }
+        self.texture = texture
+    }
+    func begin(id: LabSnapshotID, cell: SIMD2<Int32>) {
+        self.id = id
+        origin = MTLOrigin(x: Int(cell.x), y: Int(cell.y), z: 0)
+        written = 0
+    }
+    func result(for request: ProbeRequest) -> MTLTexture? {
+        id == request.id && written == 5 ? texture : nil
+    }
+    func recordTransport(previous: MTLTexture, transported: MTLTexture, command: MTLCommandBuffer) {
+        copy([previous, transported], command)
+    }
+    func recordProjection(forced: MTLTexture, confined: MTLTexture, divergence: MTLTexture, command: MTLCommandBuffer) {
+        guard written == 2 else { return }
+        copy([forced, confined, divergence], command)
+    }
+    private func copy(_ sources: [MTLTexture], _ command: MTLCommandBuffer) {
+        guard let blit = command.makeBlitCommandEncoder() else { return }
+        for source in sources {
+            blit.copy(from: source, sourceSlice: 0, sourceLevel: 0, sourceOrigin: origin,
+                      sourceSize: MTLSize(width: 1, height: 1, depth: 1), to: texture,
+                      destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOrigin(x: written, y: 0, z: 0))
+            written += 1
+        }
+        blit.endEncoding()
+    }
+}
+
 // Fluid Lab D1–D2: one captured 2D step and its projection diagnostics. Observation only. During the
 // captured step the solver copies each stage into the trace's own textures before the slab is reused;
 // every later computation, display and readback reads those copies. Nothing here writes a simulation

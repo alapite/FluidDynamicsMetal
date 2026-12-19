@@ -137,6 +137,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     private let threeDFactory: Renderer3DSessionFactory
     /// Created on first use of Inspect, so a disabled probe adds no passes or allocations.
     private(set) var probeSampler: ProbeSampler?
+    private(set) var operatorTrace: OperatorTrace?
     /// A running probe samples once per accepted step; paused requests use a standalone buffer.
     private var probeNeedsSample = false
     /// Accumulated illustrative wheel angle: local spin ω/2 radians per accepted step.
@@ -1094,6 +1095,21 @@ final class Renderer: NSObject, MTKViewDelegate {
     func predictLoop(_ value: LoopPrediction) { state.predictLoop(value); stateDidChange?() }
     /// V1.4: a reversible view of the same scene; the fluid, field, camera, step and tool layers are untouched.
     func setWorkspaceView(_ value: WorkspaceView) { state.setWorkspaceView(value); stateDidChange?() }
+    func setMagnifying(_ on: Bool) {
+        state.setMagnifying(on)
+        if !on { operatorTrace = nil }
+        else if state.measuresOperators { prepareOperatorTrace() }
+        stateDidChange?()
+    }
+    private func prepareOperatorTrace() {
+        if operatorTrace == nil && allocationPolicy.allow(.operatorTrace) {
+            operatorTrace = OperatorTrace(device: metal.device)
+        }
+        state.setTraceUnavailable(operatorTrace == nil)
+    }
+    func selectOperatorTerm(_ index: Int) { state.selectOperatorTerm(index); stateDidChange?() }
+    func predictOperator(_ index: Int) { state.predictOperator(index); stateDidChange?() }
+    func selectGlyph(_ index: Int) { state.selectGlyph(index); stateDidChange?() }
     func setPanelsHidden(_ value: Bool) { state.setPanelsHidden(value); stateDidChange?() }
     func predictLearn(_ value: ProbePrediction) { state.predictLearn(value); stateDidChange?() }
     func setLoopWhy(_ value: Bool) { state.setLoopWhy(value); stateDidChange?() }
@@ -1321,6 +1337,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     private func resetProbeTransientState() {
+        operatorTrace = nil
         probeNeedsSample = false
         probeSpinPhase = 0; probePhaseStep = nil
         probeSampler?.clearPendingRequest()
@@ -1345,6 +1362,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         let request = ProbeRequest(id: state.lab.snapshotID(step: state.stepCount), cell: cell, grid: grid)
         sampler.encode(request, command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
                        pressure: simulation.pressure.ping,
+                       stages: operatorTrace?.result(for: request),
                        statistics: visualization.statistics) { [weak self] outcome in
             self?.receiveProbe(outcome)
         }
@@ -1508,10 +1526,16 @@ final class Renderer: NSObject, MTKViewDelegate {
             var contacts = touchContacts + pendingTapContacts; pendingTapContacts.removeAll()
             if let mouse = mouseInput.contactForFrame() { contacts = [mouse] }
             let capturing = state.beginProjectionCapture(fromStep: step)
+            var local: OperatorTrace?
+            if state.measuresOperators, let cell = state.lab.selection {
+                prepareOperatorTrace()
+                local = operatorTrace
+                local?.begin(id: state.lab.snapshotID(step: state.stepCount), cell: cell)
+            } else { operatorTrace = nil }
             simulation.encodeStep(command: command, tuning: state.tuning, contacts: contacts, radius: touchRadius,
                                   mode: state.mode, adjustment: state.adjustment, step: step,
                                   pressurePasses: comparison?.setup.pressurePassesA ?? FluidSimulation.pressurePasses,
-                                  trace: capturing ? projectionTrace : nil)
+                                  trace: capturing ? projectionTrace : nil, local: local)
             if capturing { encodeProjectionDiagnostics(command: command, fromStep: step) }
             if let comparison {
                 // One logical acceptance advances both runs in the same command buffer.

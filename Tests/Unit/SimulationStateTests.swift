@@ -2,6 +2,24 @@ import XCTest
 import simd
 
 final class SimulationStateTests: XCTestCase {
+    func testOperatorChoicesPreserveStepAndRejectInvalidIndices() {
+        var state = SimulationState()
+        state.setWorkspaceView(.investigate)
+        state.setInspecting(true)
+        state.setMagnifying(true)
+        XCTAssertTrue(state.measuresOperators)
+        state.selectOperatorTerm(4)
+        state.selectGlyph(2)
+        state.selectGlyph(-1)
+        state.selectOperatorTerm(99)
+        XCTAssertEqual(state.operatorTerm, .correction)
+        XCTAssertEqual(state.operatorGlyph, 2)
+        XCTAssertNotNil(LabPanelModel.wideEquation(state, width: 1024))
+        XCTAssertNil(LabPanelModel.wideEquation(state, width: 420))
+        state.setWorkspaceView(.explore)
+        XCTAssertFalse(state.measuresOperators)
+        XCTAssertEqual(state.stepCount, 0)
+    }
     func testSliderPositionsPreserveOriginalDefaultsAndBounds() {
         let tuning = SimulationTuning()
         XCTAssertEqual(tuning.position(for: .force), 0.5, accuracy: 0.00001)

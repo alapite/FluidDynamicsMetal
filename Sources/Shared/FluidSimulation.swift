@@ -121,12 +121,15 @@ final class FluidSimulation {
     /// never changes what the step computes.
     func encodeStep(command: MTLCommandBuffer, tuning: SimulationTuning, contacts: [FluidContact] = [], radius: Float? = nil,
                     mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int,
-                    pressurePasses: Int = FluidSimulation.pressurePasses, trace: ProjectionTrace? = nil) {
+                    pressurePasses: Int = FluidSimulation.pressurePasses, trace: ProjectionTrace? = nil,
+                    local: OperatorTrace? = nil) {
         var data = uniform(tuning: tuning)
         trace?.record(.start, from: velocity.ping, command: command)
         pass("advectVelocity", command: command, data: data, sources: [velocity.ping, velocity.ping], destination: velocity.pong); velocity.swap()
         pass("advect", command: command, data: data, sources: [velocity.ping, density.ping], destination: density.pong); density.swap()
         trace?.record(.transportedVelocity, from: velocity.ping, command: command)
+        // The swap leaves the previous corrected field in pong until forcing.
+        local?.recordTransport(previous: velocity.pong, transported: velocity.ping, command: command)
         trace?.record(.transportedDye, from: density.ping, command: command)
         if mode == .freePlay {
             for batch in Renderer.contactBatches(contacts) {
@@ -144,6 +147,8 @@ final class FluidSimulation {
         trace?.record(.confined, from: velocity.ping, command: command)
         pass("divergence", command: command, data: data, sources: [velocity.ping], destination: divergence.pong); divergence.swap()
         trace?.record(.divergence, from: divergence.ping, command: command)
+        // Confinement swapped once; divergence only read velocity. Capture before gradient reuses pong.
+        local?.recordProjection(forced: velocity.pong, confined: velocity.ping, divergence: divergence.ping, command: command)
         // Warm start: the pressure solve begins from the previous step's final pressure (zero after a reset).
         trace?.recordPressure(after: 0, from: pressure.ping, command: command)
         for index in 0..<max(0, pressurePasses) {

@@ -174,6 +174,21 @@ struct SimulationState {
     private(set) var inspection3D = InspectionState3D()
     /// Fluid Lab speed-and-spin probe. Observation only: it never advances or perturbs the solver.
     private(set) var lab = LabInspection()
+    private(set) var magnifying = false
+    private(set) var operatorPrediction: Int?
+    mutating func predictOperator(_ index: Int) {
+        if (0...2).contains(index) { operatorPrediction = index }
+    }
+    private(set) var operatorGlyph = 0
+    mutating func selectGlyph(_ index: Int) { if (0...2).contains(index) { operatorGlyph = index } }
+    var measuresOperators: Bool { magnifying && showsProbe && workspaceView == .investigate && !panelsHidden }
+    private(set) var traceUnavailable = false
+    private(set) var operatorTerm = OperatorTerm.acceleration
+    mutating func selectOperatorTerm(_ index: Int) {
+        if let term = OperatorTerm(rawValue: index) { operatorTerm = term }
+    }
+    mutating func setTraceUnavailable(_ value: Bool) { traceUnavailable = value }
+    mutating func setMagnifying(_ on: Bool) { magnifying = on; traceUnavailable = false }
     /// Releases 2 and 3: material grid, streamline/trail and circulation loop. Observation only.
     private(set) var shape = ShapeLab()
     private(set) var paths = PathLab()
@@ -560,6 +575,8 @@ struct SimulationState {
     mutating func beginReset() {
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
         lab.invalidateSnapshots(grid: nil)
+        operatorPrediction = nil
+        traceUnavailable = false
         lab.clearPinned()
         toolNotice = nil
         shape.releaseStep = 0
@@ -576,6 +593,10 @@ struct SimulationState {
         inputOwner = .brush; toolFailures = [:]
         // Free Play opens uncluttered; lessons keep every panel they had (Investigate).
         workspaceView = mode == .freePlay ? .explore : .investigate
+        magnifying = false
+        operatorPrediction = nil
+        operatorTerm = .acceleration
+        operatorGlyph = 0
         learnPrediction = nil
         if mode.experiment != nil || mode.is3D { grid = .lesson }
         shape = ShapeLab(); loop = mode == .freePlay ? LoopLab(freePlay: grid) : LoopLab()
