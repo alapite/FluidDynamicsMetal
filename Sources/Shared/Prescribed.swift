@@ -6,6 +6,12 @@ typealias WorldPoint = SIMD2<Double>
 struct PrescribedLab: Equatable, Sendable {
     var shows = false, running = false, follow = false, refined = false, halfStep = false
     var contours = true
+    var diffusionSteps = 0
+    var instruments = false
+    var component = 0
+    var prediction: Int?
+    var instrumentText = ""
+    var streamline: [WorldPoint] = []
     var layer = 0
     var field = PrescribedField.rotation
     var u = "-y", v = "x"
@@ -38,6 +44,12 @@ struct PrescribedLab: Equatable, Sendable {
             let spread = run.points.map { abs($0.x-1) }.max() ?? 0
             reading += " · max |x−1| \(f(spread)) units"
         }
+        if instruments {
+            streamline = (try? field.streamline(at:q,time:time)) ?? []
+            if let loop = try? field.circulation(at:q,time:time) {
+                instrumentText = "Square side 0.125 · boundary \(f(loop.x)), curl integral \(f(loop.y)) units²/P"
+            } else { instrumentText = "Loop unavailable: too near an open edge." }
+        }
         let stride = max(1,run.history.count/120)
         samples = Swift.stride(from:0,to:run.history.count,by:stride).map { run.history[$0] }
         if let last = run.history.last, samples.last != last { samples.append(last) }
@@ -52,6 +64,16 @@ enum PrescribedField: Equatable, Sendable {
     var size: WorldPoint { [2,gyre ? 1 : 2] }
     var end: Double { gyre ? 20 : 2 * .pi }
     static let presets: [Self] = [.rotation,.saddle,.translation,.gyre(oscillating:false),.gyre(oscillating:true)]
+    var reasoning: String {
+        switch self {
+        case .rotation: return "One radian per P gives a full turn in 2π P. Radius stays constant."
+        case .saddle: return "x grows by exp(t), y shrinks by exp(−t). Their factors multiply to 1 until a parcel exits."
+        case .translation: return "At 0.25 units/P a parcel starting at x = 0.5 reaches x = 1 in 2 P."
+        case .gyre(false): return "With ε = 0, sin(πx) vanishes on x = 1, so the stripe cannot move sideways."
+        case .gyre(true): return "With ε = 0.25, f(1,t) = 1 − 0.25 sin(πt/5). The sideways velocity need not vanish."
+        case .custom: return "Check the arrows and the actual paths. The velocity can change with position and time; a frozen streamline need not be a path."
+        }
+    }
     func gyrePhase(_ p: WorldPoint, _ t: Double) -> WorldPoint {
         let b = self == .gyre(oscillating:true) ? 0.25*sin(.pi*t/5) : 0
         return [p.x+b*p.x*(p.x-2),1+2*b*(p.x-1)]
@@ -93,6 +115,41 @@ enum PrescribedField: Equatable, Sendable {
         let dy = try velocity(p+y,t)-velocity(p-y,t)
         return .init(dx/(2*h),dy/(2*h))
     }
+    func streamline(at p: WorldPoint, time: Double) throws -> [WorldPoint] {
+        var result: [WorldPoint] = []
+        for h in [-1.0/128,1.0/128] {
+            var point = p
+            for _ in 0..<80 {
+                let a = try velocity(point,time)
+                guard simd_length(a)>1e-9 else { break }
+                let mid = point+simd_normalize(a)*(h/2)
+                guard contains(mid) else { break }
+                let b = try velocity(mid,time)
+                guard simd_length(b)>1e-9 else { break }
+                point += simd_normalize(b)*h
+                guard contains(point) else { break }
+                result.append(point)
+            }
+        }
+        return result
+    }
+    func circulation(at p: WorldPoint, time: Double) throws -> WorldPoint? {
+        let margin = WorldPoint(repeating:9.0/128)
+        guard contains(p-margin), contains(p+margin) else { return nil }
+        var line = 0.0, area = 0.0
+        let h = 1.0/128, r = 8*h
+        for i in 0..<16 {
+            let x = (Double(i)-7.5)*h
+            let a = try velocity(p+[x,-r],time)-velocity(p+[x,r],time)
+            let b = try velocity(p+[r,x],time)-velocity(p+[-r,x],time)
+            line += (a.x+b.y)*h
+            for j in 0..<16 {
+                let g = try gradient(p+[x,(Double(j)-7.5)*h],time)
+                area += (g.columns.0.y-g.columns.1.x)*h*h
+            }
+        }
+        return [line,area]
+    }
 }
 
 struct PrescribedFailure: Error, CustomStringConvertible {
@@ -122,6 +179,8 @@ struct PrescribedSession2D {
     private(set) var schedule: [PrescribedInterval] = []
     private(set) var reverseIndex: Int?
     private(set) var history: [ObserverSample] = []
+    private(set) var streak: [WorldPoint] = []
+    private(set) var lattice: [WorldPoint?] = []
     private(set) var reverseElapsed = 0.0
     private let limit: Double
     private var clockCorrection = 0.0
@@ -141,6 +200,11 @@ struct PrescribedSession2D {
             initial = [[0.25,0],[0.5,0],[0.9,0],[0,0.25]] + (0...32).map { WorldPoint(0.3,Double($0-16)/64) }
         }
         points = initial
+        let seed = initial[field.gyre ? 31 : 1]
+        for j in -3...3 {
+            for i in -3...3 { lattice.append(seed+WorldPoint(Double(i),Double(j))/32) }
+        }
+        streak = [seed]
     }
 
     static func rk4(_ p: WorldPoint, time: Double, h: Double,
@@ -157,6 +221,7 @@ struct PrescribedSession2D {
         guard reverseIndex == nil, !schedule.isEmpty else { return }
         reverseIndex = schedule.count
         history.removeAll(keepingCapacity:true)
+        streak.removeAll()
     }
 
     /// Signed h evaluates each stage at t_end − s; the stored interval
@@ -167,12 +232,24 @@ struct PrescribedSession2D {
         guard backward ? reverseIndex != 0 : time < stop else { return nil }
         let saved = reverseIndex.map { schedule[$0-1] }
         let remaining = stop-time, dt = saved.map { -$0.dt } ?? min(limit,remaining)
-        var count = saved?.count ?? max(1,Int(ceil(field.speedBound*256*dt)))
+        // Hold the subdivision count fixed in the half-interval experiment,
+        // so the RK stage spacing is actually halved.
+        var count = saved?.count ?? max(1,Int(ceil(field.speedBound*256/120)))
         while count <= 64 {
             let interval = PrescribedInterval(start:time,dt:dt,count:count)
             var trial = points, lost = exited, peak = 0.0
+            var grid = lattice, source = streak
             for j in 0..<count {
                 let t = time+Double(j)*interval.h
+                for i in grid.indices {
+                    guard let p = grid[i] else { continue }
+                    let q = try Self.rk4(p,time:t,h:interval.h,field:field,peak:&peak)
+                    grid[i] = field.contains(q) ? q : nil
+                }
+                source = try source.compactMap {
+                    let q = try Self.rk4($0,time:t,h:interval.h,field:field,peak:&peak)
+                    return field.contains(q) ? q : nil
+                }
                 for i in trial.indices where !lost.contains(i) {
                     let q = try Self.rk4(trial[i],time:t,h:interval.h,field:field,peak:&peak)
                     if field.contains(q) { trial[i] = q } else { lost.insert(i) }
@@ -194,6 +271,11 @@ struct PrescribedSession2D {
                                      local:local,convective:convective,difference:difference))
             }
             points = trial; exited = lost
+            lattice = grid; streak = source
+            if !backward && (schedule.count+1).isMultiple(of:12) {
+                streak.append(initial[observer])
+                if streak.count>128 { streak.removeFirst() }
+            }
             if backward { reverseIndex! -= 1; reverseElapsed -= dt }
             else {
                 clockCorrection = next == stop ? 0 : (next-time)-increment

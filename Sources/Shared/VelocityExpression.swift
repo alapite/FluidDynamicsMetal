@@ -159,6 +159,7 @@ extension PrescribedField {
         let rows = Int(size.y*128)
         var previous = [WorldPoint](), result = [CriticalPoint]()
         for y in 0..<rows {
+            try Task.checkCancellation()
             let row = try (0..<256).map { try velocity(centre($0,y),t) }
             defer { previous = row }
             guard y > 0 else { continue }

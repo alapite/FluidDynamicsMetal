@@ -7,7 +7,7 @@ final class PrescribedCanvas {
     private var spare: MTLTexture
     private let code: MTLBuffer
     private var cfg: SIMD4<Float>
-    private let sample, transport, error: MTLComputePipelineState
+    private let sample, transport, error, diffuse: MTLComputePipelineState
     private let readback: LabReadback<Double>
     let display, dots: MTLRenderPipelineState
     let field: PrescribedField
@@ -29,11 +29,13 @@ final class PrescribedCanvas {
               let sample = try? metal.createComputePipeline(computeFunctionName:"prescribedGrid"),
               let transport = try? metal.createComputePipeline(computeFunctionName:"prescribedDye"),
               let error = try? metal.createComputePipeline(computeFunctionName:"prescribedError"),
+              let diffuse = try? metal.createComputePipeline(computeFunctionName:"prescribedDiffuse"),
               let display = try? metal.createRenderPipeline(vertexFunctionName:"vertexShader",fragmentFunctionName:"prescribedImage",pixelFormat:.bgra8Unorm),
               let dots = try? metal.createRenderPipeline(vertexFunctionName:"parcelVertex",fragmentFunctionName:"parcelColor",pixelFormat:.bgra8Unorm),
               let readback = LabReadback<Double>(metal:metal,bytesPerSlot:8192,label:"Return dye error") else { return nil }
         self.grid = grid; self.dye = dye; self.spare = spare; self.code = code
         self.sample = sample; self.transport = transport; self.error = error
+        self.diffuse = diffuse
         self.display = display; self.dots = dots; self.readback = readback
     }
     func encode(_ command: MTLCommandBuffer, interval: PrescribedInterval?, time: Double) {
@@ -56,6 +58,16 @@ final class PrescribedCanvas {
         e.setBytes(&cfg,length:16,index:1)
         e.setTexture(grid,index:0)
         e.dispatchThreads(.init(width:grid.width,height:grid.height,depth:1),threadsPerThreadgroup:group)
+        e.endEncoding()
+    }
+    func diffusePatch(_ command: MTLCommandBuffer, count: Int) {
+        let e = command.makeComputeCommandEncoder()!
+        e.setComputePipelineState(diffuse)
+        for _ in 0..<count {
+            e.setTexture(dye,index:0); e.setTexture(spare,index:1)
+            e.dispatchThreads(.init(width:dye.width,height:dye.height,depth:1),threadsPerThreadgroup:.init(width:16,height:16,depth:1))
+            swap(&dye,&spare)
+        }
         e.endEncoding()
     }
     func measure(_ command: MTLCommandBuffer, deliver: @escaping @MainActor (Double?) -> Void) {
@@ -94,6 +106,17 @@ final class PrescribedCanvas {
             points.append(.init(q.x,q.y,diameter,kind))
         }
         for sample in lab.samples { mark(sample.point,2,2) }
+        if lab.instruments {
+            for p in run.lattice.compactMap({ $0 }) { mark(p,4,3) }
+            for p in lab.streamline { mark(p,3,4) }
+            for p in run.streak { mark(p,4,5) }
+            if !lab.instrumentText.contains("unavailable") {
+                for i in -16...16 {
+                    let x = Double(i)/256
+                    for r in [-0.0625,0.0625] { mark(selected+[x,r],2,2); mark(selected+[r,x],2,2) }
+                }
+            }
+        }
         for i in run.points.indices where !run.exited.contains(i) { mark(run.points[i],5,0) }
         if !lab.running { for root in lab.roots { mark(root.position,9,1) } }
         if !lab.follow || !run.exited.contains(observer) {

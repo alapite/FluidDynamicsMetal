@@ -6,6 +6,9 @@ import simd
 struct VisionPrescribedHarness {
     static func main() throws {
         try runLabHarness(["clock": { try ($0 as! PrescribedCheck).clock() },
+                           "session": { try ($0 as! PrescribedCheck).session() },
+                           "diffusion": { try ($0 as! PrescribedCheck).diffusion() },
+                           "timing": { try ($0 as! PrescribedCheck).timing() },
                            "expressions": { try ($0 as! PrescribedCheck).expressions() },
                            "reverse": { try ($0 as! PrescribedCheck).reverse() },
                            "gyre": { try ($0 as! PrescribedCheck).gyre() }],
@@ -15,6 +18,122 @@ struct VisionPrescribedHarness {
 
 @MainActor
 final class PrescribedCheck: LabCheck {
+    func diffusion() throws {
+        let canvas = PrescribedCanvas(metal:metal,field:.rotation,refined:false)!
+        func patch(_ steps: Int) -> [Float] {
+            let cmd = metal.newCommandBuffer()
+            if steps == 0 { canvas.encode(cmd,interval:nil,time:0) }
+            else { canvas.diffusePatch(cmd,count:steps) }
+            let buffer = device.makeBuffer(length:256*256*4,options:.storageModeShared)!
+            let e = cmd.makeBlitCommandEncoder()!
+            e.copy(from:canvas.dye,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:256,height:256,depth:1),
+                   to:buffer,destinationOffset:0,destinationBytesPerRow:1024,destinationBytesPerImage:256*1024)
+            e.endEncoding(); finish(cmd)
+            return Array(UnsafeBufferPointer(start:buffer.contents().assumingMemoryBound(to:Float.self),count:256*256))
+        }
+        let initial = patch(0), one = patch(1), final = patch(31)
+        for i in initial.indices {
+            let x = i%256, y = i/256
+            let neighbors = [x>0 ? i-1 : i,x<255 ? i+1 : i,y>0 ? i-256 : i,y<255 ? i+256 : i]
+            let expected = neighbors.reduce(0.5*initial[i]) { $0+initial[$1]*0.125 }
+            require(one[i] == expected && (0...1).contains(final[i]),"heat stencil")
+        }
+        let loss = abs(initial.map(Double.init).reduce(0,+)-final.map(Double.init).reduce(0,+))
+        require(loss<0.001 && final.filter { $0>0 }.count>initial.filter { $0>0 }.count,"heat mass")
+        note("heat mass error \(loss)")
+    }
+    func session() throws {
+        let view = MTKView(frame:CGRect(x:0,y:0,width:320,height:180),device:device)
+        let r = Renderer(metalView:view,metal:metal)
+        r.enqueueTap(at:.init(120,80),in:view)
+        r.setGridShown(true); r.setTrailShown(true)
+        r.draw(in:view)
+        let sim = r.simulation!
+        func common() -> [[UInt8]] {
+            drainGPU()
+            let textures = [sim.velocity.ping!,sim.density.ping!,sim.finalCurl.ping!,sim.pressure.ping!]
+            let buffers = [sim.particles.positions,sim.particles.history,sim.materialGrid!.nodes,sim.seedTracer!.history,sim.seedTracer!.state]
+            return textures.map { read($0).withUnsafeBytes { Array($0) } } + buffers.map { readBuffer($0,as:UInt8.self,count:$0.length) }
+        }
+        let original = common()
+        r.allocationPolicy.failNextAllocationForTesting(.prescribed); r.openPrescribed(.rotation)
+        require(r.prescribedCanvas == nil && r.state.shouldAdvance,"refusal changed Free Play")
+        r.openPrescribed(.rotation)
+        let active = r.prescribedCanvas!
+        r.editExpression("vision.prescribed.u","1/0"); r.prescribedAction("apply")
+        require(r.prescribedCanvas === active && r.state.prescribed.message.contains("Character"),"invalid input replaced scene")
+        r.allocationPolicy.failNextAllocationForTesting(.prescribed); r.openPrescribed(.saddle)
+        require(r.prescribedCanvas === active,"failed replacement")
+        var reference = PrescribedSession2D(field:.rotation)
+        let loop = try reference.field.circulation(at:[0.5,0],time:0)!
+        require(loop == WorldPoint(repeating:0.03125),"world loop")
+        r.prescribedAction("instruments"); r.prescribedAction("run")
+        for i in 0...600 {
+            if i>0 { try reference.advance(); r.draw(in:view); drainGPU() }
+            if [0,1,100,600].contains(i) {
+                r.reduceMotion.toggle(); r.prescribedAction("observer",index:i%2)
+                r.drawPresentationOnly(in:view)
+                r.mtkView(view,drawableSizeWillChange:.init(width:640,height:360))
+                require(r.prescribedRun!.points == reference.points && r.prescribedRun!.history == reference.history,"observation")
+                require(common() == original && r.state.stepCount == 1,"original scene changed")
+            }
+        }
+        r.closePrescribed()
+        require(r.simulation === sim && !r.state.shouldAdvance && common() == original,"restore")
+        var sizes: [Int] = []
+        for _ in 0..<20 {
+            weak var owner: PrescribedCanvas?
+            autoreleasepool {
+                r.openPrescribed(.gyre(oscillating:true)); owner = r.prescribedCanvas
+                r.prescribedAction("step"); r.closePrescribed(); drainGPU()
+            }
+            RunLoop.main.run(until:Date().addingTimeInterval(0.005))
+            require(owner == nil,"owner retained")
+            sizes.append(device.currentAllocatedSize)
+        }
+        let growth = sizes.last!-sizes[1]
+        require(growth<=1<<20,"growth \(sizes)")
+        note("session restoration and 20 cycles \(growth) B")
+    }
+    func timing() throws {
+        let target = renderTarget(side:1024)
+        let sim = FluidSimulation(width:320,height:180,metal:metal)
+        func run(_ on: Bool) throws -> (Double,Double,Double,Int) {
+            var run = PrescribedSession2D(field:.gyre(oscillating:true))
+            let canvas = PrescribedCanvas(metal:metal,field:run.field,refined:false)!
+            var lab = PrescribedLab()
+            lab.field = run.field; lab.instruments = on; lab.contours = on; lab.running = true
+            let start = metal.newCommandBuffer(); canvas.encode(start,interval:nil,time:0); finish(start)
+            var commands: [MTLCommandBuffer] = [], peak = 0
+            for i in 0..<360 {
+                if i>=3 { commands[i-3].waitUntilCompleted() }
+                let c = metal.newCommandBuffer(), interval = try run.advance()!
+                canvas.encode(c,interval:interval,time:run.time)
+                if i%6 == 0 { lab.refresh(run) }
+                canvas.draw(c,target:target,viewport:.init(originX:0,originY:256,width:1024,height:512,znear:0,zfar:1),
+                            geometry:sim,run:run,lab:lab,reduceMotion:false)
+                c.commit(); commands.append(c); peak = max(peak,device.currentAllocatedSize)
+            }
+            commands.last!.waitUntilCompleted()
+            require(commands.allSatisfy { $0.status == .completed },"GPU failure")
+            let measured = commands.dropFirst(60).sorted { $0.gpuStartTime<$1.gpuStartTime }
+            let times = measured.map { 1000*($0.gpuEndTime-$0.gpuStartTime) }.sorted()
+            var end = 0.0, busy = 0.0
+            for c in measured {
+                busy += max(0,c.gpuEndTime-max(end,c.gpuStartTime)); end = max(end,c.gpuEndTime)
+            }
+            return (busy*1000/300,times[150],times[284],peak)
+        }
+        var ratios: [Double] = []
+        for _ in 0..<5 {
+            let off = try run(false), on = try run(true)
+            ratios.append(on.0/off.0)
+            note("busy, median, p95 ms, peak B \(off) → \(on)")
+        }
+        let ratio = ratios.sorted()[2]
+        require(ratio.isFinite && ratio>0 && ratio<=1.25,"instrument ratio \(ratio)")
+        note("prescribed ratio \(ratio)")
+    }
     func expressions() throws {
         for bad in ["", "x/0","x/(t-1)","sin(","sqrt(x)","x^9","x^-1","x^10","exp(1000)",
                     "100*x","x;exit()",String(repeating:"-",count:17)+"x",String(repeating:"1",count:257),

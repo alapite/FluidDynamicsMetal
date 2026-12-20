@@ -85,6 +85,15 @@ kernel void prescribedDye(texture2d<float> src [[texture(0)]], texture2d<float,a
     }
     dest.write(float4(value),i);
 }
+// Explicit five-point heat step, zero normal flux. λ = κ Δt / Δx² = 1/8.
+kernel void prescribedDiffuse(texture2d<float,access::read> src [[texture(0)]],
+                              texture2d<float,access::write> dst [[texture(1)]],uint2 p [[thread_position_in_grid]]) {
+    uint2 hi=uint2(src.get_width(),src.get_height())-1;
+    uint2 x=uint2(1,0), y=uint2(0,1);
+    float sum=src.read(max(x,p)-x).x+src.read(min(hi,p+x)).x+
+              src.read(max(y,p)-y).x+src.read(min(hi,p+y)).x;
+    dst.write(float4(0.5f*src.read(p).x+0.125f*sum),p);
+}
 kernel void prescribedError(texture2d<float,access::read> dye [[texture(0)]], device float2 *out [[buffer(0)]],
                              uint i [[thread_position_in_grid]]) {
     float2 sum=0;
@@ -128,6 +137,9 @@ vertex ParcelOut parcelVertex(constant float4 *points [[buffer(0)]],constant flo
     return {float4(2*p.xy-1+corner*p.z/size,0,1),p.w};
 }
 fragment float4 parcelColor(ParcelOut in [[stage_in]]) {
+    if (in.kind==3) return float4(0.72,0.54,1,1);
+    if (in.kind==4) return float4(0.25,0.8,1,1);
+    if (in.kind==5) return float4(1,0.95,0.2,1);
     return in.kind==0 ? float4(0.1,1,0.76,1) : in.kind==1 ? float4(1,0.25,0.57,1) : float4(1);
 }
 

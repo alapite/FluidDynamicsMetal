@@ -19,3 +19,12 @@ class PrescribedTests(LabHarnessTestCase):
 
     def test_reverse(self):
         self.assertIn("dye L1", self.run_mode("reverse"))
+
+    def test_session(self):
+        self.assertIn("session restoration", self.run_mode("session"))
+
+    def test_diffusion(self):
+        self.assertIn("heat mass error", self.run_mode("diffusion"))
+
+    def test_timing(self):
+        self.assertIn("prescribed ratio", self.run_mode("timing", validation=False))

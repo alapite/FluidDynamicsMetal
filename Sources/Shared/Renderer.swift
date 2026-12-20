@@ -954,6 +954,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         cancelStepDrain(); clearInput(); clearContourLabels()
         state.openPrescribed()
         var lab = state.prescribed
+        lab.diffusionSteps = 0
+        lab.prediction = nil
         lab.field = field; lab.halfStep = half; lab.refined = fine
         lab.running = false; lab.errorText = ""; lab.message = ""
         switch field {
@@ -977,7 +979,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         let field = run.field, time = run.time
         state.prescribed.roots = []; state.prescribed.rootStatus = "Pending"
         rootTask = Task { [weak self,weak canvas] in
-            let result = await Task.detached(priority:.userInitiated) { try? field.roots(at:time) }.value
+            let worker = Task.detached(priority:.userInitiated) { try? field.roots(at:time) }
+            let result = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
             guard !Task.isCancelled, let self, let canvas, self.prescribedCanvas === canvas,
                   self.prescribedRun?.time == time, !self.state.prescribed.running else { return }
             let roots = result ?? []
@@ -994,7 +997,32 @@ final class Renderer: NSObject, MTKViewDelegate {
         if key == "open" { openPrescribed(.rotation); return }
         guard state.prescribed.shows, let canvas = prescribedCanvas else { return }
         let lab = state.prescribed
+        if lab.diffusionSteps > 0 && !["close","diffuse","reset","preset","apply"].contains(key) { return }
         switch key {
+        case "diffuse":
+            guard !lab.running else { return }
+            if lab.diffusionSteps == 0 {
+                guard let zero = try? VelocityExpression("0") else { return }
+                openPrescribed(.custom(zero,zero))
+                guard prescribedCanvas !== canvas else { return }
+                rootTask?.cancel()
+                state.prescribed.roots = []
+                state.prescribed.follow = false; state.prescribed.instruments = false
+                state.prescribed.layer = 3
+            }
+            guard let heat = prescribedCanvas else { return }
+            state.prescribed.diffusionSteps += 32
+            let steps = state.prescribed.diffusionSteps
+            state.prescribed.errorText = "Pending"
+            let cmd = metal.newCommandBuffer()
+            heat.diffusePatch(cmd,count:32)
+            heat.measure(cmd) { [weak self,weak heat] value in
+                guard let self, let heat, self.prescribedCanvas === heat, self.state.prescribed.diffusionSteps == steps else { return }
+                self.state.prescribed.errorText = "Dye L1: "+(value.map(PhysicalFormat.number) ?? "unavailable: readback failed")
+                self.stateDidChange?()
+            }
+            cmd.commit()
+        case "reset" where lab.diffusionSteps > 0: openPrescribed(.rotation); return
         case "close": closePrescribed(); return
         case "preset":
             guard PrescribedField.presets.indices.contains(index) else { return }
@@ -1010,7 +1038,10 @@ final class Renderer: NSObject, MTKViewDelegate {
                            fine:key == "fine" ? !lab.refined : lab.refined); return
         case "layer": if (0...3).contains(index) { state.prescribed.layer = index }
         case "observer": state.prescribed.follow = index == 1
+        case "component": if (0...1).contains(index) { state.prescribed.component = index }
+        case "predict": state.prescribed.prediction = index
         case "contours": state.prescribed.contours.toggle()
+        case "instruments": state.prescribed.instruments.toggle()
         case "reverse":
             guard !lab.running, lab.time > 0, !lab.reversing else { return }
             prescribedRun?.reverse(); state.prescribed.running = true
