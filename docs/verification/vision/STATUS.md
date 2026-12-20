@@ -40,11 +40,11 @@
 | 6.3 Playground | 6.2 | PASS | `fe34ddc`, `a4c88e3` + `V6` | CPU/Metal, parser, native editing and roots passed | `.build/vision/V6/math.log`, `V6.md` | — |
 | 6.4 Ride and reverse | 6.3 | PASS | `a4c88e3`, `556c83e` + `V6` | Unsteady return, refinement and heat stencil passed | `.build/vision/V6/session1.log` | — |
 | V6 gate | 6.1–6.4 | PASS | `64bd8e4` + `V6` | Both builds, 84 state, 15 UI, 38 integration, 9 workspace/replay; prescribed ratio 1.0203 | `V6.md`, `.build/vision/V6/`, `$RUN/V6.patch` | V7.1 awaits authorization |
-| 7.1 Boundaries | V0 | ACTIVE | `52354c8` | F1–F3 preflight passed on AC power | `.build/vision/V7/before/` | Matrix and regression gate |
-| 7.2 Shear | 7.1 | TODO | — | — | — | Periodic reference |
-| 7.3 Couette | 7.1 | TODO | — | — | — | Moving wall |
-| 7.4 Cavity | 7.3 | TODO | — | — | — | Closed operator |
-| 7.5 Edge velocities | 7.4 | TODO | — | — | — | Stage times |
-| 7.6 Lamb–Oseen | 7.5 | TODO | — | — | — | Analytic vortex |
-| 7.7 Qualification | 7.1–7.6 | TODO | — | — | — | Slow benchmarks |
+| 7.1 Boundaries | V0 | PASS | `e113224` | Matrices and 12 byte-identical V0 fixtures | `.build/vision/V7/71/` | — |
+| 7.2 Shear | 7.1 | ACTIVE | `ad21dc9` | FFT projection vs DFT 2.22e−16 | `.build/vision/V7/76b/` | Slow run |
+| 7.3 Couette | 7.1 | ACTIVE | `f0e8a4f` | Ghosts, profiles, regression passed | `.build/vision/V7/73/` | Slow run |
+| 7.4 Cavity | 7.3 | ACTIVE | `6edd4c7` | Rest, walls and operator passed; 800 cap | `.build/vision/V7/74b/` | Slow run |
+| 7.5 Edge velocities | 7.4 | PASS | `ef58e03` | Both schemes, incompatible flux, F1–F5 | `.build/vision/V7/75/` | — |
+| 7.6 Lamb–Oseen | 7.5 | ACTIVE | `1e21849` | 64² passed; 256² pilot hit 200 cap | `.build/vision/V7/76b/` | Retest higher cap |
+| 7.7 Qualification | 7.1–7.6 | ACTIVE | `1e21849` | Pilot logged on AC | `.build/vision/V7/76b/` | Slow benchmarks |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |

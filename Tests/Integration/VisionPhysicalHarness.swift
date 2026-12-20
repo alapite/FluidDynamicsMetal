@@ -35,6 +35,7 @@ final class PhysicalChecks: LabCheck {
             sim.encodeStep(command:cmd,count:16); finish(cmd)
             let dt = Date().timeIntervalSince(start)
             note("\(label) \(setup.nx) 16 steps t=\(sim.state.time) seconds=\(dt) steps/s=\(16/dt) estimate=\(end*dt/Double(sim.state.time)) peak=\(sim.solver.peak) unconverged=\(sim.solver.unconverged) div=\(sim.latest.divergenceRMS)")
+            require(sim.state.step == 16 && sim.solver.unconverged == 0 && sim.latest.divergenceRMS<1e-4,"pilot failed: \(label)")
         }
     }
     func oseen(long: Bool = false) {

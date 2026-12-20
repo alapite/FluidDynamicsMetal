@@ -111,6 +111,8 @@ initial age 1 T, RK2. Evaluate the isolated swirl at MAC faces, imposing its
 edge data at every stage. Average adjacent faces to each centre; for r≤2
 compare the tangential component with the exact value and use centred
 differences of those centre velocities for signed peak curl.
+At 256² three early Oseen projections reached 200 iterations. Retain the
+10⁻⁶ target and use a 1000-iteration stage cap for this preset.
 
 | Order | Case | Pass |
 |---|---|---|
