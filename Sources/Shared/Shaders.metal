@@ -649,17 +649,19 @@ inline float scienceLevel(float4 cfg,float extent,uint i) {
 inline uint marchCell(float4 f,thread float4 *lines) {
     bool4 h=f>=0;
     if (all(h) || !any(h)) return 0;
-    float2 q[4]; uint n=0;
-    if (h.x!=h.y) q[n++]=float2(f.x/(f.x-f.y),0);
-    if (h.y!=h.z) q[n++]=float2(1,f.y/(f.y-f.z));
-    if (h.w!=h.z) q[n++]=float2(f.w/(f.w-f.z),1);
-    if (h.x!=h.w) q[n++]=float2(0,f.x/(f.x-f.w));
-    if (n==4 && f.x*f.z < f.y*f.w) {
-        float2 tmp=q[1]; q[1]=q[3]; q[3]=tmp;
+    // Keep the four intersections in registers. Only crossing edges divide.
+    bool4 hit=h!=h.yzwx;
+    float4 t=f.xywx/select(float4(1),f.xywx-f.yzzw,hit);
+    float2 top=float2(t.x,0), right=float2(1,t.y), bottom=float2(t.z,1), left=float2(0,t.w);
+    if (all(hit)) {
+        bool flip=f.x*f.z < f.y*f.w;
+        lines[0]=float4(top,flip ? left : right);
+        lines[1]=float4(bottom,flip ? right : left);
+        return 2;
     }
-    lines[0]=float4(q[0],q[1]);
-    if (n==4) lines[1]=float4(q[2],q[3]);
-    return n/2;
+    lines[0]=float4(hit.x ? top : hit.y ? right : bottom,
+                    hit.w ? left : hit.z ? bottom : right);
+    return 1;
 }
 inline float4 scienceCorners(texture2d<float,access::read> t,uint2 p,uint kind,float mean) {
     return float4(scienceValue(t,p,kind,mean),scienceValue(t,p+uint2(1,0),kind,mean),
@@ -1242,11 +1244,13 @@ kernel void measurePolygon(texture2d<float> velocity [[texture(0)]], texture2d<f
                        || (p[0].y==p[1].y && p[1].x==p[2].x && p[2].y==p[3].y && p[3].x==p[0].x));
     uint id = group*256+tid;
     float line=0, area=0, covered=0;
-    if (id < n) {
-        float2 a=p[id], d=p[(id+1)%n]-a;
+    // One SIMD group per edge; distribute midpoint samples across its lanes.
+    uint edge=id/32;
+    if (edge < n) {
+        float2 a=p[edge], d=p[(edge+1)%n]-a;
         uint panels=max(1u,uint(ceil(length(d)*float(s)*0.25f)));
         float2 delta=d/float(panels);
-        for (uint j=0; j<panels; j++)
+        for (uint j=id%32; j<panels; j+=32)
             line += dot(bilinearVelocity(velocity,a+(float(j)+0.5f)*delta),float2(delta.x,-delta.y));
     }
     for (uint k=id; k<box.z*box.w; k+=groups*256) {
