@@ -19,11 +19,13 @@ final class HistorySampler {
 
     @discardableResult
     func encode(command: MTLCommandBuffer, simulation: FluidSimulation, cell: SIMD2<Int32>,
+                alongside: ((MTLComputeCommandEncoder) -> Void)? = nil,
                 deliver: @escaping @MainActor (FlowValues?) -> Void) -> Bool {
         let geometry = simulation.geometry, layout = simulation.materialGrid?.layout
         let ids = MaterialLattice.boundary(cell: cell)
         return readback.encode(command: command, write: { buffer, offset in
-            let e = command.makeComputeCommandEncoder()!
+            let e = command.makeComputeCommandEncoder(dispatchType:.concurrent)!
+            alongside?(e)
             e.setComputePipelineState(pipeline)
             e.setTexture(simulation.velocity.ping,index: 0)
             e.setTexture(simulation.finalCurl.ping,index: 1)

@@ -150,17 +150,20 @@ final class FlowLines {
     }
     /// `seed` is in normalized texture coordinates (y down).
     func encodeTrace(command: MTLCommandBuffer, velocity: MTLTexture, seed: SIMD2<Float>) {
-        var seed = seed
-        var limits = SIMD4<Float>(FlowLineLimits.stepLength, Float(FlowLineLimits.maximumSteps), FlowLineLimits.negligibleSpeed, 0)
         let encoder = command.makeComputeCommandEncoder()!
         encoder.label = "Trace streamline"
+        trace(in:encoder,velocity:velocity,seed:seed)
+        encoder.endEncoding()
+    }
+    func trace(in encoder: MTLComputeCommandEncoder, velocity: MTLTexture, seed: SIMD2<Float>) {
+        var seed = seed
+        var limits = SIMD4<Float>(FlowLineLimits.stepLength, Float(FlowLineLimits.maximumSteps), FlowLineLimits.negligibleSpeed, 0)
         encoder.setComputePipelineState(tracePipeline)
         encoder.setTexture(velocity, index: 0)
         encoder.setBytes(&seed, length: 8, index: 0)
         encoder.setBuffer(points, offset: 0, index: 1); encoder.setBuffer(info, offset: 0, index: 2)
         encoder.setBytes(&limits, length: 16, index: 3)
         encoder.dispatchThreads(MTLSize(width: 2, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 2, height: 1, depth: 1))
-        encoder.endEncoding()
     }
     /// Copies streamline points, counts, tracer state and trail history (readbackBytes) to `buffer`.
     func encodeCopy(command: MTLCommandBuffer, tracer: SeedTracer, to buffer: MTLBuffer, offset: Int) {
@@ -175,10 +178,14 @@ final class FlowLines {
     }
     func encodeDisplay(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
                        tracer: SeedTracer, streamline: Bool, trail: Bool, streak: Bool = false) {
+        let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
+        draw(in:encoder,pointSize:pointSize,tracer:tracer,streamline:streamline,trail:trail,streak:streak)
+        encoder.endEncoding()
+    }
+    func draw(in encoder: MTLRenderCommandEncoder, pointSize: SIMD2<Float>, tracer: SeedTracer,
+              streamline: Bool, trail: Bool, streak: Bool) {
         guard streamline || trail || streak else { return }
         var draw = FlowLineDraw(pointSize: pointSize, streamline: streamline ? 1 : 0, trail: trail ? 1 : 0)
-        let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
-        encoder.label = "Streamline and trail"
         encoder.setRenderPipelineState(drawPipeline)
         encoder.setVertexBuffer(points, offset: 0, index: 0); encoder.setVertexBuffer(info, offset: 0, index: 1)
         encoder.setVertexBuffer(tracer.state, offset: 0, index: 2); encoder.setVertexBuffer(tracer.history, offset: 0, index: 3)
@@ -189,7 +196,6 @@ final class FlowLines {
         encoder.setVertexBytes(&order, length: 8, index: 6)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6,
                                instanceCount: 2 * FlowLineLimits.maximumSteps + FlowLineLimits.trailCapacity - 1 + max(0, Int(order.y)-1))
-        encoder.endEncoding()
     }
     /// Returns the LIC texture for `key`, computing it into `command` only when the snapshot or the
     /// output size changed. Paused redraws reuse the cache; a Step invalidates it.

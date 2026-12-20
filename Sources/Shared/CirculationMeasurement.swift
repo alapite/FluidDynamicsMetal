@@ -71,17 +71,15 @@ final class CirculationMeasurement {
         return [CirculationReading(circle: circle, resolution: resolution, lineIntegral: total.x,
                                    areaIntegral: total.y, coveredArea: total.z, curlExtent: sums[0].w)]
     }
-    func drawPolygon(_ polygon: PolygonLoop, command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport,
+    func drawPolygon(_ polygon: PolygonLoop, in e: MTLRenderCommandEncoder,
                      pointSize: SIMD2<Float>, geometry: GridGeometry2D) {
         let p = polygon.points.map { geometry.normalized($0) }
         guard !p.isEmpty else { return }
         var params = SIMD4(UInt32(p.count),0,UInt32(polygon.selected),0), size = pointSize
-        let e = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
         e.setRenderPipelineState(polygonGlyph)
         p.withUnsafeBytes { e.setVertexBytes($0.baseAddress!, length: $0.count, index: 0) }
         e.setVertexBytes(&params, length: 16, index: 1); e.setVertexBytes(&size, length: 8, index: 2)
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: 2*p.count-(polygon.closed ? 0 : 1))
-        e.endEncoding()
     }
     /// Writes `loops.count` float4 results (line, area, covered area, curl extent) at `offset`.
     func encode(command: MTLCommandBuffer, velocity: MTLTexture, curl: MTLTexture, statistics: MTLBuffer,
@@ -118,14 +116,17 @@ final class CirculationMeasurement {
     /// the viewport width in points: points per cell, the same in both directions, so the ring is a circle in cells.
     func encodeGlyph(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
                      circle: LoopCircle, geometry: GridGeometry2D, handles: Bool) {
+        let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
+        drawCircle(in:encoder,pointSize:pointSize,circle:circle,geometry:geometry,handles:handles)
+        encoder.endEncoding()
+    }
+    func drawCircle(in encoder: MTLRenderCommandEncoder, pointSize: SIMD2<Float>,
+                    circle: LoopCircle, geometry: GridGeometry2D, handles: Bool) {
         var draw = LoopGlyphDraw(pointSize: pointSize, centre: geometry.normalized(circle.centre), radius: circle.radius / Float(geometry.width),
                                  valid: circle.isValid(in: geometry) ? 1 : 0, handles: handles ? 1 : 0)
-        let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
-        encoder.label = "Circulation loop"
         encoder.setRenderPipelineState(glyphPipeline)
         encoder.setVertexBytes(&draw, length: MemoryLayout<LoopGlyphDraw>.stride, index: 0)
         encoder.setFragmentBytes(&draw, length: MemoryLayout<LoopGlyphDraw>.stride, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
-        encoder.endEncoding()
     }
 }

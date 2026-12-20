@@ -329,19 +329,20 @@ fragment half2 scriptedForce(VertexOut in [[stage_in]], texture2d<float> velocit
 
 // Float32 reductions remain on the GPU; presentation consumes them in this command buffer.
 kernel void reduceFieldTiles(texture2d<float, access::read> pressure [[texture(0)]],
+                             texture2d<float, access::read> dye [[texture(3)]],
                              texture2d<float, access::read> velocity [[texture(1)]],
                              texture2d<float, access::read> curl [[texture(2)]],
                              device float4 *partials [[buffer(0)]],
                              uint gid [[thread_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
                              uint group [[threadgroup_position_in_grid]]) {
-    threadgroup float4 values[256]; threadgroup float curls[256];
+    threadgroup float4 values[256]; threadgroup float2 curls[256];
     uint count = pressure.get_width() * pressure.get_height();
-    float4 v = float4(0, INFINITY, -INFINITY, 0); float c = 0;
+    float4 v = float4(0, INFINITY, -INFINITY, 0); float2 c = 0;
     if (gid < count) {
         uint2 p(gid % pressure.get_width(), gid / pressure.get_width());
         float pressureValue = pressure.read(p).x;
         v = float4(pressureValue, pressureValue, pressureValue, length(velocity.read(p).xy));
-        c = abs(curl.read(p).x);
+        c = float2(abs(curl.read(p).x),is_null_texture(dye) ? 0.f : max(0.f,dye.read(p).x));
     }
     values[tid] = v; curls[tid] = c; threadgroup_barrier(mem_flags::mem_threadgroup);
     for (uint stride = 128; stride > 0; stride >>= 1) {
@@ -352,16 +353,16 @@ kernel void reduceFieldTiles(texture2d<float, access::read> pressure [[texture(0
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
-    if (tid == 0) { partials[group * 2] = values[0]; partials[group * 2 + 1] = float4(curls[0], 0, 0, 0); }
+    if (tid == 0) { partials[group * 2] = values[0]; partials[group * 2 + 1] = float4(curls[0], 0, 0); }
 }
-kernel void reduceFieldStatistics(device const float4 *partials [[buffer(0)]], device float4 &statistics [[buffer(1)]],
+kernel void reduceFieldStatistics(device const float4 *partials [[buffer(0)]], device float4 *statistics [[buffer(1)]],
                                   constant uint2 &counts [[buffer(2)]], uint tid [[thread_index_in_threadgroup]]) {
-    threadgroup float4 values[256]; threadgroup float curls[256];
-    float4 a(0, INFINITY, -INFINITY, 0); float c = 0;
+    threadgroup float4 values[256]; threadgroup float2 curls[256];
+    float4 a(0, INFINITY, -INFINITY, 0); float2 c = 0;
     for (uint i = tid; i < counts.x; i += 256) {
         float4 b = partials[i * 2];
         a = float4(a.x + b.x, min(a.y, b.y), max(a.z, b.z), max(a.w, b.w));
-        c = max(c, partials[i * 2 + 1].x);
+        c = max(c, partials[i * 2 + 1].xy);
     }
     values[tid] = a; curls[tid] = c; threadgroup_barrier(mem_flags::mem_threadgroup);
     for (uint stride = 128; stride > 0; stride >>= 1) {
@@ -374,8 +375,9 @@ kernel void reduceFieldStatistics(device const float4 *partials [[buffer(0)]], d
     }
     if (tid == 0) {
         float mean = values[0].x / float(counts.y);
-        statistics = float4(mean, max(1e-5f, values[0].w), max(1e-5f, curls[0]),
+        statistics[0] = float4(mean, max(1e-5f, values[0].w), max(1e-5f, curls[0].x),
                             max(1e-5f, max(abs(values[0].y - mean), abs(values[0].z - mean))));
+        statistics[1] = float4(curls[0].y,0,0,0);
     }
 }
 // locks.x / locks.y fix the speed / curl extent (Lock); zero keeps the adaptive extent (Auto).
@@ -581,8 +583,10 @@ kernel void historyMoments(texture2d<float,access::read> velocity [[texture(0)]]
                            texture2d<float,access::read> dye [[texture(2)]],
                            device float4 *out [[buffer(0)]], device const float4 *nodes [[buffer(1)]],
                            constant uint *indices [[buffer(2)]], constant uint2 &params [[buffer(3)]],
-                           uint tid [[thread_index_in_threadgroup]], uint g [[threadgroup_position_in_grid]]) {
-    threadgroup float4 sums[256], extra[256];
+                           uint tid [[thread_index_in_threadgroup]], uint g [[threadgroup_position_in_grid]],
+                           uint lane [[thread_index_in_simdgroup]], uint simd [[simdgroup_index_in_threadgroup]],
+                           uint blocks [[simdgroups_per_threadgroup]]) {
+    threadgroup float4 sums[32], extra[32];
     uint w=velocity.get_width(), h=velocity.get_height();
     float4 a=0, b=0;
     float origin=dye.read(uint2(0)).x;
@@ -599,17 +603,16 @@ kernel void historyMoments(texture2d<float,access::read> velocity [[texture(0)]]
         b.xy=max(b.xy,float2(speed2,div));
         b.zw+=float2(shifted,shifted*shifted);
     }
-    sums[tid]=a; extra[tid]=b;
+    a=simd_sum(a);
+    b=float4(simd_max(b.xy),simd_sum(b.zw));
+    if (!lane) { sums[simd]=a; extra[simd]=b; }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride=128; stride; stride/=2) {
-        if (tid<stride) {
-            sums[tid]+=sums[tid+stride];
-            extra[tid].xy=max(extra[tid].xy,extra[tid+stride].xy);
-            extra[tid].zw+=extra[tid+stride].zw;
-        }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (!simd) {
+        a=simd_sum(lane<blocks ? sums[lane] : float4(0));
+        b=lane<blocks ? extra[lane] : float4(0);
+        b=float4(simd_max(b.xy),simd_sum(b.zw));
+        if (!lane) { out[2*g]=a; out[2*g+1]=b; }
     }
-    if (tid==0) { out[2*g]=sums[0]; out[2*g+1]=extra[0]; }
     if (g==0 && tid<params.y) out[2*params.x+tid]=nodes[indices[tid]];
 }
 
@@ -684,6 +687,40 @@ kernel void scienceSegments(texture2d<float,access::read> t [[texture(0)]], devi
         }
     }
 }
+// Sequential dye can gather all four corners in one texture instruction.
+// Metal gather returns BL, BR, TR, TL. Convert to clockwise order.
+fragment float4 scienceDye(VertexOut in [[stage_in]],texture2d<float> t [[texture(0)]],
+                            constant float4 &cfg [[buffer(1)]],device const float &peak [[buffer(2)]]) {
+    constexpr sampler s(coord::normalized,address::clamp_to_edge,filter::nearest);
+    float2 grid=float2(t.get_width(),t.get_height()), pos=in.textureCoorinates*grid-0.5f;
+    float2 pixel=max(fwidth(pos),float2(1e-6f));
+    float extent=cfg.y>0 ? cfg.y : (peak>0 ? peak : 1);
+    // Reuse the gathered nearest corner for colour, including clamped borders.
+    float4 f=max(0.f,t.gather(s,(floor(pos)+1)/grid).wzyx);
+    float2 local=fract(pos);
+    float value=local.y<0.5f ? (local.x<0.5f ? f.x : f.y) : (local.x<0.5f ? f.w : f.z);
+    float3 color=mix(float3(0.015,0.04,0.16),float3(0.94,0.95,0.32),saturate(value/extent));
+    if (value>extent && (uint((in.position.x+in.position.y)/5)&1)) color*=0.35f;
+    if (cfg.z==0 || any(pos<0) || any(pos>=grid-1)) return float4(color,1);
+    float interval=cfg.w>0 ? cfg.w : extent/(cfg.z+1);
+    float hi=max(max(f.x,f.y),max(f.z,f.w));
+    if (hi<interval) return float4(color,1);
+    float lo=min(min(f.x,f.y),min(f.z,f.w));
+    uint first=uint(clamp(floor(lo/interval-0.0001f),0.f,32.f));
+    uint last=uint(clamp(floor(hi/interval+0.0001f),0.f,cfg.z));
+    for (uint k=first;k<last;k++) {
+        float level=interval*float(k+1);
+        if (level>extent) break;
+        float4 lines[2];
+        uint n=marchCell(f-level,lines);
+        for (uint j=0;j<n;j++) {
+            float2 d=(lines[j].zw-lines[j].xy)/pixel, r=(fract(pos)-lines[j].xy)/pixel;
+            float dist=length(r-d*saturate(dot(r,d)/max(dot(d,d),1e-12f)));
+            color=mix(color,float3(0.02),1-smoothstep(0.65f,1.45f,dist));
+        }
+    }
+    return float4(color,1);
+}
 fragment float4 scienceDisplay(VertexOut in [[stage_in]],texture2d<float,access::read> t [[texture(0)]],
                                device const float4 &stats [[buffer(0)]], constant float4 &cfg [[buffer(1)]],
                                device const float &peak [[buffer(2)]]) {
@@ -704,7 +741,18 @@ fragment float4 scienceDisplay(VertexOut in [[stage_in]],texture2d<float,access:
     if (kind==4 && (any(cell==0) || any(cell==size-1))) return float4(0.2,0.2,0.2,1);
     if (cfg.z>0 && all(pos>=border) && all(pos<float2(size)-1-border)) {
         float4 f=scienceCorners(t,uint2(pos),kind,stats.x);
-        for (uint i=0;i<uint(cfg.z);i++) {
+        // A bilinear patch cannot leave its corner range. Cull entire
+        // plateaus and visit only potentially crossing level magnitudes.
+        float lo=min(min(f.x,f.y),min(f.z,f.w)), hi=max(max(f.x,f.y),max(f.z,f.w));
+        if (lo==hi) return float4(color,1);
+        float interval=scienceLevel(cfg,extent,0);
+        float nearest=lo>0 ? lo : max(-hi,0.f);
+        float farthest=max(abs(lo),abs(hi));
+        if (farthest<interval) return float4(color,1);
+        uint stride=signedScience(cfg.x) ? 2 : 1;
+        uint first=uint(clamp(ceil(nearest/interval-0.0001f)-1,0.f,32.f))*stride;
+        uint last=uint(clamp(floor(farthest/interval+0.0001f),0.f,32.f))*stride;
+        for (uint i=first;i<min(last,uint(cfg.z));i++) {
             float level=scienceLevel(cfg,extent,i);
             if (abs(level)>extent) break;
             float4 lines[2];
@@ -1103,6 +1151,10 @@ kernel void measurePolygon(texture2d<float> velocity [[texture(0)]], texture2d<f
                            uint tid [[thread_index_in_threadgroup]], uint group [[threadgroup_position_in_grid]]) {
     threadgroup float4 sums[256];
     uint n=params.x, s=params.y, base=params.z, groups=params.w;
+    // A rectangular selection factors into independent 1D coverage counts.
+    // Use the same half-open subcell tests as the general ray crossings.
+    bool rectangle=n==4 && ((p[0].x==p[1].x && p[1].y==p[2].y && p[2].x==p[3].x && p[3].y==p[0].y)
+                       || (p[0].y==p[1].y && p[1].x==p[2].x && p[2].y==p[3].y && p[3].x==p[0].x));
     uint id = group*256+tid;
     float line=0, area=0, covered=0;
     if (id < n) {
@@ -1114,6 +1166,21 @@ kernel void measurePolygon(texture2d<float> velocity [[texture(0)]], texture2d<f
     }
     for (uint k=id; k<box.z*box.w; k+=groups*256) {
         uint2 cell=box.xy+uint2(k%box.z,k/box.z);
+        if (rectangle) {
+            float2 lo=min(p[0],p[2]), hi=max(p[0],p[2]);
+            uint2 hits=uint2(s);
+            if (any(float2(cell)<lo) || any(float2(cell+1)>hi)) {
+                hits=0;
+                for (uint j=0;j<s;j++) {
+                    float2 q=float2(cell)+(float(j)+0.5f)/float(s);
+                    hits+=select(uint2(0),uint2(1),(q>=lo)&(q<hi));
+                }
+            }
+            float weight=float(hits.x*hits.y)/float(s*s);
+            area-=curl.read(cell).x*weight;
+            covered+=weight;
+            continue;
+        }
         bool boundary=false;
         float coverage=polygonInside(p,n,float2(cell)+0.5f,true,boundary) ? 1 : 0;
         if (boundary) {

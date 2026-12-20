@@ -131,6 +131,8 @@ final class WorkspaceCheck: LabCheck {
     func showAll(_ renderer: Renderer) {
         renderer.setGridShown(true); renderer.setStreamlineShown(true); renderer.setTrailShown(true)
         renderer.setStreakShown(true); renderer.setHistoryShown(true)
+        renderer.setScience(true)
+        require(renderer.state.science.enabled,"quantitative display refused")
         renderer.setLoopShown(true); renderer.setPolygon(true); renderer.editPolygon(.rectangle)
         renderer.setInspecting(true)
         require(renderer.state.paths.showsStreak && renderer.state.history.recording && renderer.state.loop.polygon?.closed == true, "V3 instruments")
@@ -447,6 +449,7 @@ final class WorkspaceCheck: LabCheck {
             }
             renderer.setGridShown(false); renderer.setStreamlineShown(false); renderer.setTrailShown(false)
             renderer.setStreakShown(false); renderer.setHistoryShown(false); renderer.setPolygon(false)
+            renderer.setScience(false)
             renderer.setLoopShown(false); renderer.setInspecting(false)
             redraw(renderer, view, times: 1)
             drainGPU()
@@ -485,6 +488,7 @@ final class WorkspaceCheck: LabCheck {
             var polygon = PolygonLoop()
             polygon.edit(.rectangle, in: geometry)
             let history = withTools ? HistorySampler(metal: metal)! : nil
+            let science = withTools ? ScientificRenderer(metal:metal)! : nil
             if withTools {
                 _ = simulation.ensureMaterialGrid(policy: nil); _ = simulation.ensureSeedTracer(policy: nil)
                 _ = simulation.encodeReleaseMaterialGrid(command: reset, mode: config.mode)
@@ -503,9 +507,27 @@ final class WorkspaceCheck: LabCheck {
                 local?.begin(id: request.id, cell: request.cell)
                 simulation.encodeStep(command: command, tuning: config.mode == .freePlay ? SimulationTuning() : .lesson, contacts: contacts,
                                       mode: config.mode, adjustment: config.adjustment, step: step, local: local)
-                visualization.encodePresentation(command: command, simulation: simulation, destination: target, viewport: viewport,
-                                                 pointSize: SIMD2(512, 512), mode: config.mode, field: .density, options: DisplayOptions(),
-                                                 style: .plain, lic: nil, contourExtent: 0) {}
+                if let science {
+                    spin(until: { history!.readback.inFlightCount < Renderer.MaxBuffers }, "history slot")
+                    require(history!.encode(command: command, simulation: simulation, cell: MaterialLattice.defaultCell,
+                                            alongside: { tools.flowLines.trace(in:$0,velocity:simulation.velocity.ping,seed:geometry.normalized(seed)) }) {
+                        if $0 == nil { fatalError("timed history") }
+                    }, "history encoding")
+                    spin(until: { science.summaryInFlight < Renderer.MaxBuffers }, "field summary slot")
+                    visualization.encodeStatistics(command:command,simulation:simulation,includeDye:true)
+                    science.encode(command:command,simulation:simulation,statistics:visualization.statistics,
+                                   destination:target,viewport:viewport,index:0,scale:ScientificScale(),contours:true,paused:false,
+                                   lines: { lines in
+                        simulation.materialGrid!.draw(in:lines,pointSize:SIMD2(512,512),selected:MaterialLattice.defaultCell,grid:geometry.size)
+                        tools.flowLines.draw(in:lines,pointSize:SIMD2(512,512),tracer:simulation.seedTracer!,streamline:true,trail:true,streak:true)
+                        tools.circulation.drawPolygon(polygon,in:lines,pointSize:SIMD2(512,512),geometry:geometry)
+                    }) {
+                        if $0 == nil { fatalError("timed field maximum") }
+                    }
+                } else {
+                    visualization.encodePresentation(command: command, simulation: simulation, destination: target, viewport: viewport,
+                                                     pointSize: SIMD2(512, 512), mode: config.mode, field: .density, options: DisplayOptions())
+                }
                 if withTools {
                     // One measurement per accepted step and every overlay, as the renderer does with all tools shown.
                     // encodePresentation → encodeField already reduced these fields, exactly as in
@@ -518,21 +540,10 @@ final class WorkspaceCheck: LabCheck {
                             guard case let .reading(r, _) = outcome, r.stages != nil else { fatalError("timed probe") }
                         }, "timed probe")
                     }
-                    spin(until: { history!.readback.inFlightCount < Renderer.MaxBuffers }, "history slot")
-                    require(history!.encode(command: command, simulation: simulation, cell: MaterialLattice.defaultCell) {
-                        if $0 == nil { fatalError("timed history") }
-                    }, "history encoding")
                     tools.circulation.encodePolygon(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
                                                      statistics: visualization.statistics, polygon: polygon, resolution: .fine, to: readback, offset: 0)
                     simulation.materialGrid!.encodeCopy(command: command, to: readback, offset: 4096)
-                    tools.flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(seed))
                     tools.flowLines.encodeCopy(command: command, tracer: simulation.seedTracer!, to: readback, offset: 1 << 17)
-                    simulation.materialGrid!.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: SIMD2(512, 512),
-                                                           selected: MaterialLattice.defaultCell, grid: geometry.size)
-                    tools.flowLines.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: SIMD2(512, 512),
-                                                  tracer: simulation.seedTracer!, streamline: true, trail: true, streak: true)
-                    tools.circulation.drawPolygon(polygon, command: command, destination: target, viewport: viewport,
-                                                  pointSize: SIMD2(512,512), geometry: geometry)
                 }
                 command.commit(); inFlight.append(command)
                 if step >= 60 { all.append(command) }

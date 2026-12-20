@@ -103,14 +103,16 @@ final class MaterialGrid {
     }
     func encodeDisplay(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>,
                        selected: SIMD2<Int32>?, grid: SIMD2<Float>) {
+        let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
+        draw(in:encoder,pointSize:pointSize,selected:selected,grid:grid)
+        encoder.endEncoding()
+    }
+    func draw(in encoder: MTLRenderCommandEncoder, pointSize: SIMD2<Float>, selected: SIMD2<Int32>?, grid: SIMD2<Float>) {
         var draw = MaterialGridDraw(pointSize: pointSize, selected: selected ?? SIMD2(-1, -1), origin: layout.origin,
                                     grid: grid, spacing: layout.nodeSpacing)
-        let encoder = FieldVisualization.encoder(command: command, destination: destination, viewport: viewport, load: .load)
-        encoder.label = "Material grid"
         encoder.setRenderPipelineState(drawPipeline)
         encoder.setVertexBuffer(nodes, offset: 0, index: 0)
         encoder.setVertexBytes(&draw, length: MemoryLayout<MaterialGridDraw>.stride, index: 1)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: Self.instanceCount)
-        encoder.endEncoding()
     }
 }

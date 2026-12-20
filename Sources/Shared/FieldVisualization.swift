@@ -44,30 +44,45 @@ struct ContourSample: Sendable {
 @MainActor
 final class ScientificRenderer {
     private let maximum, segments: MTLComputePipelineState
-    private let display: MTLRenderPipelineState
+    private let display, dye: MTLRenderPipelineState
     private let scratch: MTLBuffer
     private let summary, detail: LabReadback<ContourSample>
+    var summaryInFlight: Int { summary.inFlightCount }
     private static let bytes = 16 + 8192*32
     init?(metal: MetalDevice) {
         guard let maximum = try? metal.createComputePipeline(computeFunctionName: "scienceMaximum"),
               let segments = try? metal.createComputePipeline(computeFunctionName: "scienceSegments"),
               let display = try? metal.createRenderPipeline(vertexFunctionName: "vertexShader", fragmentFunctionName: "scienceDisplay", pixelFormat: .bgra8Unorm),
+              let dye = try? metal.createRenderPipeline(vertexFunctionName: "vertexShader", fragmentFunctionName: "scienceDye", pixelFormat: .bgra8Unorm),
               let scratch = metal.device.makeBuffer(length: Self.bytes,options: .storageModePrivate),
               let summary = LabReadback<ContourSample>(metal: metal,bytesPerSlot: 16,label: "Scale"),
               let detail = LabReadback<ContourSample>(metal: metal,bytesPerSlot: Self.bytes,label: "Paused contours") else { return nil }
         self.maximum = maximum; self.segments = segments; self.display = display
+        self.dye = dye
         self.scratch = scratch; self.summary = summary; self.detail = detail
     }
     func encode(command: MTLCommandBuffer, simulation: FluidSimulation, statistics: MTLBuffer,
                 destination: MTLTexture, viewport: MTLViewport, index: Int, scale: ScientificScale,
-                contours: Bool, paused: Bool, deliver: (@MainActor (ContourSample?) -> Void)?) {
+                contours: Bool, paused: Bool, trace: ((MTLComputeCommandEncoder) -> Void)? = nil,
+                lines: ((MTLRenderCommandEncoder) -> Void)? = nil,
+                deliver: (@MainActor (ContourSample?) -> Void)?) {
         let t = simulation.field(DisplayField(rawValue: index) ?? .velocity)
         var cfg = SIMD4(Float(index),scale.fixed,contours ? Float(scale.spacing > 0 ? 32 : scale.count) : 0,scale.spacing)
-        let clear = command.makeBlitCommandEncoder()!
-        clear.fill(buffer: scratch,range: 0..<16,value: 0); clear.endEncoding()
         let collect = paused && contours && deliver != nil
-        for pipeline in collect ? [maximum,segments] : [maximum] {
-            let e = command.makeComputeCommandEncoder()!
+        let sharedDye = index == 0 && !collect
+        let source = sharedDye ? statistics : scratch
+        let base = sharedDye ? 16 : 0
+        if !sharedDye {
+            let clear = command.makeBlitCommandEncoder()!
+            clear.fill(buffer: scratch,range: 0..<16,value: 0); clear.endEncoding()
+        }
+        for (pass,pipeline) in (collect ? [maximum,segments] : [maximum]).enumerated() {
+            if sharedDye && trace == nil { break }
+            // Both dispatches only read the solver and write disjoint buffers.
+            // Segment extraction starts in a later encoder after the maximum.
+            let e = command.makeComputeCommandEncoder(dispatchType: .concurrent)!
+            if pass == 0 { trace?(e) }
+            if sharedDye { e.endEncoding(); break }
             e.setComputePipelineState(pipeline); e.setTexture(t,index: 0)
             e.setBuffer(statistics,offset: 0,index: 0); e.setBytes(&cfg,length: 16,index: 1)
             e.setBuffer(scratch,offset: 0,index: 2)
@@ -75,16 +90,17 @@ final class ScientificRenderer {
             e.endEncoding()
         }
         let e = FieldVisualization.encoder(command: command,destination: destination,viewport: viewport,load: .clear)
-        e.setRenderPipelineState(display); e.setVertexBuffer(simulation.vertices,offset: 0,index: 0)
+        e.setRenderPipelineState(index == 0 ? dye : display); e.setVertexBuffer(simulation.vertices,offset: 0,index: 0)
         e.setFragmentTexture(t,index: 0); e.setFragmentBuffer(statistics,offset: 0,index: 0)
-        e.setFragmentBytes(&cfg,length: 16,index: 1); e.setFragmentBuffer(scratch,offset: 0,index: 2)
+        e.setFragmentBytes(&cfg,length: 16,index: 1); e.setFragmentBuffer(source,offset: base,index: 2)
         e.drawIndexedPrimitives(type: .triangle,indexCount: 6,indexType: .uint16,indexBuffer: simulation.indices,indexBufferOffset: 0)
+        lines?(e)
         e.endEncoding()
         guard let deliver else { return }
         let reader = collect ? detail : summary
         let ok = reader.encode(command: command,write: { buffer,offset in
             let b = command.makeBlitCommandEncoder()!
-            b.copy(from: scratch,sourceOffset: 0,to: buffer,destinationOffset: offset,size: reader.bytesPerSlot)
+            b.copy(from: source,sourceOffset: base,to: buffer,destinationOffset: offset,size: reader.bytesPerSlot)
             b.endEncoding()
         },decode: { bytes in
             let peak = bytes.values(Float.self,count:1)[0]
@@ -128,7 +144,9 @@ final class FieldVisualization {
     private let probePipeline: MTLRenderPipelineState
     init(metal: MetalDevice = .sharedInstance) {
         self.metal = metal
-        statistics = metal.device.makeBuffer(length: 16, options: .storageModePrivate)!
+        // First float4 is unchanged for probes/comparison. The second holds
+        // the optional quantitative dye maximum and three zero words.
+        statistics = metal.device.makeBuffer(length: 32, options: .storageModePrivate)!
         partials = metal.device.makeBuffer(length: 32, options: .storageModePrivate)!
         func compute(_ name: String) -> MTLComputePipelineState {
             do { return try metal.createComputePipeline(computeFunctionName: name) }
@@ -143,7 +161,7 @@ final class FieldVisualization {
             probePipeline = try metal.createRenderPipeline(vertexFunctionName: "probeGlyphVertex", fragmentFunctionName: "probeGlyphFragment", pixelFormat: .bgra8Unorm, blending: true)
         } catch { fatalError("Field visualization pipeline initialization failed: \(error)") }
     }
-    func encodeStatistics(command: MTLCommandBuffer, simulation: FluidSimulation) {
+    func encodeStatistics(command: MTLCommandBuffer, simulation: FluidSimulation, includeDye: Bool = false) {
         let groups = (simulation.width * simulation.height + 255) / 256
         if groups > partialCapacity {
             partialCapacity = groups
@@ -154,6 +172,7 @@ final class FieldVisualization {
         encoder.setTexture(simulation.pressure.ping, index: 0)
         encoder.setTexture(simulation.velocity.ping, index: 1)
         encoder.setTexture(simulation.finalCurl.ping, index: 2)
+        encoder.setTexture(includeDye ? simulation.density.ping : nil, index: 3)
         encoder.setBuffer(partials, offset: 0, index: 0)
         encoder.dispatchThreadgroups(MTLSize(width: groups, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
         encoder.setComputePipelineState(reduceStatistics)
@@ -229,7 +248,7 @@ final class FieldVisualization {
                             style: DisplayStyle = .plain, lic: MTLTexture? = nil, contourExtent: Float = 0,
                             quantitative: (() -> Void)? = nil, labOverlay: (() -> Void)? = nil) {
         if let quantitative {
-            encodeStatistics(command: command, simulation: simulation)
+            encodeStatistics(command: command, simulation: simulation, includeDye: field == .density)
             quantitative()
         } else {
             encodeField(command: command, simulation: simulation, destination: destination, viewport: viewport, field: field,

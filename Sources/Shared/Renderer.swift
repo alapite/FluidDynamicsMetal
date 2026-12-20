@@ -142,6 +142,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var scientific: ScientificRenderer?
     private var contourLabels: [CATextLayer] = []
     private var labelID: LabSnapshotID?
+    private weak var tracedCommand: MTLCommandBuffer?
     /// A running probe samples once per accepted step; paused requests use a standalone buffer.
     private var probeNeedsSample = false
     /// Accumulated illustrative wheel angle: local spin ω/2 radians per accepted step.
@@ -706,15 +707,30 @@ final class Renderer: NSObject, MTKViewDelegate {
             lic = tools.flowLines.lic(command: command, velocity: simulation.velocity.ping, key: key)
         }
         let contourExtent = state.science.preset ?? 0
+        var trace: ((MTLComputeCommandEncoder) -> Void)?
+        if tracedCommand !== command, state.showsPaths, state.paths.showsStreamline, let tools = labTools {
+            // Start the serial streamline walk before the independent field
+            // presentation. Its points also serve this command's readback.
+            let seed = simulation.geometry.normalized(state.paths.seed)
+            let velocity = simulation.velocity.ping!
+            if state.quantitativeDisplay {
+                trace = { tools.flowLines.trace(in:$0,velocity:velocity,seed:seed) }
+            } else { tools.flowLines.encodeTrace(command:command,velocity:velocity,seed:seed) }
+            tracedCommand = command
+        }
         let destination = drawable.texture
         var quantitative: (() -> Void)?
+        let combineLines = state.quantitativeDisplay && !state.displayOptions.particles && !state.displayOptions.arrows
+            && state.field != .velocity && !state.showsStartingOutline
         if state.science.enabled, let scientific {
             let id = state.scienceID, index = state.scientificIndex, settings = state.science
             let paused = !state.shouldAdvance
             quantitative = { [self,weak view] in
                 scientific.encode(command: command, simulation: simulation, statistics: visualization.statistics,
                                   destination: destination, viewport: viewport, index: index, scale: settings.scales[index],
-                                  contours: settings.contours, paused: paused) { [weak self] sample in
+                                  contours: settings.contours, paused: paused,
+                                  trace: trace,
+                                  lines: combineLines ? { self.drawLabLines(in:$0,pointSize:pointSize) } : nil) { [weak self] sample in
                     guard let self, let view, self.scientific === scientific, self.state.science.enabled else { return }
                     let previous = self.state.science
                     self.state.publishScience(sample?.peak,truncated: sample?.truncated ?? false,id: id)
@@ -733,7 +749,11 @@ final class Renderer: NSObject, MTKViewDelegate {
                                          scaleLocks: probeScaleLocks, probeGlyphs: probeGlyphs() + seedGlyphs(),
                                          style: state.style == .engraved && lic == nil ? .plain : state.style, lic: lic,
                                          contourExtent: contourExtent, quantitative: quantitative) { [self] in
-            encodeLabOverlays(command: command, destination: destination, viewport: viewport, pointSize: pointSize)
+            if !combineLines && labToolsShown {
+                let lines = FieldVisualization.encoder(command:command,destination:destination,viewport:viewport,load:.load)
+                drawLabLines(in:lines,pointSize:pointSize)
+                lines.endEncoding()
+            }
         }
     }
 
@@ -1258,7 +1278,11 @@ final class Renderer: NSObject, MTKViewDelegate {
     func markDyeBaseline() { state.setDyeBaseline(); stateDidChange?() }
     private func encodeHistory(_ command: MTLCommandBuffer, injected: Bool) {
         guard let sampler = historySampler, let entry = state.reserveHistory(injected: injected) else { return }
-        let encoded = sampler.encode(command: command, simulation: simulation, cell: state.shape.cell) { [weak self, weak sampler] values in
+        let encoded = sampler.encode(command: command, simulation: simulation, cell: state.shape.cell, alongside: { [self] e in
+            guard state.showsPaths, state.paths.showsStreamline, let tools = labTools else { return }
+            tools.flowLines.trace(in:e,velocity:simulation.velocity.ping,seed:simulation.geometry.normalized(state.paths.seed))
+            tracedCommand = command
+        }) { [weak self, weak sampler] values in
             guard let self, let sampler, self.historySampler === sampler,
                   self.state.finishHistory(entry, values) else { return }
             if !self.state.shouldAdvance || entry.id.step % 6 == 0 { self.stateDidChange?() }
@@ -1386,7 +1410,9 @@ final class Renderer: NSObject, MTKViewDelegate {
             let id = LabSnapshotID(generation: generation, step: step, selection: state.paths.result.selection)
             let start = tools.trailStartStep, flowLines = tools.flowLines
             if labRequested[.paths] != id {
-            flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(state.paths.seed))
+            if tracedCommand !== command {
+                flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(state.paths.seed))
+            }
             let grid = geometry.sizeDouble
             let encoded = tools.paths.encode(command: command, write: { flowLines.encodeCopy(command: command, tracer: tracer, to: $0, offset: $1) },
                 decode: { FlowLines.comparison(from: $0, grid: grid, trailStartStep: start) },
@@ -1443,29 +1469,28 @@ final class Renderer: NSObject, MTKViewDelegate {
         if state.acceptLoop(value, id: id) { publishLabResult(step: id.step) }
         retryLabIfNeeded()
     }
-    private func encodeLabOverlays(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>) {
+    private func drawLabLines(in lines: MTLRenderCommandEncoder, pointSize: SIMD2<Float>) {
         guard let simulation, labToolsShown else { return }
         let geometry = simulation.geometry
+        // Share tile storage across all line layers instead of loading and
+        // storing the entire presentation target for each instrument.
         if state.showsGrid, let materialGrid = simulation.materialGrid {
-            materialGrid.encodeDisplay(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
+            materialGrid.draw(in: lines, pointSize: pointSize,
                                        selected: state.shape.cell, grid: geometry.size)
         }
         if state.showsPaths, let tools = labTools, let tracer = simulation.seedTracer {
-            if state.paths.showsStreamline {
-                tools.flowLines.encodeTrace(command: command, velocity: simulation.velocity.ping, seed: geometry.normalized(state.paths.seed))
-            }
-            tools.flowLines.encodeDisplay(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
+            tools.flowLines.draw(in: lines, pointSize: pointSize,
                                           tracer: tracer, streamline: state.paths.showsStreamline, trail: state.paths.showsTrail,
                                           streak: state.paths.showsStreak)
         }
         if state.showsLoop, let tools = labTools {
             if var polygon = state.loop.polygon {
                 if !polygon.closed && !polygonStroke.isEmpty { polygon.edit(.stroke(polygonStroke), in: geometry) }
-                tools.circulation.drawPolygon(polygon, command: command, destination: destination, viewport: viewport,
+                tools.circulation.drawPolygon(polygon, in: lines,
                                              pointSize: pointSize, geometry: geometry)
                 return
             }
-            tools.circulation.encodeGlyph(command: command, destination: destination, viewport: viewport, pointSize: pointSize,
+            tools.circulation.drawCircle(in: lines, pointSize: pointSize,
                                           circle: state.loop.circle, geometry: geometry, handles: state.inputOwner == .loop)
         }
     }
