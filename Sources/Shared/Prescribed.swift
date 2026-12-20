@@ -4,16 +4,34 @@ import simd
 typealias WorldPoint = SIMD2<Double>
 
 enum PrescribedField: Equatable, Sendable {
-    case rotation, saddle, translation
-    var origin: WorldPoint { .init(repeating:-1) }
-    var size: WorldPoint { .init(repeating:2) }
-    var end: Double { 2 * .pi }
+    case rotation, saddle, translation, gyre(oscillating: Bool)
+    var gyre: Bool { if case .gyre = self { return true }; return false }
+    var origin: WorldPoint { gyre ? .zero : .init(repeating:-1) }
+    var size: WorldPoint { [2,gyre ? 1 : 2] }
+    var end: Double { gyre ? 20 : 2 * .pi }
+    static let presets: [Self] = [.rotation,.saddle,.translation,.gyre(oscillating:false),.gyre(oscillating:true)]
+    func gyrePhase(_ p: WorldPoint, _ t: Double) -> WorldPoint {
+        let b = self == .gyre(oscillating:true) ? 0.25*sin(.pi*t/5) : 0
+        return [p.x+b*p.x*(p.x-2),1+2*b*(p.x-1)]
+    }
+    /// V4 uses (ψ_y,−ψ_x), the negative of the conventional gyre streamfunction.
+    func stream(_ p: WorldPoint, _ t: Double) -> Double? {
+        switch self {
+        case .rotation: return -simd_length_squared(p)/2
+        case .saddle: return p.x*p.y
+        case .translation: return p.y/4
+        case .gyre: return -0.1*sin(.pi*gyrePhase(p,t).x)*sin(.pi*p.y)
+        }
+    }
     var speedBound: Double { 1 }
     func velocity(_ p: WorldPoint, _ t: Double) throws -> WorldPoint {
         switch self {
         case .rotation: return [-p.y,p.x]
         case .saddle: return [p.x,-p.y]
         case .translation: return [0.25,0]
+        case .gyre:
+            let phase = gyrePhase(p,t), a = 0.1*Double.pi
+            return [-a*sin(.pi*phase.x)*cos(.pi*p.y),a*cos(.pi*phase.x)*phase.y*sin(.pi*p.y)]
         }
     }
     func contains(_ p: WorldPoint) -> Bool {
@@ -53,7 +71,11 @@ struct PrescribedSession2D {
     var finished: Bool { time == field.end }
     init(field: PrescribedField) {
         self.field = field
-        initial = [[0.25,0],[0.5,0],[0.9,0],[0,0.25]] + (0...32).map { WorldPoint(0.3,Double($0-16)/64) }
+        if field.gyre {
+            initial = (1...63).map { WorldPoint(1,Double($0)/64) }
+        } else {
+            initial = [[0.25,0],[0.5,0],[0.9,0],[0,0.25]] + (0...32).map { WorldPoint(0.3,Double($0-16)/64) }
+        }
         points = initial
     }
 

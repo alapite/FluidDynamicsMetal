@@ -10,3 +10,6 @@ class PrescribedTests(LabHarnessTestCase):
 
     def test_clock(self):
         self.assertIn("rotation", self.run_mode("clock"))
+
+    def test_gyre(self):
+        self.assertIn("spread", self.run_mode("gyre"))
