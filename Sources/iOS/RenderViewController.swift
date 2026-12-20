@@ -406,6 +406,10 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         guard renderer != nil else { return }
         let s = renderer.state
         colourLegend.isHidden = s.quantitativeDisplay || s.displaysInks || s.prescribed.shows
+        fieldStack.isHidden = s.prescribed.shows
+        for toggle in overlaySwitches { toggle.superview?.isHidden = s.prescribed.shows }
+        tuningButton.isHidden = s.mode != .freePlay || s.prescribed.shows
+        tuningStack.isHidden = tuningButton.isHidden || !isTuningExpanded
         legend.text = s.displayLegend
         explanation.text = s.prescribed.shows ? "Prescribed velocity — no momentum solve" : s.quantitativeDisplay && s.science.anatomy ? "Okubo–Weiss W · 1/step²" : s.field.explanation
         let options = [("Grid", "lab.grid.show", s.showsGrid), ("Streamline", "lab.paths.streamline", s.paths.showsStreamline),
@@ -568,17 +572,17 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         startingOutlineSwitch.isEnabled = state.canToggleStartingOutline
         startingOutlineSwitch.isOn = state.startingOutlineEnabled
         if stepLabel.text != state.status { stepLabel.text = state.status }
-        let title = state.userPaused ? (state.mode.experiment != nil && state.stepCount == 0 ? "Run" : "Resume") : "Pause"
+        let title = state.transportPaused ? (state.mode.experiment != nil && state.stepCount == 0 ? "Run" : "Resume") : "Pause"
         if pauseButton.title(for: .normal) != title {
             pauseButton.setTitle(title, for: .normal)
         }
-        let pauseLabel = state.userPaused ? "Resume simulation" : "Pause simulation"
+        let pauseLabel = state.transportPaused ? "Resume simulation" : "Pause simulation"
         if pauseButton.accessibilityLabel != pauseLabel { pauseButton.accessibilityLabel = pauseLabel }
-        if pauseButton.isEnabled == state.complete { pauseButton.isEnabled = !state.complete }
-        if stepButton.isEnabled != state.canStep { stepButton.isEnabled = state.canStep }
-        let restartTitle = state.mode == .freePlay ? "Reset fluid" : "Restart"
+        if pauseButton.isEnabled == state.transportFinished { pauseButton.isEnabled = !state.transportFinished }
+        if stepButton.isEnabled != state.transportCanStep { stepButton.isEnabled = state.transportCanStep }
+        let restartTitle = state.mode == .freePlay && !state.prescribed.shows ? "Reset fluid" : "Restart"
         if restartButton.title(for: .normal) != restartTitle { restartButton.setTitle(restartTitle, for: .normal) }
-        let restartLabel = state.mode == .freePlay ? "Reset fluid" : "Restart experiment"
+        let restartLabel = state.mode == .freePlay && !state.prescribed.shows ? "Reset fluid" : "Restart experiment"
         if restartButton.accessibilityLabel != restartLabel { restartButton.accessibilityLabel = restartLabel }
         if lastComplete != state.complete { lastComplete = state.complete; updateControlLayout() }
     }
@@ -645,7 +649,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         refreshLabPanel()
         for (toggle, value) in zip(overlaySwitches, [state.displayOptions.arrows, state.displayOptions.particles, state.displayOptions.trails]) { toggle.isOn = value }
         overlaySwitches[2].isEnabled = state.displayOptions.particles
-        tuningButton.isHidden = state.mode != .freePlay; tuningStack.isHidden = state.mode != .freePlay || !isTuningExpanded
+        tuningButton.isHidden = state.mode != .freePlay || state.prescribed.shows; tuningStack.isHidden = tuningButton.isHidden || !isTuningExpanded
         refreshTuningValues()
         updateControlLayout()
     }

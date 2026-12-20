@@ -587,6 +587,15 @@ extension LabPanelModel {
         let f = PhysicalFormat.number
         let titles = ["Rotation","Saddle","Translation","Steady double gyre","Oscillating double gyre"]
         let id = "vision.prescribed."
+        if lab.diffusionSteps>0 {
+            return LabPanelSection(id:"vision.prescribed",items:[
+                .heading(id:id+"heading",text:"Diffusion only · zero velocity"),
+                .text(id:id+"clock",text:"\(f(Double(lab.diffusionSteps)/128)) P · \(lab.errorText)",prominent:true),
+                .text(id:id+"heat",text:"Will the patch widen without stirring? Each heat step keeps half the centre and takes ⅛ from each neighbour. κ = 1/1024 units²/P, Δt = 1/128 P, zero normal flux. This is separate from interpolation blur.",prominent:false),
+                .buttons(id:id+"heatActions",[.init(id:id+"diffuse",title:"Advance ¼ P"),.init(id:id+"reset",title:"Rotation")]),
+                .buttons(id:id+"exit",[.init(id:id+"close",title:"Back to Free Play")])
+            ])
+        }
         let time = "t = \(f(lab.time)) P"+(lab.reversing ? " · return s = \(f(lab.elapsed)) P" : "")
         var items: [LabPanelItem] = [
             .heading(id:id+"heading",text:"Prescribed velocity — no momentum solve"),
@@ -600,32 +609,42 @@ extension LabPanelModel {
             .choice(id:id+"preset",label:"Velocity",titles:titles,selected:PrescribedField.presets.firstIndex(of:lab.field),compact:false),
             .text(id:id+"question",text:lab.field.gyre ?
                 "Will the x = 1 stripe stay vertical? Compare steady and oscillating at 20 P on [0,2] × [0,1]. Two 10 P forcing periods; arrows show instantaneous velocity, not a parcel’s path." :
-                "Predict where the green parcels will be at 2π P on [−1,1]². In rotation (−y,x), one radian per P gives one turn. The saddle stretches x and compresses y.",prominent:false),
+                "Predict where the green parcels will be at 2π P on [−1,1]². Compare rotation (−y,x) with the saddle (x,−y).",prominent:false),
+            .choice(id:id+"predict",label:"Prediction",titles:lab.field.gyre ? ["Stays vertical","Bends"] : ["All return","Some move away"],selected:lab.prediction,compact:true),
+            .text(id:id+"answer",text:lab.prediction == nil ? "Choose a prediction to see the reasoning." : lab.field.reasoning,prominent:false),
             .choice(id:id+"layer",label:"Field",titles:["Speed","Curl","W","Dye"],selected:lab.layer,compact:true),
             .text(id:id+"legend",text:lab.legend+" · amber positive, blue negative; saturated at limits. Derivatives use 1/128 spacing.",prominent:false),
             .toggle(id:id+"contours",title:"Streamfunction contours",on:lab.contours && lab.field.stream(.zero,0) != nil,enabled:lab.field.stream(.zero,0) != nil),
             .choice(id:id+"observer",label:"Crosshair",titles:["Fixed","Ride parcel"],selected:lab.follow ? 1 : 0,compact:true),
             .text(id:id+"probe",text:lab.reading,prominent:true),
+            .toggle(id:id+"instruments",title:"Material grid, three lines and loop",on:lab.instruments,enabled:true),
             .text(id:id+"roots",text:lab.running ? "Pause to locate stationary points." : "Pink · "+lab.rootStatus+" · bilinear estimate, up to 32.",prominent:false),
-            .text(id:id+"ride",text:"Does steady velocity mean zero acceleration? Compare the parcel traces. In rotation ∂u/∂t = 0 but (u·∇)u = (−x,−y). Riding pans only the camera; Reduce Motion holds it still.",prominent:false)
+            .text(id:id+"ride",text:"Does steady velocity mean zero acceleration? Compare the parcel traces. In rotation ∂u/∂t = 0 but (u·∇)u = (−x,−y). Riding pans only the camera; Reduce Motion holds it still.",prominent:false),
+            .choice(id:id+"component",label:"Acceleration component",titles:["x","y"],selected:lab.component,compact:true)
         ]
+        if lab.instruments {
+            items.append(.text(id:id+"integral",text:"\(lab.instrumentText). Violet grid · white path · blue frozen streamline · yellow releases from the fixed seed (forward only). Where will the grid stretch? For incompressible flow W > 0 indicates strain, W < 0 rotation.",prominent:false))
+        }
         let samples = lab.samples
         if let last = samples.last {
             let lines = [("Local",\ObserverSample.local),("Convective",\ObserverSample.convective),("Along parcel",\ObserverSample.difference)]
             let series = lines.map { name,key in
-                LabPlotSeries(name:name,values:samples.map { $0[keyPath:key].x },linear:true,coordinates:samples.map(\.time))
+                LabPlotSeries(name:name,values:samples.map { $0[keyPath:key][lab.component] },linear:true,coordinates:samples.map(\.time))
             }
-            let summary = lines.map { name,key in "\(name) \(f(last[keyPath:key].x))" }.joined(separator:" · ")
-            items.append(.plot(id:id+"trace",title:"Parcel x acceleration · units/P²",xLabels:["0",f(last.time)+" P"],series:series,summary:summary))
+            let summary = lines.map { name,key in "\(name) \(f(last[keyPath:key][lab.component]))" }.joined(separator:" · ")
+            items.append(.plot(id:id+"trace",title:"Parcel \(lab.component == 0 ? "x" : "y") acceleration · units/P²",xLabels:["0",f(last.time)+" P"],series:series,summary:summary))
         }
         items += [
             .buttons(id:id+"return",[.init(id:id+"reverse",title:"Reverse saved motion",enabled:!lab.running && lab.time>0 && !lab.reversing)]),
             .text(id:id+"error",text:lab.errorText.isEmpty ? "Pause after running. Which returns more closely: markers or dye? Reversal replays every stage. Interpolation blurs the patch; white marks its original edge. L1 = total absolute difference / initial dye." : lab.errorText,prominent:true),
             .toggle(id:id+"half",title:"Half time interval · restart",on:lab.halfStep,enabled:true),
             .toggle(id:id+"fine",title:"Double dye resolution · restart",on:lab.refined,enabled:true),
+            .buttons(id:id+"heatActions",[.init(id:id+"diffuse",title:"Start diffusion only · new patch",enabled:!lab.running)]),
             .heading(id:id+"playground",text:"Velocity playground"),
             .text(id:id+"syntax",text:"Apply to [−1,1]². Use x, y, t, π, + − * /, ^0…8, sin, cos, exp. Bounds are checked over the full run; uncertain denominators are refused.",prominent:false),
+            .heading(id:id+"horizontal",text:"u(x,y,t) · horizontal"),
             .expression(id:id+"u",label:"u(x,y,t)",value:lab.u),
+            .heading(id:id+"vertical",text:"v(x,y,t) · vertical"),
             .expression(id:id+"v",label:"v(x,y,t)",value:lab.v),
             .buttons(id:id+"submit",[.init(id:id+"apply",title:"Apply expressions")]),
             .text(id:id+"message",text:lab.message,prominent:true)

@@ -958,6 +958,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         refreshWideControls()
         let state = renderer.state
         colourLegend.isHidden = state.quantitativeDisplay || state.displaysInks || state.prescribed.shows
+        for button in fieldButtons.values { button.isEnabled = !state.prescribed.shows }
+        for button in overlayButtons { button.isHidden = state.prescribed.shows }
+        tuningButton.isHidden = state.mode != .freePlay || state.prescribed.shows
+        tuningGroup.isHidden = tuningButton.isHidden || !isTuningExpanded
         legend.stringValue = state.displayLegend
         explanation.stringValue = state.prescribed.shows ? "Prescribed velocity — no momentum solve" : state.quantitativeDisplay && state.science.anatomy ? "Okubo–Weiss W · 1/step²" : state.field.explanation
         let model = LabPanelModel(state: renderer.state)
@@ -1653,13 +1657,13 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         startingOutlineButton.isEnabled = !modeTransitionInProgress && state.canToggleStartingOutline
         startingOutlineButton.state = state.startingOutlineEnabled ? .on : .off
         stepLabel.stringValue = state.status
-        pauseButton.title = state.userPaused ? (state.mode.isLesson && state.stepCount == 0 ? "Run" : "Resume") : "Pause"
-        pauseButton.setAccessibilityLabel(state.userPaused ? "Resume simulation" : "Pause simulation")
-        pauseButton.isEnabled = !modeTransitionInProgress && !state.complete
-        stepButton.isEnabled = !modeTransitionInProgress && state.canStep
+        pauseButton.title = state.transportPaused ? (state.mode.isLesson && state.stepCount == 0 ? "Run" : "Resume") : "Pause"
+        pauseButton.setAccessibilityLabel(state.transportPaused ? "Resume simulation" : "Pause simulation")
+        pauseButton.isEnabled = !modeTransitionInProgress && !state.transportFinished
+        stepButton.isEnabled = !modeTransitionInProgress && state.transportCanStep
         experimentSelector.isEnabled = !modeTransitionInProgress
         restartButton.isEnabled = !modeTransitionInProgress
-        restartButton.title = state.mode == .freePlay ? "Reset fluid" : "Restart experiment"
+        restartButton.title = state.mode == .freePlay && !state.prescribed.shows ? "Reset fluid" : "Restart experiment"
         restartButton.setAccessibilityLabel(restartButton.title)
     }
 
@@ -1820,8 +1824,8 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         let options = state.displayOptions
         for (button, value) in zip(overlayButtons, [options.arrows, options.particles, options.trails]) { button.state = value ? .on : .off }
         overlayButtons[2].isEnabled = options.particles
-        tuningButton.isHidden = state.mode != .freePlay
-        tuningGroup.isHidden = state.mode != .freePlay || !isTuningExpanded
+        tuningButton.isHidden = state.mode != .freePlay || state.prescribed.shows
+        tuningGroup.isHidden = tuningButton.isHidden || !isTuningExpanded
         refreshTuningValues()
         updateControlLayout()
         updateCanvasCursor()

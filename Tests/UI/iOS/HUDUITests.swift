@@ -347,7 +347,10 @@ final class HUDUITests: XCTestCase {
         waitForLabel(id+"roots",containing:"centre")
         tap(app.buttons[id+"preset.4"])
         waitForLabel(id+"question",containing:"stripe")
+        tap(app.switches[id+"instruments"])
+        waitForLabel(id+"integral",containing:"curl integral")
         tap(app.buttons[id+"step"])
+        waitForLabel(id+"clock",containing:"0.0083")
         let control = app.segmentedControls[id+"observer"]
         reveal(control); control.buttons["Ride parcel"].tap()
         waitForLabel(id+"probe",containing:"Parcel")
@@ -357,6 +360,8 @@ final class HUDUITests: XCTestCase {
         waitForLabel(id+"roots",containing:"saddle")
         tap(app.buttons[id+"apply"])
         waitForLabel(id+"roots",containing:"saddle")
+        tap(app.buttons[id+"diffuse"])
+        waitForLabel(id+"clock",containing:"0.25 P")
         tap(app.buttons[id+"close"])
         XCTAssertEqual(app.staticTexts["stepCount"].label,before)
     }

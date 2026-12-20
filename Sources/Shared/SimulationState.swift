@@ -647,7 +647,16 @@ struct SimulationState {
     mutating func advanceProbeStage() { lab.advanceStage() }
     mutating func setProbeCalculation(_ value: Bool) { lab.setShowsCalculation(value) }
     mutating func predictRotation(_ value: RotationPrediction) { lab.predictRotation(value) }
-    var status: String { complete ? "Experiment complete. Restart to compare." : "Step \(stepCount)" }
+    var status: String {
+        if prescribed.shows {
+            let time = prescribed.diffusionSteps>0 ? Double(prescribed.diffusionSteps)/128 : prescribed.time
+            return "t = \(PhysicalFormat.number(time)) P"
+        }
+        return complete ? "Experiment complete. Restart to compare." : "Step \(stepCount)"
+    }
+    var transportPaused: Bool { prescribed.shows ? !prescribed.running : userPaused }
+    var transportFinished: Bool { prescribed.shows ? prescribed.finished || prescribed.diffusionSteps>0 : complete }
+    var transportCanStep: Bool { prescribed.shows ? !prescribed.running && !transportFinished && !inactive : canStep }
     mutating func nextField() {
         guard !mode.is3D else { return }
         selectField(DisplayField(rawValue: (field.rawValue + 1) % DisplayField.allCases.count)!)

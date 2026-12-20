@@ -35,8 +35,8 @@
 | 5.2 Presentation | 5.1 | PASS | `4d339b9`, `96ebf7f` + `V5` | Pixel-only bloom, repeated taps and equal accepted-step fields | `V5.md` | — |
 | 5.3 Moving LIC | 5.2 | PASS | `b586326` + `V5` | Every step, maximum busy ratio 1.077; fallback and cache | `V5.md` | — |
 | V5 gate | 5.1–5.3 | PASS | `07b6ce5` + `V5` | Both builds, 83 state tests, three native destinations, 21 integration and 9 workspace/replay checks | `V5.md`, `.build/vision/V5/`, `$RUN/V5.patch` | V6.1 awaits authorization |
-| 6.1 Session | V3, V4 | ACTIVE | `c913e25` | Before: no independent expression clock | `.build/vision/V6/` | Verify RK4 |
-| 6.2 Double gyre | 6.1 | TODO | — | — | — | Separator |
-| 6.3 Playground | 6.2 | TODO | — | — | — | Expressions |
-| 6.4 Ride and reverse | 6.3 | TODO | — | — | — | Return errors |
+| 6.1 Session | V3, V4 | ACTIVE | `233a671`, `cd2d8e0` | Exact endpoint, restoration and allocation checks passed | `.build/vision/V6/session1.log` | Gate verification |
+| 6.2 Double gyre | 6.1 | ACTIVE | `24c3c9e` | Fourth order and separator passed | `.build/vision/V6/gyre.log` | Gate verification |
+| 6.3 Playground | 6.2 | ACTIVE | `fe34ddc`, `a4c88e3` | CPU and Metal agree, parser and roots passed | `.build/vision/V6/math.log` | Native editing |
+| 6.4 Ride and reverse | 6.3 | ACTIVE | `a4c88e3` | Unsteady return, refinement and heat stencil passed | `.build/vision/V6/session1.log` | Gate verification |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
