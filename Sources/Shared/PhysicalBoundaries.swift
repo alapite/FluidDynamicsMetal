@@ -7,6 +7,7 @@ struct PhysicalFaces: Equatable, Sendable {
     let west, east, south, north: Kind
     var singular: Bool { ![west,east,south,north].contains(.pressureOutlet) }
     init?(_ s: PhysicalSetup) {
+        guard Float(s.lid).isFinite, s.lid == 0 || (s.y == .walls && s.x != .inletOutlet) else { return nil }
         switch (s.x,s.y) {
         case (.periodic,.periodic):
             west = .periodic; east = .periodic; south = .periodic; north = .periodic
@@ -23,6 +24,9 @@ struct PhysicalFaces: Equatable, Sendable {
 // Fluid Lab F1–F3 presets for the physical 2D solver (docs/physical-2d-contract.md). Metal-free.
 
 enum PhysicalPresets {
+    static func couette(_ n: Int, steady: Bool = false) -> PhysicalSetup {
+        PhysicalSetup(nx:n,ny:n,lx:1,ly:1,x:.periodic,y:.walls,nu:0.1,lid:1,initial:steady ? .linear : .rest)
+    }
     static func shear(_ n: Int, delta: Double) -> PhysicalSetup {
         PhysicalSetup(nx:n,ny:n,lx:1,ly:1,x:.periodic,y:.periodic,nu:0.001,initial:.shear(delta),integrator:.rk3)
     }

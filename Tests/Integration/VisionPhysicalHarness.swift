@@ -10,12 +10,61 @@ struct VisionPhysicalHarness {
             "shear": { ($0 as! PhysicalChecks).shear() },
             "shearReference": { ($0 as! PhysicalChecks).reference() },
             "shearLong": { ($0 as! PhysicalChecks).shear(long:true) },
+            "couette": { try ($0 as! PhysicalChecks).couette() },
+            "couetteLong": { try ($0 as! PhysicalChecks).couette(long:true) },
         ],make:{ PhysicalChecks(device:$0,library:$1) })
     }
 }
 
 @MainActor
 final class PhysicalChecks: LabCheck {
+    func ghosts(_ sim: PhysicalFluid2D) throws -> [SIMD4<Float>] {
+        let n = min(sim.setup.nx,sim.setup.ny)
+        let buf = device.makeBuffer(length:n*16,options:.storageModeShared)!
+        let cmd = metal.newCommandBuffer(), e = cmd.makeComputeCommandEncoder()!
+        e.setComputePipelineState(try metal.createComputePipeline(computeFunctionName:"physicalGhosts"))
+        for (i,b) in [sim.params,sim.solid,sim.u,sim.v,buf].enumerated() { e.setBuffer(b,offset:0,index:i) }
+        e.dispatchThreads(.init(width:n,height:1,depth:1),threadsPerThreadgroup:.init(width:16,height:1,depth:1))
+        e.endEncoding(); finish(cmd)
+        return readBuffer(buf,as:SIMD4<Float>.self,count:n)
+    }
+    func couette(long: Bool = false) throws {
+        var errors: [Double] = []
+        for n in long ? [16,32,64] : [16] {
+            for steady in [false,true] {
+                let sim = make(PhysicalPresets.couette(n,steady:steady),to:8)
+                let g = try ghosts(sim), initial = sim.faceValues()
+                for i in 0..<n {
+                    let top = initial.u[(n-1)*(n+1)+i]
+                    require(g[i].x == -initial.u[i] && g[i].y+top == 2,"no-slip ghost/advective average")
+                }
+                for t in long ? [1.0,8.0] : [0.01] {
+                    run(sim,to:t)
+                    let (u,v) = sim.faceValues()
+                    var sq = 0.0, norm = 0.0
+                    for j in 0..<n {
+                        let y = (Double(j)+0.5)/Double(n)
+                        var exact = y
+                        if !steady && t<8 {
+                            for k in 1...64 {
+                                let a = Double(k)*Double.pi
+                                exact += (k%2 == 0 ? 2 : -2)*sin(a*y)*exp(-0.1*a*a*t)/a
+                            }
+                        }
+                        let diff = Double(u[j*(n+1)])-exact
+                        sq += diff*diff; norm += exact*exact
+                    }
+                    let error = sqrt(sq/norm)
+                    require(v.allSatisfy { abs($0)<1e-5 } && sim.latest.divergenceRMS<1e-5,"crossflow")
+                    require(steady ? error<1e-6 : u[(n-1)*(n+1)]>0,"wall diffusion")
+                    if !steady && t == 1 { errors.append(error) }
+                    if t == 8 && n == 64 { require(error<0.01,"final profile") }
+                    note("Couette \(n) steadyStart=\(steady) t=\(t) L2=\(error) div=\(sim.latest.divergenceRMS) steps=\(sim.state.step)")
+                }
+            }
+        }
+        if long { require(errors[2]<errors[1] && errors[1]<errors[0],"transient refinement") }
+    }
     func shearCPU(_ n: Int) -> PeriodicReference2D {
         var ref = PeriodicReference2D(n:n,length:1,nu:0.001,integrator:.rk3)
         for j in 0..<n { for i in 0..<n {
@@ -193,6 +242,7 @@ final class PhysicalChecks: LabCheck {
                 try check(s)
                 s.y = .walls; s.initial = .rest; s.gx = 0.8
                 try check(s)
+                s.lid = 1; try check(s); s.lid = 0
                 s.x = .inletOutlet; s.inletMean = 0.1; s.initial = .inletProfile(perturbation:0)
                 try check(s)
             }

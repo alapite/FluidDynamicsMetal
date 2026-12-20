@@ -11,7 +11,7 @@ struct PhysicalParams {
     var dx: Float = 0, dy: Float = 0, nu: Float = 0, gx: Float = 0
     var dt: Float = 0, time: Float = 0, endTime: Float = .infinity, courant: Float = 0.4
     var diffusion: Float = 0.4, inletMean: Float = 0, tolerance: Float = 1e-6, rate: Float = 0
-    var initialDt: Float = 0, fluidCount: Float = 0, previousDt: Float = 0, pad2: Float = 0
+    var initialDt: Float = 0, fluidCount: Float = 0, previousDt: Float = 0, lid: Float = 0
     var halted: UInt32 = 0, haltReason: UInt32 = 0, probeU: UInt32 = 0, probeV: UInt32 = 0
     var step: UInt32 = 0, singular: UInt32 = 0, maxIterations: UInt32 = 0, finished: UInt32 = 0
 }
@@ -40,6 +40,7 @@ struct PhysicalSetup: Equatable, Sendable {
         case taylorGreen
         case rest
         case shear(Double)
+        case linear
         /// u = g y(H − y)/(2ν), the steady channel profile.
         case poiseuille
         /// The parabolic inlet profile everywhere, projected, plus a small fixed asymmetric v bump.
@@ -52,6 +53,7 @@ struct PhysicalSetup: Equatable, Sendable {
     var x: XBoundary, y: YBoundary
     var nu: Double
     var gx = 0.0
+    var lid = 0.0
     var inletMean = 0.0
     var body: Body?
     var initial: Initial
@@ -165,6 +167,7 @@ final class PhysicalFluid2D {
             case .taylorGreen: value = sin(x) * cos(y)
             case .rest: value = 0
             case .shear: value = tanh(30*(y < 0.5 ? y-0.25 : 0.75-y))
+            case .linear: value = s.lid*y/h
             case .poiseuille: value = s.gx * y * (h - y) / (2 * s.nu)
             case .inletProfile: value = 6 * s.inletMean * y * (h - y) / (h * h)
             }
@@ -195,6 +198,7 @@ final class PhysicalFluid2D {
         var P = PhysicalParams()
         P.nx = Int32(nx); P.ny = Int32(ny); P.bcx = s.x.rawValue; P.bcy = s.y.rawValue
         P.dx = Float(dx); P.dy = Float(dy); P.nu = Float(s.nu); P.gx = Float(s.gx)
+        P.lid = Float(s.lid)
         P.endTime = Float(endTime); P.courant = Float(s.courant); P.diffusion = Float(s.diffusion)
         P.inletMean = Float(s.inletMean); P.tolerance = Float(s.tolerance); P.fluidCount = Float(fluid)
         P.probeU = UInt32(pj * (nx + 1) + pi); P.probeV = UInt32(vj * nx + vi)

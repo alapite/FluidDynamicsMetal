@@ -11,7 +11,7 @@ struct PhysicalParams {
     float dx, dy, nu, gx;                         // 16
     float dt, time, endTime, courant;             // 32
     float diffusion, inletMean, tolerance, rate;  // 48
-    float initialDt, fluidCount, previousDt, pad2; // 64: fluidCount set on the CPU from the mask; previousDt = last Δt > 0
+    float initialDt, fluidCount, previousDt, lid; // 64: upper-wall tangential speed at offset 76
     uint halted, haltReason, probeU, probeV;      // 80: haltReason 1 non-finite rate, 2 Δt collapse
     uint step, singular, maxIterations, finished; // 96: finished once t reaches endTime (all work stops)
 };
@@ -60,6 +60,7 @@ struct Grid {
     // No recursion (Metal does not support it): ghosts resolve to a sign and an interior index.
     float U(device const float *u, int i, int j) const {
         float sign = 1.0f;
+        bool top = P.bcy == 1 && j >= P.ny;
         if (P.bcy == 0) j = wrapY(j);
         else if (j < 0) { sign = -1.0f; j = 0; }                                       // no-slip: ghost u = −u
         else if (j >= P.ny) { sign = -1.0f; j = P.ny - 1; }
@@ -67,7 +68,8 @@ struct Grid {
         else if (i <= 0) return sign * inlet(j);                                       // inlet face and beyond
         else if (i > P.nx) i = P.nx;                                                   // outlet zero gradient
         if (uBlocked(i, j)) return 0.0f;
-        return sign * u[j * (P.nx + 1) + i];
+        float value = sign * u[j * (P.nx + 1) + i];
+        return top ? 2*P.lid+value : value;
     }
     float V(device const float *v, int i, int j) const {
         float sign = 1.0f;
@@ -131,6 +133,13 @@ kernel void physicalStageV(constant PhysicalParams &P [[buffer(0)]], constant St
 // next stage can reuse its input. Never reimpose a boundary during capture.
 kernel void physicalSnapshot(device const float *src [[buffer(0)]],device float *dst [[buffer(1)]],
                              uint i [[thread_position_in_grid]]) { dst[i]=src[i]; }
+
+kernel void physicalGhosts(constant PhysicalParams &P [[buffer(0)]],device const uchar *mask [[buffer(1)]],
+                           device const float *u [[buffer(2)]],device const float *v [[buffer(3)]],
+                           device float4 *out [[buffer(4)]],uint i [[thread_position_in_grid]]) {
+    Grid g{P,mask};
+    out[i]=float4(g.U(u,i,-1),g.U(u,i,P.ny),g.V(v,-1,i),g.V(v,P.nx,i));
+}
 
 // Pressure-operator coefficients of cell (i, j): for each face, 1 when the neighbour couples (open face),
 // 2 for the Dirichlet outlet ghost (handled separately), 0 when closed.

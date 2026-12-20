@@ -17,6 +17,9 @@ class Qualification(LabHarnessTestCase):
     TOPIC = "vision-physical"
     EXTRA = ("PhysicalReference.swift",)
 
+    def test_2_couette(self):
+        self.run_mode("couetteLong",timeout=900,validation=False)
+
     def test_1_shear(self):
         path = ROOT / ".build/vision/V7"
         path.mkdir(parents=True, exist_ok=True)

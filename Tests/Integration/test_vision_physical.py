@@ -15,3 +15,6 @@ class VisionPhysicalTests(LabHarnessTestCase):
 
     def test_shear(self):
         self.assertIn("FFT projection", self.run_mode("shear"))
+
+    def test_couette(self):
+        self.assertIn("Couette", self.run_mode("couette"))
