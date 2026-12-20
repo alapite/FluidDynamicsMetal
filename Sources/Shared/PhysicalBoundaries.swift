@@ -30,6 +30,17 @@ struct PhysicalFaces: Equatable, Sendable {
 // Fluid Lab F1–F3 presets for the physical 2D solver (docs/physical-2d-contract.md). Metal-free.
 
 enum PhysicalPresets {
+    static func vortex(_ x: Double,_ y: Double,time: Double) -> SIMD2<Double> {
+        let r2 = x*x+y*y
+        guard r2>0 else { return .zero }
+        return SIMD2(-y,x)*(-expm1(-r2/(0.2*(time+1)))/(2*Double.pi*r2))
+    }
+    static func oseen(_ n: Int) -> PhysicalSetup {
+        // Maximum of (1−exp(−z))/sqrt(z) solves exp(z) = 1+2z.
+        let peak = vortex(sqrt(0.2*1.25643120862617),0,time:0).y
+        return PhysicalSetup(nx:n,ny:n,lx:8,ly:8,x:.prescribed,y:.prescribed,nu:0.05,
+                             initial:.oseen,edge:.oseen,referenceSpeed:peak)
+    }
     static func cavity(_ n: Int) -> PhysicalSetup {
         PhysicalSetup(nx:n,ny:n,lx:1,ly:1,x:.walls,y:.walls,nu:0.01,lid:1,initial:.rest,maxIterations:800)
     }

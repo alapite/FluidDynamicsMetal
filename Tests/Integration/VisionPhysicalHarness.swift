@@ -14,12 +14,65 @@ struct VisionPhysicalHarness {
             "couetteLong": { try ($0 as! PhysicalChecks).couette(long:true) },
             "cavity": { try ($0 as! PhysicalChecks).cavity() },
             "cavityLong": { try ($0 as! PhysicalChecks).cavity(long:true) },
+            "oseen": { ($0 as! PhysicalChecks).oseen() },
+            "oseenLong": { ($0 as! PhysicalChecks).oseen(long:true) },
+            "pilot": { ($0 as! PhysicalChecks).pilot() },
         ],make:{ PhysicalChecks(device:$0,library:$1) })
     }
 }
 
 @MainActor
 final class PhysicalChecks: LabCheck {
+    func pilot() {
+        var ref = shearCPU(512)
+        let start = Date()
+        for _ in 0..<5 { ref.step(dt:ref.stableStep(courant:0.2,diffusion:0.2)) }
+        note("CPU 512: 5 steps t=\(ref.time) projected seconds to 0.5 = \(Date().timeIntervalSince(start)*0.5/ref.time)")
+        for (label,setup,end) in [("Couette",PhysicalPresets.couette(64),8.0),("cavity",PhysicalPresets.cavity(128),100),
+                                  ("shear",PhysicalPresets.shear(256,delta:0.05),1),("oseen",PhysicalPresets.oseen(256),1)] {
+            let sim = make(setup,to:end)
+            let cmd = metal.newCommandBuffer(), start = Date()
+            sim.encodeStep(command:cmd,count:16); finish(cmd)
+            let dt = Date().timeIntervalSince(start)
+            note("\(label) \(setup.nx) 16 steps t=\(sim.state.time) seconds=\(dt) steps/s=\(16/dt) estimate=\(end*dt/Double(sim.state.time)) peak=\(sim.solver.peak) unconverged=\(sim.solver.unconverged) div=\(sim.latest.divergenceRMS)")
+        }
+    }
+    func oseen(long: Bool = false) {
+        var prior = Array(repeating:Double.infinity,count:3)
+        for n in long ? [64,128,256] : [64] {
+            let sim = make(PhysicalPresets.oseen(n),to:1)
+            let h = 8.0/Double(n)
+            for (index,t) in (long ? [0.0,0.5,1] : [0,0.01]).enumerated() {
+                if t>0 { run(sim,to:t) }
+                let (u,v) = sim.faceValues()
+                func centre(_ i: Int,_ j: Int) -> SIMD2<Double> {
+                    let a = j*(n+1)+i, b = j*n+i
+                    return SIMD2(Double(u[a])+Double(u[a+1]),Double(v[b])+Double(v[b+n]))/2
+                }
+                var sq = 0.0, norm = 0.0, peak = 0.0
+                for j in 1..<n-1 { for i in 1..<n-1 {
+                    let x = (Double(i)+0.5)*h-4, y = (Double(j)+0.5)*h-4
+                    let radius = hypot(x,y)
+                    if radius>2 { continue }
+                    let exact = -expm1(-radius*radius/(0.2*(1+t)))/(2*Double.pi*radius)
+                    let tangent = simd_dot(centre(i,j),SIMD2(-y,x))/radius
+                    let curl = (centre(i+1,j).y-centre(i-1,j).y-centre(i,j+1).x+centre(i,j-1).x)/(2*h)
+                    peak = max(peak,curl)
+                    sq += (tangent-exact)*(tangent-exact); norm += exact*exact
+                } }
+                let velocityError = sqrt(sq/norm), curlError = abs(peak*0.2*Double.pi*(1+t)-1)
+                note("Oseen \(n) t=\(t) L2=\(velocityError) peak=\(peak) curlError=\(curlError) flux=\(sim.state.flux) div=\(sim.latest.divergenceRMS) CG=\(sim.solver.peak)")
+                require(velocityError<prior[index] && sim.latest.divergenceRMS<1e-4 && sim.state.halted == 0 && sim.solver.unconverged == 0,"vortex refinement")
+                prior[index] = velocityError
+                if n == 256 { require(velocityError<0.03 && curlError<0.05,"isolated vortex error") }
+                for j in 0..<n {
+                    let y = (Double(j)+0.5)*h-4, r2 = 16+y*y
+                    let exact = y*expm1(-r2/(0.2*(t+1)))/(2*Double.pi*r2)
+                    require(abs(Double(u[j*(n+1)])-exact)<1e-7 && abs(Double(v[j])+exact)<1e-7,"boundary sample")
+                }
+            }
+        }
+    }
     func cavity(long: Bool = false) throws {
         var errors: [SIMD2<Double>] = []
         for n in long ? [32,64,128] : [16,128] {

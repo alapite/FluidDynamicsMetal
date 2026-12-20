@@ -20,6 +20,12 @@ struct PhysicalParams {
 struct StageWeights { float base, current, inputOffset, outputOffset; };
 
 inline float2 edgeValue(PhysicalParams P,float2 p,float t) {
+    if (P.edge==3) {
+        float2 q=p-4.f;
+        float r2=dot(q,q);
+        // Edge samples have r² ≥ 16, so subtraction is well conditioned.
+        return r2==0 ? float2(0) : float2(-q.y,q.x)*((1-exp(-r2/(4*P.nu*(1+t))))/(2*M_PI_F*r2));
+    }
     if (P.edge==1) return float2(0.5f+t,-0.25f+2*t);
     return float2(p.x==0 ? 1.f : 0.f,0); // intentionally incompatible test datum
 }

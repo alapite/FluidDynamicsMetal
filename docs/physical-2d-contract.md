@@ -106,6 +106,11 @@ projected SSP-RK3, ν = 0.001, C = D = 0.4; compare unique vertical faces
 against the independent 512² Double reference at 0.25 and 0.5 T.
 The Re=100 cavity retains 10⁻⁶ T⁻¹ but allows 800 iterations per stage:
 the initial 128² pilot hit 200 within four steps (`V7/74/gate.log`).
+Lamb–Oseen uses [−4,4]² translated to storage coordinates, Γ=1, ν=0.05,
+initial age 1 T, RK2. Evaluate the isolated swirl at MAC faces, imposing its
+edge data at every stage. Average adjacent faces to each centre; for r≤2
+compare the tangential component with the exact value and use centred
+differences of those centre velocities for signed peak curl.
 
 | Order | Case | Pass |
 |---|---|---|

@@ -21,3 +21,9 @@ class VisionPhysicalTests(LabHarnessTestCase):
 
     def test_cavity(self):
         self.assertIn("cavity 128", self.run_mode("cavity"))
+
+    def test_oseen(self):
+        self.assertIn("Oseen", self.run_mode("oseen"))
+
+    def test_pilot(self):
+        self.assertIn("projected seconds", self.run_mode("pilot",validation=False))

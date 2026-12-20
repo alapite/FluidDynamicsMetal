@@ -35,7 +35,7 @@ struct PhysicalCGState {
 struct PhysicalSetup: Equatable, Sendable {
     enum XBoundary: Int32, Sendable { case periodic = 0, inletOutlet = 1, walls = 2, prescribed = 3 }
     enum YBoundary: Int32, Sendable { case periodic = 0, walls = 1, prescribed = 2 }
-    enum Edge: Int32, Sendable { case none, translation, unbalanced }
+    enum Edge: Int32, Sendable { case none, translation, unbalanced, oseen }
     enum Integrator: String, Sendable { case rk2 = "RK2", rk3 = "RK3" }
     enum Initial: Equatable, Sendable {
         /// u = sin x cos y, v = −cos x sin y.
@@ -44,6 +44,7 @@ struct PhysicalSetup: Equatable, Sendable {
         case shear(Double)
         case linear
         case translation
+        case oseen
         /// u = g y(H − y)/(2ν), the steady channel profile.
         case poiseuille
         /// The parabolic inlet profile everywhere, projected, plus a small fixed asymmetric v bump.
@@ -175,6 +176,7 @@ final class PhysicalFluid2D {
             case .shear: value = tanh(30*(y < 0.5 ? y-0.25 : 0.75-y))
             case .linear: value = s.lid*y/h
             case .translation: value = 0.5
+            case .oseen: value = PhysicalPresets.vortex(x-4,y-4,time:0).x
             case .poiseuille: value = s.gx * y * (h - y) / (2 * s.nu)
             case .inletProfile: value = 6 * s.inletMean * y * (h - y) / (h * h)
             }
@@ -187,6 +189,7 @@ final class PhysicalFluid2D {
             case .taylorGreen: value = -cos(x) * sin(y)
             case .shear(let delta): value = delta*sin(2 * .pi*x)
             case .translation: value = -0.25
+            case .oseen: value = PhysicalPresets.vortex(x-4,y-4,time:0).y
             case .inletProfile(let amplitude):
                 // Fixed asymmetric bump behind the body: breaks the mirror symmetry the same way every run.
                 let c = (s.body?.center ?? SIMD2(lx: s.lx, ly: s.ly)) + SIMD2(1.0 * (s.body?.diameter ?? 0.1), 0)
