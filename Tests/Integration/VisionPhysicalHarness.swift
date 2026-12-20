@@ -62,6 +62,26 @@ final class PhysicalChecks: LabCheck {
             renderer.setPhysicalShown(false)
             require(renderer.physicalSession == nil && renderer.simulation === sim && snapshot() == before,"Free Play changed")
         }
+        var sizes: [Int] = []
+        for _ in 0..<20 {
+            weak var owner: PhysicalLabSession?
+            autoreleasepool {
+                renderer.setPhysicalShown(true)
+                renderer.choosePhysicalExperiment(.oseen)
+                renderer.draw(in:view)
+                owner = renderer.physicalSession
+                require(owner != nil,"missing physical session")
+                drainGPU()
+                RunLoop.main.run(until:Date(timeIntervalSinceNow:0.005))
+                renderer.setPhysicalShown(false)
+            }
+            RunLoop.main.run(until:Date(timeIntervalSinceNow:0.005))
+            require(owner == nil,"physical session retained")
+            sizes.append(device.currentAllocatedSize)
+        }
+        let growth = sizes.last!-sizes[1]
+        require(growth<=1<<20 && snapshot() == before,"physical allocation growth \(sizes)")
+        note("20 cycles growth \(growth) B")
     }
     func pilot() {
         var ref = shearCPU(512)
@@ -269,6 +289,7 @@ final class PhysicalChecks: LabCheck {
                     run(sim,to:t)
                     let values = sim.faceValues().v.prefix(n*n)
                     let e = values.reduce(0.0) { $0+Double($1)*Double($1) }/(2*Double(n*n))
+                    require(abs(e-Double(sim.latest.inletFlux))<1e-6,"GPU transverse trace differs from unique faces")
                     if delta == 0 { require(sqrt(2*e)<1e-5,"crossflow") }
                     else if t<1 { grew = grew || e>delta*delta/4 }
                     let error = long && delta>0 && index<2 ? abs(e/expected[index]-1) : nil
