@@ -104,6 +104,8 @@ V7 qualification candidates start at RMS tolerance 10⁻⁶ T⁻¹ and 200 CG
 iterations per stage (5000 cold). The periodic unit-square shear uses
 projected SSP-RK3, ν = 0.001, C = D = 0.4; compare unique vertical faces
 against the independent 512² Double reference at 0.25 and 0.5 T.
+The first shear qualification hit 200 iterations at t=0.427534. Allow
+800 iterations per stage, retaining the same residual tolerance.
 The Re=100 cavity retains 10⁻⁶ T⁻¹ but allows 800 iterations per stage:
 the initial 128² pilot hit 200 within four steps (`V7/74/gate.log`).
 Lamb–Oseen uses [−4,4]² translated to storage coordinates, Γ=1, ν=0.05,
