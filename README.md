@@ -97,6 +97,14 @@ Units are solver units: velocity in cells per step, curl and spin per step, cell
 
 These are two-dimensional qualitative demonstrations. Each step solves for pressure with 20 red-black over-relaxation sweeps (40 passes), and passive markers move with the pressure-corrected velocity. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
 
+### Quantitative fields and vortex anatomy
+
+1. Pause **Two interacting vortices** at step 0. In **Investigate**, turn on **Quantitative colour**, select **Speed** and choose **Lock**. Predict which speeds will be clipped if the range halves. Press **Range ÷ 2**. Stripes identify values above the new maximum; the probe still reads the original speed. Turn on arrows to compare direction and speed. Use **Auto** to follow the field again.
+2. Where will a material square stretch? Select **Okubo–Weiss W**, predict a location, then show the material grid and step. Orange means strain dominates locally, blue means rotation dominates. A particle can leave that region, so W alone cannot predict its whole trajectory. Contours are solid for positive levels and dashed for negative ones. Pause to see labels where space permits.
+3. In **Free Play**, open the physical **Decaying swirl** and stay paused at time zero. Will velocity cross the ψ contours? Enable **Paused streamfunction ψ**. The reconstructed velocity lies along the contours. Check the reported relative error, then step and enable it again. Nonperiodic experiments do not offer this reconstruction.
+
+See the [quantitative field contract](docs/field-contract.md). After building the Mac app run `python3 -m unittest discover -s Tests/Integration -p test_vision_fields.py -v`.
+
 ### Three experiments in Investigate
 
 Use **Pause** and **Step** for a static comparison. These instruments use cells and steps.

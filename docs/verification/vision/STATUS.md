@@ -27,6 +27,6 @@
 | 3.2 Polygon | 3.1 | PASS | `7b5bc62` | Rotation, translation, cancellation and circle regressions passed | `.build/vision/V3/polygons.log` | — |
 | 3.3 Histories | 3.2 | PASS | `c112b0d` | 600 samples, rectangular CPU fixtures and comparison passed | `.build/vision/V3/histories.log` | — |
 | V3 gate | 3.1–3.3 | PASS | `b2b0ea4` + `V3` | Both builds, 80 state tests, 9 native journeys, invariant, V0 replay, max ratios 0.997 disabled and 1.209 enabled | `V3.md`, `.build/vision/V3/`, `$RUN/V3.patch` | Authorized endpoint reached |
-| 4.1 Quantitative fields | V2 | ACTIVE | `514a446` | Before: loop-only curl preset; no independent numeric field controls | `.build/vision/V4/` | Geometry and rendering |
-| 4.2 Vortex anatomy | 4.1 | TODO | — | — | — | W and streamfunction validation |
+| 4.1 Quantitative fields | V2 | ACTIVE | `3419621` | GPU plane, saddle decider, constant, clipping, lock, stitching and retry passed | `.build/vision/V4/fields2.log` | Gate checks |
+| 4.2 Vortex anatomy | 4.1 | ACTIVE | `1f0f02d` | Signed W and Taylor–Green reconstruction at 32², 64², 128² passed | `.build/vision/V4/fields2.log` | Gate checks |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
