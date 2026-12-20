@@ -129,6 +129,10 @@ final class WorkspaceCheck: LabCheck {
         drainGPU()
     }
     func showAll(_ renderer: Renderer) {
+        if renderer.state.mode == .freePlay {
+            renderer.setInks(true,ribbons:true); renderer.setBloom(2)
+            require(renderer.inkPair?.glow != nil,"two inks and glow")
+        }
         renderer.setGridShown(true); renderer.setStreamlineShown(true); renderer.setTrailShown(true)
         renderer.setStreakShown(true); renderer.setHistoryShown(true)
         renderer.setScience(true)
@@ -440,7 +444,13 @@ final class WorkspaceCheck: LabCheck {
         let fluid = common(renderer)
         var sizes: [Int] = []
         for _ in 0..<20 {
+            // Match the app's event-loop pool boundary for completed Metal commands.
+            weak var releasedPair: InkPair?
+            weak var releasedGlow: InkBloom?
+            autoreleasepool {
             showAll(renderer)
+            releasedPair = renderer.inkPair
+            releasedGlow = renderer.inkPair?.glow
             renderer.requestLabSamples(); redraw(renderer, view, times: 2)
             let deadline = Date().addingTimeInterval(15)
             while (renderer.labTools?.inFlightCount ?? 0) != 0 && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.002)) }
@@ -450,9 +460,13 @@ final class WorkspaceCheck: LabCheck {
             renderer.setGridShown(false); renderer.setStreamlineShown(false); renderer.setTrailShown(false)
             renderer.setStreakShown(false); renderer.setHistoryShown(false); renderer.setPolygon(false)
             renderer.setScience(false)
+            renderer.setInks(false)
+            require(renderer.inkPair == nil,"ink slab retained")
             renderer.setLoopShown(false); renderer.setInspecting(false)
             redraw(renderer, view, times: 1)
             drainGPU()
+            }
+            require(releasedPair == nil && releasedGlow == nil,"retained ink owners")
             sizes.append(device.currentAllocatedSize)
         }
         require(common(renderer) == fluid && renderer.state.stepCount == 20, "20 tool cycles changed the paused fluid")

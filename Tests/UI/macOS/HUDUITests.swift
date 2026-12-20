@@ -1774,6 +1774,28 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Restart keeps the grid shown")
     }
 
+    func testInkPlaybackAndEngraving() {
+        XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout:10))
+        app.buttons["Pause simulation"].click()
+        let original = readout("stepCount")
+        app.radioButtons["¼×"].click()
+        app.checkBoxes["vision.ink.show"].click()
+        waitForText("vision.ink.result",containing:"no dye")
+        app.buttons["vision.ink.ribbons"].click()
+        waitForText("vision.ink.result",containing:"Overlap: 0")
+        app.radioButtons["Half"].click()
+        app.radioButtons["B only"].click()
+        app.radioButtons["Amber B"].click()
+        app.buttons["vision.ink.clear"].click()
+        waitForText("vision.ink.result",containing:"no dye")
+        app.checkBoxes["vision.ink.show"].click()
+        app.radioButtons["Engraved"].click()
+        waitForText("vision.lic.quality",containing:"Paused")
+        XCTAssertEqual(readout("stepCount"),original)
+        app.buttons["Resume simulation"].click()
+        waitForText("vision.lic.quality",containing:"Moving")
+    }
+
     func testQuantitativeFields() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout:10))
         command("3")

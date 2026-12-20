@@ -338,6 +338,32 @@ final class HUDUITests: XCTestCase {
         waitForLabel("lab.grid.whyText", containing: "within a few percent")
     }
 
+    func testInkPlaybackAndEngraving() {
+        XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout:15))
+        tap(app.buttons["Pause simulation"])
+        let original = app.staticTexts["stepCount"].label
+        func choose(_ id: String, _ title: String) {
+            let control = app.segmentedControls[id]
+            reveal(control); control.buttons[title].tap()
+        }
+        choose("vision.playback.rate","¼×")
+        tap(app.switches["vision.ink.show"])
+        waitForLabel("vision.ink.result",containing:"no dye")
+        tap(app.buttons["vision.ink.ribbons"])
+        waitForLabel("vision.ink.result",containing:"Overlap: 0")
+        choose("vision.ink.bloom","Half")
+        choose("vision.ink.view","B only")
+        choose("vision.ink.channel","Amber B")
+        tap(app.buttons["vision.ink.clear"])
+        waitForLabel("vision.ink.result",containing:"no dye")
+        tap(app.switches["vision.ink.show"])
+        choose("lab.style.choice","Engraved")
+        waitForLabel("vision.lic.quality",containing:"Paused")
+        XCTAssertEqual(app.staticTexts["stepCount"].label,original)
+        tap(app.buttons["Resume simulation"])
+        waitForLabel("vision.lic.quality",containing:"Moving")
+    }
+
     func testQuantitativeFields() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout:15))
         chooseLesson("Two interacting vortices")
