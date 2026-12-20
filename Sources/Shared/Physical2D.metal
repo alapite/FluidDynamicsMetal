@@ -401,6 +401,7 @@ vertex PhysicalCanvasOut physicalCanvasVertex(uint vid [[vertex_id]]) {
 // style.x: 0 vorticity on a diverging scale of ±style.y, 1 speed on a sequential scale up to style.z. Solids are grey.
 // style.w: copies of the domain across the canvas (a periodic channel is tiled along the flow; 1 otherwise).
 fragment float4 physicalCanvasFragment(PhysicalCanvasOut in [[stage_in]], texture2d<float> field [[texture(0)]],
+                                       texture2d<float> psi [[texture(1)]],
                                        constant float4 &style [[buffer(0)]]) {
     constexpr sampler s(filter::nearest, s_address::repeat, t_address::clamp_to_edge);
     float4 value = field.sample(s, float2(in.uv.x * max(1.0f, style.w), in.uv.y));
@@ -412,6 +413,14 @@ fragment float4 physicalCanvasFragment(PhysicalCanvasOut in [[stage_in]], textur
     } else {
         float t = saturate(value.y / max(1e-6f, style.z));
         color = t < 0.5 ? mix(float3(0.09, 0.02, 0.18), float3(0.02, 0.65, 0.60), t * 2) : mix(float3(0.02, 0.65, 0.60), float3(1, 0.92, 0.20), (t - 0.5) * 2);
+    }
+    if (style.x < 0) {
+        constexpr sampler smooth(filter::linear,address::repeat);
+        float2 uv=float2(in.uv.x,1-in.uv.y)+0.5f/float2(psi.get_width(),psi.get_height());
+        float q=psi.sample(smooth,uv).x*5;
+        float width=fwidth(q);
+        float distance=abs(q-round(q));
+        if (width>1e-7f) color=mix(color,float3(0.06),1-smoothstep(0.45f,1.15f,distance/width));
     }
     return float4(color, 1);
 }

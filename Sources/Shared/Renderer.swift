@@ -711,10 +711,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         if state.science.enabled, let scientific {
             let id = state.scienceID, index = state.scientificIndex, settings = state.science
             let paused = !state.shouldAdvance
-            quantitative = { [self] in
+            quantitative = { [self,weak view] in
                 scientific.encode(command: command, simulation: simulation, statistics: visualization.statistics,
                                   destination: destination, viewport: viewport, index: index, scale: settings.scales[index],
-                                  contours: settings.contours, paused: paused) { [weak self,weak view] sample in
+                                  contours: settings.contours, paused: paused) { [weak self] sample in
                     guard let self, let view, self.scientific === scientific, self.state.science.enabled else { return }
                     let previous = self.state.science
                     self.state.publishScience(sample?.peak,truncated: sample?.truncated ?? false,id: id)
@@ -761,7 +761,42 @@ final class Renderer: NSObject, MTKViewDelegate {
     func setPhysicalRunning(_ value: Bool) { state.setPhysicalRunning(value); stateDidChange?() }
     func stepPhysical() {
         guard state.showsPhysical, !state.physical.running, !state.physical.finished else { return }
+        setStreamShown(false)
         physicalStepRequested = true
+    }
+    private var streamTask: Task<Void,Never>?
+    func setStreamShown(_ on: Bool) {
+        streamTask?.cancel(); streamTask = nil
+        physicalSession?.stream = nil
+        state.setStream(on); stateDidChange?()
+    }
+    /// Called with the session idle. Copy the bounded paused face arrays once;
+    /// the solve runs off the main actor and never reads GPU storage itself.
+    private func prepareStream(_ session: PhysicalLabSession, lab: PhysicalLab) {
+        guard lab.wantsStream else {
+            streamTask?.cancel(); streamTask = nil; session.stream = nil
+            return
+        }
+        guard streamTask == nil, lab.streamMessage == nil, let steps = lab.latest?.steps else { return }
+        let faces = session.solver.faceValues(), setup = session.setup
+        streamTask = Task { [weak self,weak session] in
+            let result = await Task.detached(priority:.userInitiated) {
+                PeriodicStream.solve(setup,u:faces.u,v:faces.v)
+            }.value
+            guard !Task.isCancelled, let self, let session else { return }
+            self.streamTask = nil
+            guard self.physicalSession === session, self.state.physical.generation == lab.generation,
+                  self.state.physical.wantsStream, self.state.physical.latest?.steps == steps else { return }
+            let message: String
+            if let result {
+                let error = String(format:"Relative L2 velocity error %.4g%%.",100*result.error)
+                if !result.validated { message = error+" Above 2%; lines suppressed." }
+                else if self.allocationPolicy.allow(.stream), session.install(result) {
+                    message = error+" Streamlines at ψ intervals of 0.2 L²/T."
+                } else { message = "Unavailable: streamfunction texture allocation failed. Toggle to retry." }
+            } else { message = "Unavailable: requires nonzero periodic flow with zero mean." }
+            self.state.setStream(true,message:message); self.stateDidChange?()
+        }
     }
     func restartPhysical() { state.restartPhysical(); stateDidChange?() }
     func predictPhysical(_ index: Int) { state.predictPhysical(index); stateDidChange?() }
@@ -786,6 +821,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         if physicalGeneration != lab.generation { physicalNeedsReset = true }
         guard let session = physicalSession, let drawable = view.currentDrawable else { return }
+        prepareStream(session,lab:lab)
         let command = metal.newCommandBuffer()
         command.label = "Physical experiment"
         let generation = lab.generation

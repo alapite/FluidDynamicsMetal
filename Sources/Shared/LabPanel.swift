@@ -571,6 +571,12 @@ extension LabPanelModel {
             LabPanelButton(id: "lab.physical.restart", title: "Restart", accessibilityLabel: "Restart the experiment from t = 0")
         ]))
         items.append(.text(id: "lab.physical.readout", text: PhysicalCopy.readout(lab), prominent: false))
+        if experiment == .taylorGreen {
+            items.append(.toggle(id:"vision.stream.show",title:"Paused streamfunction ψ",on:lab.wantsStream,enabled:!lab.running && lab.latest != nil))
+            if lab.wantsStream {
+                items.append(.text(id:"vision.stream.error",text:(lab.streamMessage ?? "Pending")+" For periodic zero-mean flow, ∇²ψ = −ω. Velocity (ψᵧ, −ψₓ) follows level lines because its dot product with ∇ψ is zero. Step or Run clears the overlay.",prominent:true))
+            }
+        }
         if let v = lab.latest?.faceViscosity {
             items.append(.text(id: "vision.physical.viscosity",
                                text: "ν∇²u at mid-column: u-face row 0, v-face row 1 = \(ProbeReading.pair(v)) L/T². Periodic wrap or reflected no-slip ghost below u.", prominent: false))
@@ -713,6 +719,7 @@ extension Renderer {
             case "lab.compare.why": setComparisonWhy(on)
             case "lab.compare.calculation": setComparisonCalculation(on)
             case "lab.physical.show": setPhysicalShown(on)
+            case "vision.stream.show": setStreamShown(on)
             case "lab.physical.why": setPhysicalWhy(on)
             case "lab.physical.calculation": setPhysicalCalculation(on)
             case "lab.physical.legacy": setPhysicalLegacy(on)

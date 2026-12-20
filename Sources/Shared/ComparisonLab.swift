@@ -175,7 +175,9 @@ enum ComparisonCopy {
         case .velocity: sign = "A − B: colour is the speed of the vector difference."
         case .vorticity: sign = "A − B: orange where A turns more clockwise than B, blue where more anticlockwise."
         }
-        return order + " A and B share one colour range for this field. " + sign
+        let difference = field == .velocity ? "Difference scale: 0 to the shared speed maximum." :
+            (field == .density ? "Difference scale: ±1." : "Difference scale: ± the shared field extent.")
+        return order + " A and B share one colour range for this field. " + sign + " " + difference
     }
     static func readout(_ comparison: ComparisonLab, step: Int) -> String {
         guard let sample = comparison.shownSample else { return "Sampling…" }

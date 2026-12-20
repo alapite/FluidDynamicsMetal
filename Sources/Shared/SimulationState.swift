@@ -718,7 +718,15 @@ struct SimulationState {
     mutating func choosePhysicalExperiment(_ value: PhysicalExperiment) { guard showsPhysical else { return }; physical.choose(value) }
     mutating func choosePhysicalViscosity(_ index: Int) { guard showsPhysical else { return }; physical.chooseViscosity(index) }
     mutating func choosePhysicalResolution(_ index: Int) { guard showsPhysical else { return }; physical.chooseResolution(index) }
-    mutating func setPhysicalRunning(_ value: Bool) { guard showsPhysical, !physical.finished || !value else { return }; physical.running = value }
+    mutating func setPhysicalRunning(_ value: Bool) {
+        guard showsPhysical, !physical.finished || !value else { return }
+        if value { setStream(false) }
+        physical.running = value
+    }
+    mutating func setStream(_ on: Bool, message: String? = nil) {
+        guard !on || (showsPhysical && !physical.running && physical.experiment == .taylorGreen) else { return }
+        physical.wantsStream = on; physical.streamMessage = message
+    }
     mutating func restartPhysical() { guard showsPhysical else { return }; physical.restart() }
     mutating func predictPhysical(_ index: Int) {
         guard showsPhysical, physical.experiment.predictions.indices.contains(index) else { return }

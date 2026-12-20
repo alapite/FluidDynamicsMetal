@@ -1,6 +1,67 @@
 import Metal
 import QuartzCore
 
+/// Periodic MAC grid: ψ and ω live at vertices; forward differences
+/// reconstruct the original normal face velocities without interpolation.
+struct PeriodicStream: Sendable {
+    let psi: [Float]
+    let error: Double
+    var validated: Bool { error.isFinite && error <= 0.02 }
+    static func solve(_ setup: PhysicalSetup, u: [Float], v: [Float]) -> Self? {
+        let w = setup.nx, h = setup.ny, count = w*h
+        guard setup.x == .periodic, setup.y == .periodic, setup.body == nil,
+              w > 1, h > 1, u.count == (w+1)*h, v.count == w*(h+1) else { return nil }
+        let dx = setup.dx, dy = setup.dy
+        var rhs = [Double](repeating:0,count:count)
+        var energy = 0.0, mean = SIMD2<Double>.zero, seam = 0.0
+        for j in 0..<h { for i in 0..<w {
+            let k = j*w+i, a = j*(w+1)+i
+            let velocity = SIMD2(Double(u[a]),Double(v[k]))
+            mean += velocity; energy += velocity.x*velocity.x + velocity.y*velocity.y
+            if i == 0 { seam = max(seam,abs(Double(u[a+w])-velocity.x)) }
+            if j == 0 { seam = max(seam,abs(Double(v[k+count])-velocity.y)) }
+            rhs[k] = (velocity.y-Double(v[j*w+(i+w-1)%w]))/dx
+                   - (velocity.x-Double(u[((j+h-1)%h)*(w+1)+i]))/dy
+        } }
+        let rms = sqrt(energy/Double(count))
+        guard rms.isFinite, rms > 0, seam < 1e-5*rms,
+              max(abs(mean.x),abs(mean.y)) < 1e-5*rms*Double(count) else { return nil }
+        // Solve −Δψ = ω in the mean-free subspace by conjugate gradients.
+        let dc = rhs.reduce(0,+)/Double(count)
+        var r = rhs.map { $0-dc }, p = r, x = [Double](repeating:0,count:count), ap = x
+        var rr = r.reduce(0) { $0+$1*$1 }
+        let tolerance = rr*1e-12
+        for _ in 0..<2*max(w,h) {
+            if rr <= tolerance || Task.isCancelled { break }
+            var pap = 0.0
+            for j in 0..<h { for i in 0..<w {
+                let k = j*w+i
+                ap[k] = (2*p[k]-p[j*w+(i+w-1)%w]-p[j*w+(i+1)%w])/(dx*dx)
+                      + (2*p[k]-p[(k+count-w)%count]-p[(k+w)%count])/(dy*dy)
+                pap += p[k]*ap[k]
+            } }
+            guard pap > 0 else { return nil }
+            let alpha = rr/pap
+            var next = 0.0
+            for k in x.indices {
+                x[k] += alpha*p[k]; r[k] -= alpha*ap[k]; next += r[k]*r[k]
+            }
+            for k in x.indices { p[k] = r[k]+(next/rr)*p[k] }
+            rr = next
+        }
+        let average = x.reduce(0,+)/Double(count)
+        let psi = x.map { Float($0-average) }
+        var residual = 0.0
+        for j in 0..<h { for i in 0..<w {
+            let k = j*w+i
+            let du = Double(psi[(k+w)%count]-psi[k])/dy-Double(u[j*(w+1)+i])
+            let dv = -Double(psi[j*w+(i+1)%w]-psi[k])/dx-Double(v[k])
+            residual += du*du+dv*dv
+        } }
+        return Self(psi:psi,error:sqrt(residual/energy))
+    }
+}
+
 // Fluid Lab F5: one running physical experiment on the GPU, its canvas and its read-back samples. The Renderer keeps at
 // most one of its command buffers in flight, so CPU writes (reset) and reads (samples) only happen while it is idle.
 
@@ -14,6 +75,19 @@ final class PhysicalLabSession {
     private let display: MTLComputePipelineState
     private let canvas: MTLRenderPipelineState
     private let metal: MetalDevice
+    var stream: MTLTexture?
+    func install(_ solution: PeriodicStream) -> Bool {
+        guard solution.validated else { return false }
+        let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.r32Float,width:setup.nx,height:setup.ny,mipmapped:false)
+        desc.storageMode = .shared; desc.usage = .shaderRead
+        guard let image = metal.device.makeTexture(descriptor:desc) else { return false }
+        solution.psi.withUnsafeBytes {
+            image.replace(region:MTLRegionMake2D(0,0,setup.nx,setup.ny),mipmapLevel:0,
+                          withBytes:$0.baseAddress!,bytesPerRow:4*setup.nx)
+        }
+        stream = image
+        return true
+    }
     /// GPU seconds spent on this run, measured from completed command buffers.
     private(set) var gpuSeconds = 0.0
     /// Next trace time index and the first step record not yet scanned.
@@ -64,6 +138,8 @@ final class PhysicalLabSession {
         encoder.setViewport(viewport)
         encoder.setRenderPipelineState(canvas)
         var style = Self.style(for: experiment)
+        if stream != nil { style.x = -1 }
+        encoder.setFragmentTexture(stream ?? texture, index: 1)
         encoder.setFragmentTexture(texture, index: 0)
         encoder.setFragmentBytes(&style, length: MemoryLayout<SIMD4<Float>>.stride, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)

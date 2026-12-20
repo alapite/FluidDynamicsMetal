@@ -65,6 +65,32 @@ final class FieldCheck: LabCheck {
             let c = p[n*128+128]
             require(r.peak == Float(4*a*a) && (spin ? c.z > c.x : c.x > c.z),"W sign or magnitude \(r.peak) \(c)")
         }
+        for cells in [32,64,128] {
+            let setup = PhysicalExperiment.taylorGreen.setup(nu:0.1,resolution:cells)
+            let solver = PhysicalFluid2D(metal:metal,setup:setup,historyCapacity:32)!
+            let command = metal.newCommandBuffer()
+            solver.encodeReset(command:command); finish(command)
+            for step in 0...1 {
+                if step == 1 {
+                    let advance = metal.newCommandBuffer()
+                    solver.encodeStep(command:advance,count:1); finish(advance)
+                }
+                let faces = solver.faceValues()
+                let solved = PeriodicStream.solve(setup,u:faces.u,v:faces.v)!
+                require(solved.validated && solved.error < 0.001,"reconstruction \(solved.error)")
+                require(abs(solved.psi.map(Double.init).reduce(0,+)) < 0.001,"null mode")
+                var worst = 0.0
+                for j in 0..<cells { for i in 0..<cells {
+                    let k = j*cells+i, x = Double(i)*setup.dx, y = Double(j)*setup.dy
+                    let gx = Double(solved.psi[j*cells+(i+1)%cells]-solved.psi[j*cells+(i+cells-1)%cells])/(2*setup.dx)
+                    let gy = Double(solved.psi[(k+cells)%(cells*cells)]-solved.psi[(k+cells*cells-cells)%(cells*cells)])/(2*setup.dy)
+                    worst = max(worst,abs(gx*sin(x)*cos(y)-gy*cos(x)*sin(y)))
+                } }
+                require(worst < 0.001,"tangency")
+                require(PeriodicStream.solve(setup,u:faces.u.map { $0+1 },v:faces.v) == nil,"mean flow")
+                note("\(cells) step \(step): relative L2 \(solved.error), max tangent residual \(worst)")
+            }
+        }
         note("rotation and strain W = ±\(4*a*a)")
     }
 }
