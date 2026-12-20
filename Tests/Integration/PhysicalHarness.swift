@@ -398,6 +398,21 @@ import Metal
         let setting = lab.experiment.viscosityTitle(state.nu), grid = "\(state.setup.nx)×\(state.setup.ny)"
         var check = "", measured = "", criterion = ""
         switch lab.experiment {
+        case .shear, .couette, .oseen:
+            let values = LabPanelModel.physicalPlot(state).series[0].values.compactMap { $0 }
+            require(!values.isEmpty && values.allSatisfy(\.isFinite) && last.divergenceRMS<1e-4,"finite measured plot")
+            let peak = values.max()!
+            check = "plot peak"; measured = String(peak)
+            if lab.experiment == .shear {
+                criterion = "Eᵥ grows from 0.000625"
+                require(abs(values[0]-0.000625)<1e-8 && peak>values[0] && values.count == trace.count,criterion)
+            } else if lab.experiment == .couette {
+                criterion = "linear profile"
+                require(values.count == 64 && values.indices.allSatisfy { abs(values[$0]-(Double($0)+0.5)/64)<0.01 },criterion)
+            } else {
+                criterion = "annular peak near r=0.71"
+                require(values.count == 64 && abs((Double(values.firstIndex(of:peak)!)+0.5)/32-0.71)<0.05 && abs(peak-0.1606)<0.005,criterion)
+            }
         case .taylorGreen:
             let ratio = last.energy / last.initialEnergy, exact = exp(-4 * state.nu * last.time)
             check = "E/E₀ at t = 1"; measured = String(format: "%.5f", ratio); criterion = String(format: "%.5f (±0.5%%)", exact)

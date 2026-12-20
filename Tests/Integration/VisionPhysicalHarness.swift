@@ -17,12 +17,52 @@ struct VisionPhysicalHarness {
             "oseen": { ($0 as! PhysicalChecks).oseen() },
             "oseenLong": { ($0 as! PhysicalChecks).oseen(long:true) },
             "pilot": { ($0 as! PhysicalChecks).pilot() },
+            "sessions": { ($0 as! PhysicalChecks).sessions() },
         ],make:{ PhysicalChecks(device:$0,library:$1) })
     }
 }
 
 @MainActor
 final class PhysicalChecks: LabCheck {
+    func sessions() {
+        let view = MTKView(frame:CGRect(x:0,y:0,width:320,height:180),device:device)
+        let renderer = Renderer(metalView:view,metal:metal)
+        renderer.enqueueTap(at:.init(120,80),in:view)
+        renderer.setGridShown(true); renderer.setTrailShown(true)
+        renderer.draw(in:view)
+        let sim = renderer.simulation!
+        func snapshot() -> [[UInt8]] {
+            drainGPU()
+            let fields = [sim.velocity.ping!,sim.density.ping!,sim.finalCurl.ping!,sim.pressure.ping!]
+            let buffers = [sim.particles.positions,sim.particles.history,sim.materialGrid!.nodes,sim.seedTracer!.history,sim.seedTracer!.state]
+            return fields.map { read($0).withUnsafeBytes { Array($0) } } + buffers.map { readBuffer($0,as:UInt8.self,count:$0.length) }
+        }
+        let before = snapshot()
+        for experiment in [PhysicalExperiment.shear,.couette,.oseen] {
+            renderer.setPhysicalShown(true)
+            renderer.choosePhysicalExperiment(experiment)
+            renderer.predictPhysical(experiment.supportedPrediction)
+            renderer.setPhysicalRunning(true)
+            let start = Date()
+            while !renderer.state.physical.finished {
+                autoreleasepool {
+                    renderer.draw(in:view)
+                    drainGPU()
+                    RunLoop.main.run(until:Date(timeIntervalSinceNow:0.001))
+                }
+                require(Date().timeIntervalSince(start)<400 && renderer.state.physical.latest?.halt == nil,"session stalled \(experiment)")
+            }
+            let lab = renderer.state.physical
+            let last = lab.latest!
+            require(last.time == lab.endTime && last.unconverged == 0 && lab.trace.count == PhysicalLab.historyLimit+1,"endpoint")
+            let plot = LabPanelModel.physicalPlot(lab)
+            let expected = experiment == .shear ? lab.trace.map(\.transverse) : last.profile
+            require(!expected.isEmpty && plot.series.first?.values.compactMap { $0 } == expected,"trace")
+            note("\(experiment) t=\(last.time) steps=\(last.steps) peak=\(expected.max()!) seconds=\(Date().timeIntervalSince(start))")
+            renderer.setPhysicalShown(false)
+            require(renderer.physicalSession == nil && renderer.simulation === sim && snapshot() == before,"Free Play changed")
+        }
+    }
     func pilot() {
         var ref = shearCPU(512)
         let start = Date()

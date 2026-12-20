@@ -322,6 +322,9 @@ final class PhysicalFluid2D {
     }
     private func encodeDiagnostics(_ encoder: MTLComputeCommandEncoder, advance: Bool) {
         var capacity = UInt32(historyCapacity), flag: UInt32 = advance ? 1 : 0
+        var shear: UInt32 = 0
+        if case .shear = setup.initial { shear = 1 }
+        encoder.setBytes(&shear, length: 4, index: 8)
         let pipeline = pipelines["physicalDiagnostics"]!
         encoder.setComputePipelineState(pipeline)
         encoder.setBuffer(params, offset: 0, index: 0); encoder.setBuffer(u, offset: 0, index: 1); encoder.setBuffer(v, offset: 0, index: 2)

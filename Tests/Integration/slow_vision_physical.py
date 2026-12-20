@@ -26,6 +26,9 @@ class Qualification(LabHarnessTestCase):
     def test_4_oseen(self):
         self.run_mode("oseenLong",timeout=2700,validation=False)
 
+    def test_5_sessions(self):
+        self.run_mode("sessions",timeout=1200,validation=False)
+
     def test_1_shear(self):
         path = ROOT / ".build/vision/V7"
         path.mkdir(parents=True, exist_ok=True)

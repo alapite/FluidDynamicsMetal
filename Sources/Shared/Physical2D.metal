@@ -394,6 +394,7 @@ kernel void physicalDiagnostics(device PhysicalParams &P [[buffer(0)]], device c
                                 device const float *v [[buffer(2)]], device const uchar *solid [[buffer(3)]],
                                 device const CGState &S [[buffer(4)]], device PhysicalRecord *history [[buffer(5)]],
                                 constant uint &capacity [[buffer(6)]], constant uint &advanceTime [[buffer(7)]],
+                                constant uint &shear [[buffer(8)]],
                                 uint tid [[thread_index_in_threadgroup]]) {
     threadgroup float4 a[512];
     threadgroup float4 b[512];
@@ -412,6 +413,8 @@ kernel void physicalDiagnostics(device PhysicalParams &P [[buffer(0)]], device c
         int j = k / P.nx;
         if (P.bcy == 0 && j == P.ny) continue;
         energy += 0.5f * v[k] * v[k];
+        // No inlet on a periodic shear grid; use its record lane for E_v.
+        if (shear) inlet += 0.5f * v[k] * v[k] * P.dx * P.dy;
     }
     for (int k = int(tid); k < P.nx * P.ny; k += 512) {
         int i = k % P.nx, j = k / P.nx;

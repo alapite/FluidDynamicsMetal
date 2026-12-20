@@ -719,6 +719,18 @@ extension LabPanelModel {
         let trace = lab.trace
         let span = "t = \(String(format: "%.2f", trace.last?.time ?? 0)) T"
         switch lab.experiment {
+        case .shear:
+            let energy = LabPlotSeries(name:"Eᵥ",values:trace.map { $0.transverse },coordinates:trace.map(\.time))
+            return (["0 T",span],[energy],PhysicalCopy.readout(lab))
+        case .oseen, .couette:
+            let p = lab.latest?.profile ?? []
+            let rings = lab.experiment == .oseen
+            var curves = [LabPlotSeries(name:rings ? "Mean vθ" : "u",values:p.map { $0 },linear:true)]
+            if !rings {
+                let line: [Double?] = p.indices.map { (Double($0)+0.5)/Double(p.count) }
+                curves.append(LabPlotSeries(name:"Steady u",values:line,dashed:true,linear:true))
+            }
+            return (rings ? ["r = 0","2 L"] : ["Bottom","Lid"],curves,PhysicalCopy.readout(lab))
         case .taylorGreen:
             let measured = trace.map { $0.energyRatio as Double? }
             let exact = trace.map { exp(-4 * lab.nu * $0.time) as Double? }

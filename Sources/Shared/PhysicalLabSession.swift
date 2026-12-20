@@ -153,6 +153,9 @@ final class PhysicalLabSession {
         // The channel is periodic along the flow, so 12 copies of its 0.25 × 1 cell show an exact 3 × 1 stretch.
         case .channel: return SIMD4(1, 1, 1, 12)
         case .cylinder: return SIMD4(0, 40, 1.5, 1)
+        case .shear: return SIMD4(0,30,1,1)
+        case .couette: return SIMD4(1,1,1,1)
+        case .oseen: return SIMD4(0,1.6,1,1)
         }
     }
     nonisolated static func scaleDescription(_ experiment: PhysicalExperiment) -> String {
@@ -160,6 +163,8 @@ final class PhysicalLabSession {
         case .taylorGreen: return "Colour: vorticity ω, blue clockwise to orange anticlockwise, full colour at ±2 T⁻¹."
         case .channel: return "Colour: speed |u|, dark to yellow, full yellow at 1 L/T (the steady centre speed). The flow runs left to right; the periodic channel is drawn 3 L long."
         case .cylinder: return "Colour: vorticity ω, blue clockwise to orange anticlockwise, full colour at ±40 T⁻¹; the cylinder is grey. Inflow on the left."
+        case .shear, .oseen: return "Vorticity: blue clockwise, orange anticlockwise, full colour at ±\(experiment == .shear ? "30" : "1.6") T⁻¹."
+        case .couette: return "Speed: dark at rest to yellow at 1 L/T."
         }
     }
 
@@ -189,7 +194,23 @@ final class PhysicalLabSession {
         s.divergenceRMS = Double(record.divergenceRMS)
         s.iterationsPerSolve = Double(cg.totalIterations) / Double(max(1, cg.solves)); s.unconverged = Int(cg.unconverged)
         s.inletFlux = Double(record.inletFlux); s.outletFlux = Double(record.outletFlux); s.probeV = Double(record.probeV)
-        if experiment == .channel {
+        if experiment == .shear { s.inletFlux = 0 }
+        if experiment == .oseen {
+            let n = setup.nx, h = setup.dx
+            let u = solver.u.contents().assumingMemoryBound(to:Float.self)
+            let v = solver.v.contents().assumingMemoryBound(to:Float.self)
+            var bins = [Double](repeating:0,count:n/4), counts = bins
+            for j in n/4..<3*n/4 { for i in n/4..<3*n/4 {
+                let x = (Double(i)+0.5)*h-4, y = (Double(j)+0.5)*h-4
+                let r = hypot(x,y), k = Int(r/h)
+                guard k < bins.count else { continue }
+                let a = j*(n+1)+i, b = j*n+i
+                bins[k] += (x*Double(v[b]+v[b+n])-y*Double(u[a]+u[a+1]))/(2*r)
+                counts[k] += 1
+            } }
+            s.profile = zip(bins,counts).map { $0/$1 }
+        }
+        if experiment == .channel || experiment == .couette {
             let u = solver.u.contents().assumingMemoryBound(to: Float.self)
             s.profile = (0..<setup.ny).map { Double(u[$0 * (setup.nx + 1)]) }
         }
@@ -204,7 +225,7 @@ final class PhysicalLabSession {
             for k in max(nextRecord, last - solver.historyCapacity + 1)...last {
                 let r = solver.record(step: k)
                 while nextTraceIndex <= PhysicalLab.historyLimit, Double(r.time) >= Double(nextTraceIndex) * interval * (1 - 1e-6) {
-                    s.trace.append(PhysicalTracePoint(time: Double(r.time), energyRatio: Double(r.energy) / initial, probeV: Double(r.probeV), dt: Double(r.dt)))
+                    s.trace.append(PhysicalTracePoint(time: Double(r.time), energyRatio: Double(r.energy) / initial, probeV: Double(r.probeV), transverse: experiment == .shear ? Double(r.inletFlux) : 0, dt: Double(r.dt)))
                     nextTraceIndex += 1
                 }
             }
