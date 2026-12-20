@@ -417,7 +417,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         if let position {
             if !mouseInput.isDown { unconsumedClick = position }
         } else if let click = unconsumedClick {
-            if pendingTapContacts.last?.position != click { pendingTapContacts.append(.init(position:click,impulse:.zero)) }
+            pendingTapContacts.append(.init(position:click,impulse:.zero))
             unconsumedClick = nil
         }
         touchContacts = []; touchRadius = nil; mouseInput.update(position: position)
@@ -470,7 +470,7 @@ final class Renderer: NSObject, MTKViewDelegate {
             state.finishReset()
         }
         if reset { projectionTrace = nil }
-        if state.inks.release != nil { setInks(true) }
+        if state.inks.release != nil { setInks(true,restoring:true) }
         if let pending = pendingTracerFailure { pendingTracerFailure = nil; state.failTool(pending.0, reason: pending.1) }
         updateScheduling(); redrawIfPaused()
         requestProbeSample()
@@ -1330,7 +1330,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.configureHistory(on && historySampler != nil, failed: on && historySampler == nil)
         stateDidChange?()
     }
-    func setInks(_ on: Bool, ribbons: Bool = false) {
+    func setInks(_ on: Bool, ribbons: Bool = false, restoring: Bool = false) {
         guard state.mode == .freePlay, let simulation else { return }
         defer { redrawIfPaused(); stateDidChange?() }
         if !on { inkPair = nil; state.releaseInks(false); return }
@@ -1338,13 +1338,14 @@ final class Renderer: NSObject, MTKViewDelegate {
             inkPair = InkPair(metal:metal,geometry:simulation.geometry)
         }
         guard let inkPair else { state.releaseInks(false,failed:true); return }
-        scientific = nil; clearContourLabels()
-        state.releaseInks(true)
-        if state.inks.bloom != 0 && inkPair.glow == nil { setBloom(state.inks.bloom) }
+        let reveal = !restoring && (state.inks.release == nil || ribbons)
+        if reveal { scientific = nil; clearContourLabels() }
+        state.releaseInks(true,reveal:reveal)
         let command = metal.newCommandBuffer()
         if ribbons { inkPair.ribbons(command,simulation:simulation) } else { inkPair.clear(command) }
         measureInks(command,pair:inkPair)
         command.commit()
+        if state.inks.bloom != 0 && inkPair.glow == nil { setBloom(state.inks.bloom) }
     }
     func selectInk(_ index: Int) { state.selectInk(index); stateDidChange?() }
     func setPlayback(_ divisor: Int) { state.setPlayback(divisor); stateDidChange?() }
@@ -1863,7 +1864,6 @@ final class Renderer: NSObject, MTKViewDelegate {
         } else if state.consumeStep() {
             var contacts = touchContacts + pendingTapContacts; pendingTapContacts.removeAll()
             if let mouse = mouseInput.contactForFrame() {
-                if let click = unconsumedClick, contacts.last?.position == click { contacts.removeLast() }
                 contacts.append(mouse); unconsumedClick = nil
             }
             let capturing = state.beginProjectionCapture(fromStep: step)

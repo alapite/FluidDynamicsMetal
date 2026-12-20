@@ -7,6 +7,7 @@ final class InkPair {
     private(set) var ping, pong: MTLTexture
     private let moments: MTLComputePipelineState
     private let readback: LabReadback<InkTotals>
+    var inFlight: Int { readback.inFlightCount }
     let display: MTLRenderPipelineState
     private(set) var glow: InkBloom?
     func configureBloom(_ divisor: Int, metal: MetalDevice) -> Bool {

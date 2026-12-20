@@ -53,8 +53,17 @@ final class InkCheck: LabCheck {
         renderer.reduceMotion = true; renderer.draw(in:view)
         require(renderer.movingLIC == nil && renderer.state.licStatus.contains("Reduce Motion"),"accessibility")
         renderer.reduceMotion = false
-        renderer.draw(in:view); renderer.setDisplayStyle(.plain)
-        require(renderer.movingLIC == nil,"release")
+        var sizes: [Int] = []
+        for _ in 0..<20 {
+            renderer.setDisplayStyle(.engraved)
+            renderer.draw(in:view); renderer.setDisplayStyle(.plain)
+            drainGPU()
+            require(renderer.movingLIC == nil,"release")
+            sizes.append(device.currentAllocatedSize)
+        }
+        let growth = sizes.last!-sizes[1]
+        require(growth <= 1 << 20,"moving texture retention \(sizes)")
+        note("LIC 20 cycles: \(growth) B growth")
         note("horizontal LIC: dx/dy \(dx/dy), transported residual \(drift/dx)")
     }
 
@@ -66,21 +75,34 @@ final class InkCheck: LabCheck {
             let lesson = w == 256
             let mode: SimulationMode = lesson ? .experiment(.interactingVortices) : .freePlay
             let adj: ExperimentAdjustment? = lesson ? .rotation(.same) : nil
-            func run(_ cadence: Int) -> (Double,Double,Double,Int) {
+            func run(_ cadence: Int, inks: Bool = false) -> (Double,Double,Double,Int) {
                 let sim = FluidSimulation(width:w,height:h,metal:metal)
+                let pair = inks ? InkPair(metal:metal,geometry:sim.geometry)! : nil
                 let layer = cadence == 0 ? nil : MovingLIC(metal:metal,size:MovingLIC.size(width:side,height:side))!
                 let reset = metal.newCommandBuffer()
-                sim.encodeReset(command:reset,mode:mode,adjustment:adj); finish(reset)
+                sim.encodeReset(command:reset,mode:mode,adjustment:adj)
+                if let pair {
+                    pair.ribbons(reset,simulation:sim)
+                    require(pair.configureBloom(2,metal:metal),"bloom")
+                }
+                finish(reset)
                 var commands: [MTLCommandBuffer] = [], peak = 0
                 for k in 0..<360 {
                     if k>=3 { commands[k-3].waitUntilCompleted() }
                     let c = metal.newCommandBuffer()
                     let t = Float(k)*0.15
                     let points = lesson ? [] : [FluidContact(position:sim.geometry.size/2+Float(h)*0.25*SIMD2(cos(t),sin(t)),impulse:.init(3,-2))]
-                    sim.encodeStep(command:c,tuning:lesson ? .lesson : .init(),contacts:points,mode:mode,adjustment:adj,step:k)
+                    sim.encodeStep(command:c,tuning:lesson ? .lesson : .init(),contacts:points,mode:mode,adjustment:adj,step:k,inks:pair,channel:k%2)
                     layer?.advance(c,velocity:sim.velocity.ping,generation:1,step:k+1,cadence:cadence)
-                    vis.encodePresentation(command:c,simulation:sim,destination:target,viewport:viewport,pointSize:.init(512,512),
-                                           mode:mode,field:.density,options:.init(),style:layer == nil ? .plain : .engraved,lic:layer?.output)
+                    if let pair {
+                        spin(until:{ pair.inFlight < Renderer.MaxBuffers },"ink slot")
+                        pair.measure(c) { if $0 == nil { fatalError("timed overlap") } }
+                        vis.encodeStatistics(command:c,simulation:sim,includeDye:true)
+                        pair.present(c,simulation:sim,destination:target,viewport:viewport,view:0,exposure:1)
+                    } else {
+                        vis.encodePresentation(command:c,simulation:sim,destination:target,viewport:viewport,pointSize:.init(512,512),
+                                               mode:mode,field:.density,options:.init(),style:layer == nil ? .plain : .engraved,lic:layer?.output)
+                    }
                     c.commit(); commands.append(c)
                     peak = max(peak,device.currentAllocatedSize)
                 }
@@ -101,6 +123,17 @@ final class InkCheck: LabCheck {
             let ratio = ratios.sorted()[2]
             note("LIC cadence \(MovingLIC.cadence), median busy ratio \(ratio)")
             require(ratio.isFinite && ratio > 0 && ratio <= 1.25,"LIC budget exceeded: \(ratio)")
+            if !lesson {
+                var bloom: [Double] = []
+                for _ in 0..<5 {
+                    let off = run(0), on = run(0,inks:true)
+                    bloom.append(on.0/off.0)
+                    note("\(w)x\(h) bloom busy/median/p95 ms/bytes: \(off) → \(on)")
+                }
+                let cost = bloom.sorted()[2]
+                require(cost.isFinite && cost > 0 && cost <= 1.25,"two inks budget \(cost)")
+                note("Two inks + half bloom median busy ratio \(cost)")
+            }
         }
         note("LIC budget passed")
     }
@@ -137,6 +170,20 @@ final class InkCheck: LabCheck {
             require(r.state.stepCount == 19 && read(r.inkPair!.ping).allSatisfy { $0 == .zero },"pause flush and step")
             r.setInks(false); require(r.inkPair == nil,"release")
         }
+        let view = MTKView(frame:CGRect(x:0,y:0,width:160,height:96),device:device)
+        let r = Renderer(metalView:view,metal:metal)
+        r.setPlayback(4)
+        for _ in 0..<2 {
+            r.updateMouseInteraction(position:.init(80,48),in:view)
+            r.updateMouseInteraction(position:nil,in:view)
+        }
+        for _ in 0..<4 { r.draw(in:view) }
+        drainGPU()
+        let peak = read(r.simulation!.density.ping).map(\.x).max()!
+        require(peak > 1.55 && peak <= 1.61,"two clicks, one delivery each: \(peak)")
+        for _ in 0..<4 { r.draw(in:view) }
+        drainGPU()
+        require(read(r.simulation!.density.ping).map(\.x).max()! < peak,"no repeat")
         note("identical at 1x 2x 4x tick divisors")
     }
     func transport() {

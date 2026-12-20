@@ -266,11 +266,11 @@ struct SimulationState {
     }
     mutating func setExposure(_ value: Float) { inks.exposure = min(4,max(0.25,value)) }
     var displaysInks: Bool { mode == .freePlay && !showsPhysical && inks.release != nil && field == .density && !science.enabled }
-    mutating func releaseInks(_ on: Bool, failed: Bool = false) {
+    mutating func releaseInks(_ on: Bool, failed: Bool = false, reveal: Bool = true) {
         inks.release = on ? stepCount : nil; inks.failed = failed
         if !on { inks.bloom = 0; inks.bloomFailed = false }
         inks.totals.bumpSelection()
-        if on { field = .density; science.enabled = false; science.preset = nil }
+        if on && reveal { field = .density; science.enabled = false; science.preset = nil }
     }
     mutating func selectInk(_ channel: Int) { inks.channel = channel }
     mutating func viewInk(_ view: Int) {

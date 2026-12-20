@@ -1880,15 +1880,13 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             labPointerActive = labPointer(.began, event)
             return
         }
-        let dismissedPreview = dismissFreePlayPreview()
+        dismissFreePlayPreview()
         mouseHeld = true
         rebaseDrag = false
         guard renderer.state.shouldAdvance else { return }
 
         let position = SIMD2<Float>(Float(point.x), Float(metalView.bounds.height - point.y))
-        // If this click ends before the next display tick, the queued tap carries
-        // its original contact. A held mouse's normal contact takes precedence.
-        if dismissedPreview { renderer.enqueueTap(at: position, in: metalView) }
+        // The renderer queues a released click only if no accepted step saw it.
         renderer.updateMouseInteraction(position: position, in: metalView)
     }
 
