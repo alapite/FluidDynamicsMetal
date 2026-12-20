@@ -12,3 +12,6 @@ class VisionPhysicalTests(LabHarnessTestCase):
 
     def test_operators(self):
         self.assertIn("basis matrices", self.run_mode("operators"))
+
+    def test_shear(self):
+        self.assertIn("FFT projection", self.run_mode("shear"))

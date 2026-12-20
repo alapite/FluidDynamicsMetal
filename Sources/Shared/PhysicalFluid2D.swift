@@ -39,6 +39,7 @@ struct PhysicalSetup: Equatable, Sendable {
         /// u = sin x cos y, v = −cos x sin y.
         case taylorGreen
         case rest
+        case shear(Double)
         /// u = g y(H − y)/(2ν), the steady channel profile.
         case poiseuille
         /// The parabolic inlet profile everywhere, projected, plus a small fixed asymmetric v bump.
@@ -163,6 +164,7 @@ final class PhysicalFluid2D {
             switch s.initial {
             case .taylorGreen: value = sin(x) * cos(y)
             case .rest: value = 0
+            case .shear: value = tanh(30*(y < 0.5 ? y-0.25 : 0.75-y))
             case .poiseuille: value = s.gx * y * (h - y) / (2 * s.nu)
             case .inletProfile: value = 6 * s.inletMean * y * (h - y) / (h * h)
             }
@@ -173,6 +175,7 @@ final class PhysicalFluid2D {
             var value = 0.0
             switch s.initial {
             case .taylorGreen: value = -cos(x) * sin(y)
+            case .shear(let delta): value = delta*sin(2 * .pi*x)
             case .inletProfile(let amplitude):
                 // Fixed asymmetric bump behind the body: breaks the mirror symmetry the same way every run.
                 let c = (s.body?.center ?? SIMD2(lx: s.lx, ly: s.ly)) + SIMD2(1.0 * (s.body?.diameter ?? 0.1), 0)

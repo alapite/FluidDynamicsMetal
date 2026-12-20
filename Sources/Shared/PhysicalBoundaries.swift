@@ -23,6 +23,9 @@ struct PhysicalFaces: Equatable, Sendable {
 // Fluid Lab F1–F3 presets for the physical 2D solver (docs/physical-2d-contract.md). Metal-free.
 
 enum PhysicalPresets {
+    static func shear(_ n: Int, delta: Double) -> PhysicalSetup {
+        PhysicalSetup(nx:n,ny:n,lx:1,ly:1,x:.periodic,y:.periodic,nu:0.001,initial:.shear(delta),integrator:.rk3)
+    }
     /// Periodic Taylor–Green on [0, 2π]²: u = sin x cos y e^(−2νt), v = −cos x sin y e^(−2νt).
     static func taylorGreen(cells n: Int, nu: Double) -> PhysicalSetup {
         PhysicalSetup(nx: n, ny: n, lx: 2 * .pi, ly: 2 * .pi, x: .periodic, y: .periodic, nu: nu, initial: .taylorGreen,

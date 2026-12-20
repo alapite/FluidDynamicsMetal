@@ -7,12 +7,74 @@ struct VisionPhysicalHarness {
     static func main() throws {
         try runLabHarness([
             "operators": { try ($0 as! PhysicalChecks).operators() },
+            "shear": { ($0 as! PhysicalChecks).shear() },
+            "shearReference": { ($0 as! PhysicalChecks).reference() },
+            "shearLong": { ($0 as! PhysicalChecks).shear(long:true) },
         ],make:{ PhysicalChecks(device:$0,library:$1) })
     }
 }
 
 @MainActor
 final class PhysicalChecks: LabCheck {
+    func shearCPU(_ n: Int) -> PeriodicReference2D {
+        var ref = PeriodicReference2D(n:n,length:1,nu:0.001,integrator:.rk3)
+        for j in 0..<n { for i in 0..<n {
+            let x = (Double(i)+0.5)/Double(n), y = (Double(j)+0.5)/Double(n)
+            ref.u[j*n+i] = tanh(30*(0.25-abs(y-0.5)))
+            ref.v[j*n+i] = 0.05*sin(2*Double.pi*x)
+        } }
+        ref.fft = PeriodicFFT(n:n,dx:ref.dx,dy:ref.dy)
+        return ref
+    }
+    func reference() {
+        var ref = shearCPU(512)
+        for t in [0.25,0.5] {
+            ref.run(to:t,courant:0.2,diffusion:0.2)
+            let e = ref.v.reduce(0) { $0+$1*$1 }*0.5*ref.dx*ref.dy
+            require(e.isFinite && e>0 && ref.divergenceRMS<1e-9,"reference")
+            note("reference \(t) \(e) steps \(ref.steps) div \(ref.divergenceRMS)")
+        }
+    }
+    func shear(long: Bool = false) {
+        var a = shearCPU(16), b = a
+        b.fft = nil
+        for i in a.u.indices { a.u[i] += 0.2*sin(Double(i)); b.u[i] = a.u[i] }
+        let p = a.project(a.u,a.v), q = b.project(b.u,b.v)
+        let diff = zip(p.0+p.1,q.0+q.1).map { abs($0-$1) }.max()!
+        require(diff<1e-11,"FFT projection \(diff)")
+        note("FFT projection infinity error \(diff)")
+        let expected = (ProcessInfo.processInfo.environment["SHEAR_REFERENCE"] ?? "").split(separator:",").compactMap { Double($0) }
+        if long { require(expected.count == 2,"missing 512 reference") }
+        for n in long ? [64,128,256] : [16,64] {
+            for delta in [0.0,0.05] {
+                let sim = make(PhysicalPresets.shear(n,delta:delta),to:1)
+                let initial = sim.latest.energy
+                let ref = shearCPU(n), faces = sim.faceValues()
+                for j in 0..<n { for i in 0..<n {
+                    let k = j*n+i
+                    require(abs(Double(faces.u[j*(n+1)+i])-ref.u[k])<1e-6 &&
+                            abs(Double(faces.v[k])-(delta == 0 ? 0 : ref.v[k]))<1e-6,"MAC initial")
+                } }
+                var grew = false
+                for (index,t) in (long ? [0.25,0.5,1.0] : [0.01]).enumerated() {
+                    run(sim,to:t)
+                    let values = sim.faceValues().v.prefix(n*n)
+                    let e = values.reduce(0.0) { $0+Double($1)*Double($1) }/(2*Double(n*n))
+                    if delta == 0 { require(sqrt(2*e)<1e-5,"crossflow") }
+                    else if t<1 { grew = grew || e>delta*delta/4 }
+                    let error = long && delta>0 && index<2 ? abs(e/expected[index]-1) : nil
+                    if n == 256, let error { require(error<0.05,"256 shear error \(error)") }
+                    note("shear \(n) δ \(delta) t \(t) Ev \(e) error \(error.map(String.init(describing:)) ?? "—") div \(sim.latest.divergenceRMS) peak CG \(sim.solver.peak)")
+                }
+                if long && delta>0 { require(grew,"no growth") }
+                require(sim.state.step<sim.historyCapacity,"history wrap")
+                for k in 0...Int(sim.state.step) {
+                    let r = sim.record(step:k)
+                    require(r.energy<=initial*1.01 && r.divergenceRMS<1e-4 && r.unconverged == 0,"energy/divergence")
+                }
+            }
+        }
+    }
     func make(_ setup: PhysicalSetup, to time: Double) -> PhysicalFluid2D {
         let sim = PhysicalFluid2D(metal:metal,setup:setup)!
         let cmd = metal.newCommandBuffer()

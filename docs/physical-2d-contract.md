@@ -96,6 +96,11 @@ rounding both operands again. A body mask requires the inlet/outlet channel.
 
 ## Benchmarks and pass criteria
 
+V7 qualification candidates start at RMS tolerance 10⁻⁶ T⁻¹ and 200 CG
+iterations per stage (5000 cold). The periodic unit-square shear uses
+projected SSP-RK3, ν = 0.001, C = D = 0.4; compare unique vertical faces
+against the independent 512² Double reference at 0.25 and 0.5 T.
+
 | Order | Case | Pass |
 |---|---|---|
 | F1 | Periodic Taylor–Green on [0, 2π]²: u = sin x cos y, v = −cos x sin y, both times e^(−2νt). ν = 0.01 and 0.1, t = 1, grids 32², 64² and 128², Double precision. | Zero mean; divergence at rounding level; energy ratio E(1)/E(0) against e^(−4νt); convergence norms. Result: second-order convergence, energy ratio within 0.13% on 32². |

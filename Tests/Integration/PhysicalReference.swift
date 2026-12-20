@@ -1,4 +1,5 @@
 import Foundation
+import Accelerate
 
 // Fluid Lab F1: an independent Double-precision reference for the physical 2D solver contract
 // (docs/physical-2d-contract.md). Periodic [0, Lx) × [0, Ly) on a staggered (MAC) grid:
@@ -8,6 +9,7 @@ import Foundation
 // No production code is used here: GPU results are checked against this and against analytic solutions.
 
 struct PeriodicReference2D {
+    var fft: PeriodicFFT?
     enum Integrator: String { case rk2, rk3 }
     let nx: Int, ny: Int
     let dx: Double, dy: Double
@@ -94,6 +96,7 @@ struct PeriodicReference2D {
     }
     /// Solves (D G) φ = b, the compact Laplacian with periodic wrap, for zero-mean b; φ has zero mean.
     func solvePoisson(_ b: [Double]) -> [Double] {
+        if let fft { return fft.solve(b) }
         // Forward DFT along x then y, divide by the operator symbol, inverse.
         var re = b, im = [Double](repeating: 0, count: b.count)
         transform(&re, &im, inverse: false)
@@ -197,5 +200,37 @@ struct PeriodicReference2D {
             e += pow(u[j * nx + i] - a, 2) + pow(v[j * nx + i] - b, 2); r += a * a + b * b
         } }
         return (e / r).squareRoot()
+    }
+}
+
+/// Double complex transform, full spectrum. vDSP's inverse is unnormalised.
+final class PeriodicFFT {
+    private let setup: FFTSetupD
+    private let logN: vDSP_Length
+    private let inverse: [Double]
+    init(n: Int, dx: Double, dy: Double) {
+        precondition(n.nonzeroBitCount == 1)
+        logN = vDSP_Length(n.trailingZeroBitCount)
+        setup = vDSP_create_fftsetupD(logN,FFTRadix(kFFTRadix2))!
+        let s = (0..<n).map { sin(Double.pi*Double($0)/Double(n)) }
+        var table = [Double](repeating:0,count:n*n)
+        for k in 1..<n*n {
+            let x = s[k%n]/dx, y = s[k/n]/dy
+            table[k] = -0.25/(Double(n*n)*(x*x+y*y))
+        }
+        inverse = table
+    }
+    deinit { vDSP_destroy_fftsetupD(setup) }
+    func solve(_ b: [Double]) -> [Double] {
+        var re = b, im = [Double](repeating:0,count:b.count)
+        re.withUnsafeMutableBufferPointer { a in
+            im.withUnsafeMutableBufferPointer { b in
+                var z = DSPDoubleSplitComplex(realp:a.baseAddress!,imagp:b.baseAddress!)
+                vDSP_fft2d_zipD(setup,&z,1,0,logN,logN,FFTDirection(FFT_FORWARD))
+                for k in inverse.indices { a[k] *= inverse[k]; b[k] *= inverse[k] }
+                vDSP_fft2d_zipD(setup,&z,1,0,logN,logN,FFTDirection(FFT_INVERSE))
+            }
+        }
+        return re
     }
 }
