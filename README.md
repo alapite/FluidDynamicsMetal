@@ -143,6 +143,16 @@ The grid moves exactly like the passive markers. In an ideal incompressible flui
 
 **Do brighter ribbons mean more mixing?** Reset Free Play, pause, turn on **Two inks** and choose **Paired ribbons**. Predict the overlap, then compare **A only** and **B only**. Initially the ribbons are separate (overlap 0). Return to **Together**, double exposure and enable **Half** bloom. The light spreads but the measured overlap stays fixed. Choose **¼×**, resume and stir across both ribbons. Pause and use **Step** to compare one advance at a time. Unequal amounts can keep the score below 1 even where the colours coincide. **Clear inks** leaves the original dye and its history intact.
 
+### Prescribed velocity: can you undo stirring?
+
+1. In Free Play choose **Prescribed velocity**. The original fluid waits, paused. **P** measures the time in the velocity formula. There is no pressure solve or brush force.
+2. Start with **Rotation**. Predict the result, then run to 2π P. Try **Ride parcel** and compare the acceleration traces. A steady field can accelerate a moving parcel. Enable **Material grid, three lines and loop** to compare a frozen streamline with the path.
+3. Choose **Steady double gyre**. Will the green stripe at x = 1 bend? Run to 20 P. Repeat with **Oscillating double gyre**. Compare the maximum departure from x = 1.
+4. Choose **Dye** and **Reverse saved motion** after a run or a pause. Compare the returning markers with the patch’s white outline. Halve the time interval and repeat, then restore the interval and double only the dye resolution. Interpolation can blur dye even without physical diffusion.
+5. In the playground try `-y` and `x`, then `x` and `-y`. **Apply expressions** and compare the pink centre and saddle. Try `1/0` to see the validation message. **Back to Free Play** returns to the original step.
+
+See the [prescribed-flow contract](docs/prescribed-contract.md) for units, accepted expressions and numerical limits.
+
 **Can a loop contain two strong vortices and have almost no net circulation?** (Two interacting vortices)
 
 1. Choose **Two interacting vortices**, then **Opposite rotation**. Turn on **Show circulation loop**, which takes over canvas clicks and taps from Inspect (a pinned reading stays visible), and press **Both cores**.

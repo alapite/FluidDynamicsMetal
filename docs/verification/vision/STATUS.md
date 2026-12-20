@@ -2,7 +2,7 @@
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
 - **Authorized endpoint:** **V6**. Started clean at `c913e25`, pushed through V4.
-- **V4 → V5:** `$RUN/V5.patch`; changed paths via `git diff --name-only 16d976e HEAD` (shared solver, shaders, state and panel, both controllers, integration/unit/UI checks, README, instrument contract and verification). Next after authorization: `sed -n '/^## V6 /,/^## V7 /p' docs/plans/2026-12-19-visual-fluid-gap-closure.md`.
+- **V5 → V6:** `$RUN/V6.patch`; changed paths via `git diff --name-only c913e25 HEAD` (project, prescribed session, canvas, parser, shared renderer/state/shaders, native panels and controllers, harnesses, tests, README, contract and evidence). Next after authorization: `sed -n '/^## V7 /,/^## V8 /p' docs/plans/2026-12-19-visual-fluid-gap-closure.md`, then `docs/physical-2d-contract.md`.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
 - **Host:** Apple M3 Pro, macOS 27.2.1, Xcode 27.3, Swift 6.4.4
@@ -35,8 +35,9 @@
 | 5.2 Presentation | 5.1 | PASS | `4d339b9`, `96ebf7f` + `V5` | Pixel-only bloom, repeated taps and equal accepted-step fields | `V5.md` | — |
 | 5.3 Moving LIC | 5.2 | PASS | `b586326` + `V5` | Every step, maximum busy ratio 1.077; fallback and cache | `V5.md` | — |
 | V5 gate | 5.1–5.3 | PASS | `07b6ce5` + `V5` | Both builds, 83 state tests, three native destinations, 21 integration and 9 workspace/replay checks | `V5.md`, `.build/vision/V5/`, `$RUN/V5.patch` | V6.1 awaits authorization |
-| 6.1 Session | V3, V4 | ACTIVE | `233a671`, `cd2d8e0` | Exact endpoint, restoration and allocation checks passed | `.build/vision/V6/session1.log` | Gate verification |
-| 6.2 Double gyre | 6.1 | ACTIVE | `24c3c9e` | Fourth order and separator passed | `.build/vision/V6/gyre.log` | Gate verification |
-| 6.3 Playground | 6.2 | ACTIVE | `fe34ddc`, `a4c88e3` | CPU and Metal agree, parser and roots passed | `.build/vision/V6/math.log` | Native editing |
-| 6.4 Ride and reverse | 6.3 | ACTIVE | `a4c88e3` | Unsteady return, refinement and heat stencil passed | `.build/vision/V6/session1.log` | Gate verification |
+| 6.1 Session | V3, V4 | PASS | `233a671`, `cd2d8e0` + `V6` | Exact endpoint, restoration and allocation checks passed | `.build/vision/V6/session1.log` | — |
+| 6.2 Double gyre | 6.1 | PASS | `24c3c9e` + `V6` | Fourth order and separator passed | `.build/vision/V6/gyre.log` | — |
+| 6.3 Playground | 6.2 | PASS | `fe34ddc`, `a4c88e3` + `V6` | CPU/Metal, parser, native editing and roots passed | `.build/vision/V6/math.log`, `V6.md` | — |
+| 6.4 Ride and reverse | 6.3 | PASS | `a4c88e3`, `556c83e` + `V6` | Unsteady return, refinement and heat stencil passed | `.build/vision/V6/session1.log` | — |
+| V6 gate | 6.1–6.4 | PASS | `64bd8e4` + `V6` | Both builds, 84 state, 15 UI, 38 integration, 9 workspace/replay; prescribed ratio 1.0203 | `V6.md`, `.build/vision/V6/`, `$RUN/V6.patch` | V7.1 awaits authorization |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
