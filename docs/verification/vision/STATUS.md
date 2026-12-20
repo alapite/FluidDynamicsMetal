@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V5**. Started clean at `16d976e`, pushed through V4.
+- **Authorized endpoint:** **V6**. Started clean at `c913e25`, pushed through V4.
 - **V4 → V5:** `$RUN/V5.patch`; changed paths via `git diff --name-only 16d976e HEAD` (shared solver, shaders, state and panel, both controllers, integration/unit/UI checks, README, instrument contract and verification). Next after authorization: `sed -n '/^## V6 /,/^## V7 /p' docs/plans/2026-12-19-visual-fluid-gap-closure.md`.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
@@ -35,4 +35,8 @@
 | 5.2 Presentation | 5.1 | PASS | `4d339b9`, `96ebf7f` + `V5` | Pixel-only bloom, repeated taps and equal accepted-step fields | `V5.md` | — |
 | 5.3 Moving LIC | 5.2 | PASS | `b586326` + `V5` | Every step, maximum busy ratio 1.077; fallback and cache | `V5.md` | — |
 | V5 gate | 5.1–5.3 | PASS | `07b6ce5` + `V5` | Both builds, 83 state tests, three native destinations, 21 integration and 9 workspace/replay checks | `V5.md`, `.build/vision/V5/`, `$RUN/V5.patch` | V6.1 awaits authorization |
+| 6.1 Session | V3, V4 | ACTIVE | `c913e25` | Before: no independent expression clock | `.build/vision/V6/` | Verify RK4 |
+| 6.2 Double gyre | 6.1 | TODO | — | — | — | Separator |
+| 6.3 Playground | 6.2 | TODO | — | — | — | Expressions |
+| 6.4 Ride and reverse | 6.3 | TODO | — | — | — | Return errors |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |

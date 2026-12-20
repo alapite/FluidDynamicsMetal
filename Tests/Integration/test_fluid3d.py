@@ -52,7 +52,7 @@ SWIFT_SOURCES = [
     "Sources/Shared/PhysicalFluid2D.swift",
     "Sources/Shared/PhysicalBoundaries.swift",
     "Sources/Shared/CylinderExperiment.swift",
-    "Sources/Shared/PhysicalLab.swift",
+    "Sources/Shared/Prescribed.swift", "Sources/Shared/PrescribedCanvas.swift", "Sources/Shared/VelocityExpression.swift", "Sources/Shared/PhysicalLab.swift",
     "Sources/Shared/PhysicalLabSession.swift",
     "Sources/Shared/FlowDiagnostics.swift",
     "Sources/Shared/ComparisonLab.swift",
