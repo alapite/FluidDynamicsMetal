@@ -700,7 +700,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         let pointSize = SIMD2<Float>(Float(viewport.width / scaleX), Float(viewport.height / scaleY))
         var lic: MTLTexture?
         // G2 budget: LIC every running step costs 1.33–1.44× (over 1.25×), so Engraved is a frozen paused layer.
-        if state.style == .engraved, !state.shouldAdvance, let tools = ensureLabTools() {
+        if !state.science.enabled, state.style == .engraved, !state.shouldAdvance, let tools = ensureLabTools() {
             let key = LICCacheKey(generation: state.lab.snapshotGeneration, step: state.stepCount,
                                   width: Int(viewport.width), height: Int(viewport.height))
             lic = tools.flowLines.lic(command: command, velocity: simulation.velocity.ping, key: key)
@@ -742,6 +742,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Opening pauses Free Play; the session is created on the next frame. Closing releases it once idle.
     func setPhysicalShown(_ value: Bool) {
         clearContourLabels()
+        streamTask?.cancel(); streamTask = nil
         if value {
             guard state.offersPhysical, !state.showsPhysical else { return }
             cancelStepDrain(); clearInput()

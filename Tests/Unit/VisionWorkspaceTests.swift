@@ -5,6 +5,31 @@ import simd
 /// Visual-mathematics plan V1: geometry, the allocation seam, the capability table, one input owner and
 /// release without reset. Pure state; the GPU side is checked by Tests/Integration/test_vision_workspace.py.
 final class VisionWorkspaceTests: XCTestCase {
+    func testFieldSelectionRejectsStaleReadbackAndKeepsRanges() {
+        var s = SimulationState()
+        s.selectField(.pressure)
+        s.adjustScience { $0.enabled = true; $0.scales[1] = ScientificScale(mode:1,extent:0.25) }
+        let pressure = s.scienceID
+        s.selectField(.velocity)
+        s.publishScience(5,truncated:false,id:pressure)
+        XCTAssertNil(s.science.peak)
+        XCTAssertEqual(s.science.scales[s.scientificIndex].fixed,0)
+        s.selectField(.pressure)
+        XCTAssertEqual(s.science.scales[s.scientificIndex].fixed,0.25)
+        s.setLoopShown(true); s.setContours(true,extent:2); s.setLoopShown(false)
+        XCTAssertEqual(s.science.preset,2)
+        XCTAssertFalse(s.science.enabled)
+    }
+
+    func testWUsesFullCurlAndNoIsotropicExpansion() {
+        let a: Float = 0.125
+        let rotation = ProbeStencil(left:.init(0,-a),right:.init(0,a),bottom:.init(a,0),top:.init(-a,0))
+        XCTAssertEqual(rotation.okuboWeiss,-4*a*a)
+        let saddle = ProbeStencil(left:.init(-a,0),right:.init(a,0),bottom:.init(0,a),top:.init(0,-a))
+        XCTAssertEqual(saddle.okuboWeiss,4*a*a)
+        XCTAssertFalse(PeriodicStream(psi:[0],error:0.021).validated)
+        XCTAssertTrue(PeriodicStream(psi:[0],error:0.02).validated)
+    }
     func testHistoryReservesInOrderAndCannotResurrectOverwrittenSteps() {
         var h = FlowHistory()
         h.configure(true)

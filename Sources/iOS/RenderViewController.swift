@@ -405,6 +405,9 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private func refreshLabPanel() {
         guard renderer != nil else { return }
         let s = renderer.state
+        colourLegend.isHidden = s.quantitativeDisplay
+        legend.text = s.displayLegend
+        explanation.text = s.quantitativeDisplay && s.science.anatomy ? "Okubo–Weiss W · 1/step²" : s.field.explanation
         let options = [("Grid", "lab.grid.show", s.showsGrid), ("Streamline", "lab.paths.streamline", s.paths.showsStreamline),
                        ("Loop", "lab.loop.show", s.showsLoop)]
         layers.menu = UIMenu(children: (experimentSelector.menu?.children ?? []) + options.map { title, id, on in

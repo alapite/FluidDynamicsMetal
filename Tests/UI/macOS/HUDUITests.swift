@@ -1774,6 +1774,19 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Restart keeps the grid shown")
     }
 
+    func testQuantitativeFields() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout:10))
+        command("3")
+        app.checkBoxes["vision.fields.show"].click()
+        waitForText("vision.fields.legend",containing:"Step 0:")
+        app.buttons["vision.fields.quantity.4"].click()
+        waitForText("vision.fields.legend",containing:"1/step²")
+        app.buttons["vision.fields.halve"].click()
+        waitForText("vision.fields.legend",containing:"Clipped:")
+        app.checkBoxes["vision.fields.contours"].click()
+        XCTAssertEqual(readout("stepCount"),"Step 0")
+    }
+
     func testHistoryCursorTracksAcceptedSteps() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         command("3")
@@ -1926,6 +1939,8 @@ final class HUDUITests: XCTestCase {
         let freePlayStep = app.staticTexts["stepCount"].value as? String
         waitForText("lab.physical.units", containing: "ν = 0.1 L²/T")
         waitForText("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        app.checkBoxes["vision.stream.show"].click()
+        waitForText("vision.stream.error",containing:"Streamlines at")
         app.buttons["lab.physical.predict.0"].click()
         app.buttons["lab.physical.step"].click()
         waitForText("lab.physical.readout", containing: "1 step ·")

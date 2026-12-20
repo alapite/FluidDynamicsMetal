@@ -229,6 +229,13 @@ struct SimulationState {
     private(set) var loop = LoopLab()
     private(set) var science = ScientificFields()
     var scientificIndex: Int { science.anatomy ? 4 : field.rawValue }
+    var quantitativeDisplay: Bool { science.enabled && supports(.probe) && projectionCanvasStage == nil }
+    var displayLegend: String {
+        guard quantitativeDisplay else { return field.legend + "\n" + field.scaleNote }
+        let key = ["Dark → light: dye","Blue − / orange +: relative pressure","Dark → light: speed",
+                   "Orange − / blue +: curl","Blue − rotation / orange + strain: W"][scientificIndex]
+        return key + "\nLinear scale · stripes mark clipping"
+    }
     var scienceID: LabSnapshotID { .init(generation: lab.snapshotGeneration, step: stepCount, selection: science.revision) }
     mutating func adjustScience(_ change: (inout ScientificFields) -> Void) {
         change(&science); science.invalidate()
@@ -651,6 +658,7 @@ struct SimulationState {
         tuning = mode == .freePlay ? SimulationTuning() : .lesson
     }
     mutating func beginReset() {
+        science.invalidate()
         history.reset()
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
         lab.invalidateSnapshots(grid: nil)

@@ -338,6 +338,19 @@ final class HUDUITests: XCTestCase {
         waitForLabel("lab.grid.whyText", containing: "within a few percent")
     }
 
+    func testQuantitativeFields() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout:15))
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["vision.fields.show"])
+        waitForLabel("vision.fields.legend",containing:"Step 0:")
+        tap(app.buttons["vision.fields.quantity.4"])
+        waitForLabel("vision.fields.legend",containing:"1/step²")
+        tap(app.buttons["vision.fields.halve"])
+        waitForLabel("vision.fields.legend",containing:"Clipped:")
+        tap(app.switches["vision.fields.contours"])
+        XCTAssertEqual(app.staticTexts["stepCount"].label,"Step 0")
+    }
+
     func testHistoryCursorTracksAcceptedSteps() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         chooseLesson("Two interacting vortices")
@@ -443,6 +456,8 @@ final class HUDUITests: XCTestCase {
         let freePlayStep = app.staticTexts["stepCount"].label
         waitForLabel("lab.physical.units", containing: "ν = 0.1 L²/T")
         waitForLabel("lab.physical.readout", containing: "t = 0.000 T · 0 steps")
+        tap(app.switches["vision.stream.show"])
+        waitForLabel("vision.stream.error",containing:"Streamlines at")
         tap(app.buttons["lab.physical.predict.0"])
         tap(app.buttons["lab.physical.run"])
         waitForLabel("lab.physical.readout", containing: "Finished at the verified end time", timeout: 90)

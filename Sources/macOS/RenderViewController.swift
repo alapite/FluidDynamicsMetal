@@ -956,6 +956,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
 
     private func refreshLabPanel() {
         refreshWideControls()
+        let state = renderer.state
+        colourLegend.isHidden = state.quantitativeDisplay
+        legend.stringValue = state.displayLegend
+        explanation.stringValue = state.quantitativeDisplay && state.science.anatomy ? "Okubo–Weiss W · 1/step²" : state.field.explanation
         let model = LabPanelModel(state: renderer.state)
         if labPanel.apply(model) { updateControlLayout() }
         labPanel.isHidden = model.sections.isEmpty || renderer.state.mode.is3D
@@ -1812,7 +1816,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         refreshProbeControls()
         refreshLabPanel()
         colourLegend.field = state.field
-        legend.stringValue = state.field.legend + "\n" + state.field.scaleNote
+        legend.stringValue = state.displayLegend
         let options = state.displayOptions
         for (button, value) in zip(overlayButtons, [options.arrows, options.particles, options.trails]) { button.state = value ? .on : .off }
         overlayButtons[2].isEnabled = options.particles

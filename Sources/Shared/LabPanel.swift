@@ -131,7 +131,8 @@ struct LabPanelModel: Equatable, Sendable {
         var text = "Pending"
         if let id = s.sampled, peak != nil {
             text = "Step \(id.step): \(range). \(clip) Plain linear colour overrides styles. "
-            if s.contours { text += "Interval \(f(spacing)); positive solid, negative dashed. Up to 32 levels. " }
+            if extent == 0 { text += "Constant zero; no levels. " }
+            if s.contours && extent > 0 { text += "Interval \(f(spacing)); positive solid, negative dashed. Up to 32 levels. " }
             if s.truncated { text += "Dense contours: labels omitted." }
         } else if s.sampled != nil { text = "Unavailable: scale readback failed." }
         items += [
