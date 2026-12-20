@@ -103,7 +103,7 @@ struct LabPanelModel: Equatable, Sendable {
         if state.offersComparison { sections.append(Self.comparison(state, enabled: lessonActive)) }
         if state.offersPhysical { sections.append(Self.physical(state)) }
         if state.offersStyles {
-            sections.append(LabPanelSection(id: "lab.style", items: [
+            sections.append(LabPanelSection(id: "lab.style", items: Self.science(state) + [
                 .heading(id: "lab.style.heading", text: "Field style"),
                 .choice(id: "lab.style.choice", label: "Field style", titles: DisplayStyle.allCases.map(\.title),
                         selected: state.style.rawValue, compact: true),
@@ -111,6 +111,49 @@ struct LabPanelModel: Equatable, Sendable {
             ]))
         }
         self.sections = sections.filter { Self.visible($0.id, in: state) }
+    }
+
+    private static func science(_ state: SimulationState) -> [LabPanelItem] {
+        guard state.supports(.probe), state.workspaceView == .investigate else { return [] }
+        let s = state.science, i = state.scientificIndex, scale = s.scales[i]
+        var items: [LabPanelItem] = [.toggle(id:"vision.fields.show",title:"Quantitative colour",on:s.enabled,enabled:true)]
+        if s.failed { items.append(.text(id:"vision.fields.failure",text:"Unavailable: field allocation failed. Toggle to retry.",prominent:false)) }
+        if s.preset != nil { items.append(.toggle(id:"vision.fields.preset",title:"Locked curl preset",on:true,enabled:true)) }
+        guard s.enabled else { return items }
+        let f = ProbeReading.number
+        let peak = s.sampled?.generation == state.lab.snapshotGeneration ? s.peak : nil
+        let extent = scale.fixed > 0 ? scale.fixed : (peak ?? 0)
+        let signed = i != 0 && i != 2
+        let units = ["dye","pressure relative to mean (solver units)","cells/step","1/step","1/step²"][i]
+        let range = (signed ? "−"+f(extent) : "0")+" … "+f(extent)+" "+units
+        let spacing = scale.spacing > 0 ? scale.spacing : extent/Float(1+scale.count/(signed ? 2 : 1))
+        let clip = (peak ?? 0)>extent ? "Clipped: striped regions." : "No clipping."
+        var text = "Pending"
+        if let id = s.sampled, peak != nil {
+            text = "Step \(id.step): \(range). \(clip) Plain linear colour overrides styles. "
+            if s.contours { text += "Interval \(f(spacing)); positive solid, negative dashed. Up to 32 levels. " }
+            if s.truncated { text += "Dense contours: labels omitted." }
+        } else if s.sampled != nil { text = "Unavailable: scale readback failed." }
+        items += [
+            .text(id:"vision.fields.question",text:"Will the same colour mean the same speed after a step? Predict, then lock the scale and compare.",prominent:false),
+            .choice(id:"vision.fields.quantity",label:"Quantity",titles:["Dye","Pressure","Speed","Curl","Okubo–Weiss W"],selected:i,compact:false),
+            .text(id:"vision.fields.legend",text:text,prominent:true),
+            .choice(id:"vision.fields.range",label:"Range",titles:["Auto","Lock","Manual"],selected:scale.mode,compact:true),
+            .buttons(id:"vision.fields.bounds",[
+                .init(id:"vision.fields.halve",title:"Range ÷ 2"),.init(id:"vision.fields.double",title:"Range × 2")]),
+            .toggle(id:"vision.fields.contours",title:"Contour lines",on:s.contours,enabled:true)
+        ]
+        if s.contours {
+            items.append(.choice(id:"vision.fields.levels",label:"Levels",titles:["4","8","12","Spacing"],selected:scale.spacing>0 ? 3 : scale.count/4-1,compact:true))
+            if scale.spacing > 0 {
+                items.append(.buttons(id:"vision.fields.interval",[
+                    .init(id:"vision.fields.finer",title:"Interval ÷ 2"),.init(id:"vision.fields.coarser",title:"Interval × 2")]))
+            }
+        }
+        if i == 4 {
+            items.append(.text(id:"vision.fields.anatomy",text:"Where will this grid stretch? Predict, then show the material grid. For incompressible 2D flow W = (uₓ−vᵧ)² + (vₓ+uᵧ)² − ω². Orange positive: strain dominates. Blue negative: rotation dominates. Zero: neutral. Rigid spin at 0.1/step gives −0.04/step². Q = −W/4. Grey rim: no centred stencil. This is local, not a trajectory. Streamfunction unavailable: nonperiodic walls.",prominent:false))
+        }
+        return items
     }
 
     private static func history(_ state: SimulationState) -> LabPanelSection {
@@ -435,8 +478,8 @@ struct LabPanelModel: Equatable, Sendable {
         } else if !state.loopCircleValid {
             items.append(.text(id: "lab.loop.readout", text: LabToolCopy.loopInvalid, prominent: false))
         }
-        items.append(.toggle(id: "lab.loop.contours", title: "Curl contours (locked range)", on: loop.showsContours, enabled: true))
-        if loop.showsContours { items.append(.text(id: "lab.loop.contourLegend", text: LabToolCopy.contourLegend(loop.contourExtent), prominent: false)) }
+        items.append(.toggle(id: "lab.loop.contours", title: "Curl contours (locked range)", on: state.science.preset != nil, enabled: true))
+        if state.science.preset != nil { items.append(.text(id: "lab.loop.contourLegend", text: LabToolCopy.contourLegend(state.science.preset), prominent: false)) }
         return LabPanelSection(id: "lab.loop", items: items)
     }
 }
@@ -660,6 +703,9 @@ extension Renderer {
             case "lab.loop.why": setLoopWhy(on)
             case "lab.loop.calculation": setLoopCalculation(on)
             case "lab.loop.contours": setContours(on)
+            case "vision.fields.show": setScience(on)
+            case "vision.fields.preset": changeScience { s,_ in s.preset = nil }
+            case "vision.fields.contours": changeScience { s,_ in s.contours = on }
             case "lab.projection.show": setProjectionShown(on)
             case "lab.projection.why": setProjectionWhy(on)
             case "lab.projection.calculation": setProjectionCalculation(on)
@@ -676,6 +722,24 @@ extension Renderer {
             switch id {
             case "vision.operators.glyph": selectGlyph(index)
             case "vision.history.metric": if let metric = HistoryMetric(rawValue: index) { chooseHistory(metric) }
+            case "vision.fields.quantity":
+                if let field = DisplayField(rawValue:index) { selectField(field) }
+                else { changeScience { s,_ in s.anatomy = true } }
+            case "vision.fields.range":
+                changeScience { s,i in
+                    if index != 0 && s.scales[i].mode == 0 {
+                        guard let peak = s.peak else { return }
+                        s.scales[i].extent = peak > 0 ? peak : 1
+                    }
+                    s.scales[i].mode = index
+                }
+            case "vision.fields.levels":
+                changeScience { s,i in
+                    if index == 3 {
+                        let range = s.scales[i].fixed > 0 ? s.scales[i].fixed : (s.peak ?? 1)
+                        s.scales[i].spacing = max(1e-12,range/8)
+                    } else { s.scales[i].count = (index+1)*4; s.scales[i].spacing = 0 }
+                }
             case "vision.operators.term": selectOperatorTerm(index)
             case "vision.operators.predict": predictOperator(index)
             case "lab.style.choice": if let value = DisplayStyle(rawValue: index) { setDisplayStyle(value) }
@@ -744,6 +808,17 @@ extension Renderer {
             case "lab.loop.larger": resizeLoop(by: LabPanelModel.loopResize)
             case "vision.input.brush": setInputOwner(.brush)
             case "vision.history.previous": moveHistory(-1)
+            case "vision.fields.halve","vision.fields.double","vision.fields.finer","vision.fields.coarser":
+                changeScience { s,i in
+                    let factor: Float = id.hasSuffix("halve") || id.hasSuffix("finer") ? 0.5 : 2
+                    if id.hasSuffix("er") {
+                        s.scales[i].spacing = min(1e12,max(1e-12,s.scales[i].spacing*factor))
+                    } else {
+                        let range = s.scales[i].fixed > 0 ? s.scales[i].fixed : (s.peak ?? 1)
+                        s.scales[i].extent = min(1e12,max(1e-12,(range > 0 ? range : 1)*factor))
+                        s.scales[i].mode = 2
+                    }
+                }
             case "vision.history.next": moveHistory(1)
             case "vision.history.latest": moveHistory(nil)
             case "vision.history.baseline": markDyeBaseline()

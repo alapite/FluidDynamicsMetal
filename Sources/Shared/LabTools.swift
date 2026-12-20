@@ -605,9 +605,6 @@ struct LoopLab: Equatable, Sendable {
     private(set) var circle = LoopPreset.oneCore.circle
     var resolution = LoopResolution.fine
     var result = LabResultSlot<CirculationResult>()
-    var showsContours = false
-    /// Symmetric contour range captured when contours were switched on; never adaptive.
-    var contourExtent: Float?
     var prediction: LoopPrediction?
     var showsWhy = false
     var showsCalculation = false

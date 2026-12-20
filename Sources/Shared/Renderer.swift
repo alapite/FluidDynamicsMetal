@@ -139,6 +139,9 @@ final class Renderer: NSObject, MTKViewDelegate {
     private(set) var probeSampler: ProbeSampler?
     private(set) var operatorTrace: OperatorTrace?
     private(set) var historySampler: HistorySampler?
+    private var scientific: ScientificRenderer?
+    private var contourLabels: [CATextLayer] = []
+    private var labelID: LabSnapshotID?
     /// A running probe samples once per accepted step; paused requests use a standalone buffer.
     private var probeNeedsSample = false
     /// Accumulated illustrative wheel angle: local spin ω/2 radians per accepted step.
@@ -277,6 +280,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         clearInput()
         state.cancelPendingSteps()
         state.selectMode(mode)
+        scientific = nil; clearContourLabels()
         historySampler = nil
         resetProbeTransientState()
         resetLabTransientState()
@@ -538,6 +542,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                 reset3DStatus = status
                 submitted3DStatuses.removeAll()
                 state = candidateState
+                scientific = nil; clearContourLabels()
                 historySampler = nil
                 encoded3DStepCount = 0
                 completed3DStepCount = 0
@@ -673,6 +678,9 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     private func renderTwoD(command: MTLCommandBuffer, drawable: CAMetalDrawable, view: MTKView) {
         let viewport = viewport(in: view)
+        if state.shouldAdvance || state.comparing || state.projectionCanvasStage != nil || labelID != state.scienceID {
+            clearContourLabels()
+        }
         if let comparison, state.comparing {
             let panes = state.comparison.effectiveView.panes
             comparison.encodePresentation(command: command, a: simulation, visualizationA: visualization, destination: drawable.texture,
@@ -697,15 +705,34 @@ final class Renderer: NSObject, MTKViewDelegate {
                                   width: Int(viewport.width), height: Int(viewport.height))
             lic = tools.flowLines.lic(command: command, velocity: simulation.velocity.ping, key: key)
         }
-        let contourExtent = state.showsLoop && state.loop.showsContours ? state.loop.contourExtent ?? 0 : 0
+        let contourExtent = state.science.preset ?? 0
         let destination = drawable.texture
+        var quantitative: (() -> Void)?
+        if state.science.enabled, let scientific {
+            let id = state.scienceID, index = state.scientificIndex, settings = state.science
+            let paused = !state.shouldAdvance
+            quantitative = { [self] in
+                scientific.encode(command: command, simulation: simulation, statistics: visualization.statistics,
+                                  destination: destination, viewport: viewport, index: index, scale: settings.scales[index],
+                                  contours: settings.contours, paused: paused) { [weak self,weak view] sample in
+                    guard let self, let view, self.scientific === scientific, self.state.science.enabled else { return }
+                    let previous = self.state.science
+                    self.state.publishScience(sample?.peak,truncated: sample?.truncated ?? false,id: id)
+                    if paused && !self.state.shouldAdvance && self.state.scienceID == id && self.state.supports(.probe),
+                       self.state.projectionCanvasStage == nil, let sample {
+                        self.placeLabels(sample, view:view, size:pointSize, id:id)
+                    }
+                    if previous != self.state.science && (paused || id.step%6 == 0) { self.stateDidChange?() }
+                }
+            }
+        }
         visualization.encodePresentation(command: command, simulation: simulation, destination: destination,
                                          viewport: viewport, pointSize: pointSize, mode: state.mode,
                                          field: state.field, options: state.displayOptions,
                                          showsStartingOutline: state.showsStartingOutline,
                                          scaleLocks: probeScaleLocks, probeGlyphs: probeGlyphs() + seedGlyphs(),
                                          style: state.style == .engraved && lic == nil ? .plain : state.style, lic: lic,
-                                         contourExtent: contourExtent) { [self] in
+                                         contourExtent: contourExtent, quantitative: quantitative) { [self] in
             encodeLabOverlays(command: command, destination: destination, viewport: viewport, pointSize: pointSize)
         }
     }
@@ -714,6 +741,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     /// Opening pauses Free Play; the session is created on the next frame. Closing releases it once idle.
     func setPhysicalShown(_ value: Bool) {
+        clearContourLabels()
         if value {
             guard state.offersPhysical, !state.showsPhysical else { return }
             cancelStepDrain(); clearInput()
@@ -1125,6 +1153,57 @@ final class Renderer: NSObject, MTKViewDelegate {
     func setLoopResolution(_ value: LoopResolution) { state.setLoopResolution(value); labToolChanged() }
     func setContours(_ value: Bool) {
         state.setContours(value, extent: state.loop.result.value?.primary.curlExtent)
+        if state.science.preset != nil { scientific = nil; clearContourLabels() }
+        redrawIfPaused(); stateDidChange?()
+    }
+    private func clearContourLabels() {
+        for label in contourLabels { label.removeFromSuperlayer() }
+        contourLabels.removeAll(); labelID = nil
+    }
+    private func placeLabels(_ sample: ContourSample, view: MTKView, size: SIMD2<Float>, id: LabSnapshotID) {
+        clearContourLabels()
+        guard !sample.segments.isEmpty, !sample.truncated else { return }
+        let vp = viewport(in:view)
+        let sx = view.bounds.width/max(1,view.drawableSize.width), sy = view.bounds.height/max(1,view.drawableSize.height)
+        var excluded = view.subviews.filter { !$0.isHidden }.map(\.frame)
+        let canvas = CGRect(x:vp.originX*sx,y:vp.originY*sy,width:vp.width*sx,height:vp.height*sy)
+        for (p,value) in sample.labels(size:size,grid:state.grid.size) {
+            let x = canvas.minX+CGFloat(p.x)*canvas.width
+            var y = canvas.minY+CGFloat(p.y)*canvas.height
+            #if os(macOS)
+            if !view.isFlipped { y = view.bounds.height-y }
+            #endif
+            let rect = CGRect(x:x-40,y:y-9,width:80,height:18)
+            guard canvas.contains(rect), !excluded.contains(where: { $0.intersects(rect) }) else { continue }
+            let label = CATextLayer()
+            label.string = String(format:"%.4g",value); label.fontSize = 12
+            label.alignmentMode = .center; label.contentsScale = 1/max(sx,0.01)
+            label.backgroundColor = CGColor(gray:0,alpha:0.82); label.foregroundColor = CGColor(gray:1,alpha:1)
+            label.frame = rect; label.cornerRadius = 4
+            #if os(macOS)
+            view.layer?.addSublayer(label)
+            #else
+            view.layer.addSublayer(label)
+            #endif
+            excluded.append(rect.insetBy(dx:-12,dy:-8)); contourLabels.append(label)
+            if contourLabels.count == 18 { break }
+        }
+        labelID = id
+    }
+    func setScience(_ on: Bool) {
+        guard !on || state.supports(.probe) else { return }
+        if !on { scientific = nil; clearContourLabels() }
+        else if scientific == nil && allocationPolicy.allow(.scientific) { scientific = ScientificRenderer(metal:metal) }
+        let active = scientific != nil
+        state.adjustScience {
+            $0.enabled = active; $0.failed = on && !active
+            if active { $0.preset = nil }
+        }
+        redrawIfPaused(); stateDidChange?()
+    }
+    func changeScience(_ edit: (inout ScientificFields, Int) -> Void) {
+        let index = state.scientificIndex
+        state.adjustScience { edit(&$0,index) }
         redrawIfPaused(); stateDidChange?()
     }
     func predictLoop(_ value: LoopPrediction) { state.predictLoop(value); stateDidChange?() }

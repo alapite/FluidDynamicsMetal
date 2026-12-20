@@ -613,6 +613,113 @@ kernel void historyMoments(texture2d<float,access::read> velocity [[texture(0)]]
     if (g==0 && tid<params.y) out[2*params.x+tid]=nodes[indices[tid]];
 }
 
+// Quantitative fields: x = quantity, y = fixed extent or zero, z = level
+// count, w = explicit interval or zero. Grid coordinates are cell indices.
+inline float scienceValue(texture2d<float,access::read> t, uint2 p, uint kind, float mean) {
+    float2 v=t.read(p).xy;
+    if (kind==0) return max(0.f,v.x);
+    if (kind==1) return v.x-mean;
+    if (kind==2) return length(v);
+    if (kind==3) return -v.x;
+    if (!p.x || !p.y || p.x+1>=t.get_width() || p.y+1>=t.get_height()) return 0;
+    float2 dx=(t.read(p+uint2(1,0)).xy-t.read(p-uint2(1,0)).xy)*0.5f;
+    float2 dy=(t.read(p+uint2(0,1)).xy-t.read(p-uint2(0,1)).xy)*0.5f;
+    // Reflect both the vertical component and coordinate for y-up.
+    float normal=dx.x-dy.y, shear=-dx.y-dy.x, omega=dy.x-dx.y;
+    return normal*normal+shear*shear-omega*omega;
+}
+kernel void scienceMaximum(texture2d<float,access::read> t [[texture(0)]], device const float4 &stats [[buffer(0)]],
+                           constant float4 &cfg [[buffer(1)]], device atomic_uint *out [[buffer(2)]],
+                           uint2 p [[thread_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+    float m=simd_max(abs(scienceValue(t,p,uint(cfg.x),stats.x)));
+    if (!lane) atomic_fetch_max_explicit(out,as_type<uint>(m),memory_order_relaxed);
+}
+inline bool signedScience(float k) { return k!=0 && k!=2; }
+inline float scienceLevel(float4 cfg,float extent,uint i) {
+    bool two=signedScience(cfg.x);
+    uint j=two ? i/2+1 : i+1;
+    float step=cfg.w>0 ? cfg.w : extent/(cfg.z*(two ? 0.5f : 1.f)+1);
+    return (two && (i&1) ? -1.f : 1.f)*step*j;
+}
+// Clockwise corners TL TR BR BL. Equality is high. Edges always
+// interpolate left-to-right or top-to-bottom, including across tiles.
+inline uint marchCell(float4 f,thread float4 *lines) {
+    bool4 h=f>=0;
+    if (all(h) || !any(h)) return 0;
+    float2 q[4]; uint n=0;
+    if (h.x!=h.y) q[n++]=float2(f.x/(f.x-f.y),0);
+    if (h.y!=h.z) q[n++]=float2(1,f.y/(f.y-f.z));
+    if (h.w!=h.z) q[n++]=float2(f.w/(f.w-f.z),1);
+    if (h.x!=h.w) q[n++]=float2(0,f.x/(f.x-f.w));
+    if (n==4 && f.x*f.z < f.y*f.w) {
+        float2 tmp=q[1]; q[1]=q[3]; q[3]=tmp;
+    }
+    lines[0]=float4(q[0],q[1]);
+    if (n==4) lines[1]=float4(q[2],q[3]);
+    return n/2;
+}
+inline float4 scienceCorners(texture2d<float,access::read> t,uint2 p,uint kind,float mean) {
+    return float4(scienceValue(t,p,kind,mean),scienceValue(t,p+uint2(1,0),kind,mean),
+                  scienceValue(t,p+1,kind,mean),scienceValue(t,p+uint2(0,1),kind,mean));
+}
+// Only paused label candidates are materialized, bounded independently of grid size.
+kernel void scienceSegments(texture2d<float,access::read> t [[texture(0)]], device const float4 &stats [[buffer(0)]],
+                            constant float4 &cfg [[buffer(1)]], device atomic_uint *out [[buffer(2)]],
+                            uint2 p [[thread_position_in_grid]]) {
+    uint border=cfg.x==4 ? 1 : 0;
+    if (any(p<border) || any(p+1+border>=uint2(t.get_width(),t.get_height()))) return;
+    float extent=cfg.y>0 ? cfg.y : as_type<float>(atomic_load_explicit(out,memory_order_relaxed));
+    float4 f=scienceCorners(t,p,uint(cfg.x),stats.x);
+    for (uint i=0;i<uint(cfg.z);i++) {
+        float level=scienceLevel(cfg,extent,i);
+        if (abs(level)>extent) break;
+        float4 lines[2];
+        uint n=marchCell(f-level,lines);
+        for (uint j=0;j<n;j++) {
+            uint k=atomic_fetch_add_explicit(out+1,1u,memory_order_relaxed);
+            if (k>=8192) return;
+            device float4 *dst=reinterpret_cast<device float4 *>(out)+1+2*k;
+            dst[0]=lines[j]+float4(float2(p),float2(p))+0.5f;
+            dst[1]=float4(level,0,0,0);
+        }
+    }
+}
+fragment float4 scienceDisplay(VertexOut in [[stage_in]],texture2d<float,access::read> t [[texture(0)]],
+                               device const float4 &stats [[buffer(0)]], constant float4 &cfg [[buffer(1)]],
+                               device const float &peak [[buffer(2)]]) {
+    uint2 size=uint2(t.get_width(),t.get_height());
+    float2 xy=in.textureCoorinates*float2(size);
+    uint2 cell=min(uint2(xy),size-1);
+    uint kind=uint(cfg.x);
+    float extent=cfg.y>0 ? cfg.y : (peak>0 ? peak : 1);
+    float value=scienceValue(t,cell,kind,stats.x);
+    float a=saturate(abs(value)/extent);
+    float3 blue=float3(0.04,0.32,0.84), orange=float3(0.96,0.36,0.03);
+    float3 color=signedScience(cfg.x) ? mix(float3(0.92),((value>0)==(kind==3)) ? blue : orange,a)
+                                     : mix(float3(0.015,0.04,0.16),float3(0.94,0.95,0.32),a);
+    if (abs(value)>extent && (uint((in.position.x+in.position.y)/5)&1)) color*=0.35f;
+    float2 pixel=max(fwidth(xy),float2(1e-6f));
+    float2 pos=xy-0.5f;
+    float border=kind==4 ? 1 : 0;
+    if (kind==4 && (any(cell==0) || any(cell==size-1))) return float4(0.2,0.2,0.2,1);
+    if (cfg.z>0 && all(pos>=border) && all(pos<float2(size)-1-border)) {
+        float4 f=scienceCorners(t,uint2(pos),kind,stats.x);
+        for (uint i=0;i<uint(cfg.z);i++) {
+            float level=scienceLevel(cfg,extent,i);
+            if (abs(level)>extent) break;
+            float4 lines[2];
+            uint n=marchCell(f-level,lines);
+            for (uint j=0;j<n;j++) {
+                float2 d=(lines[j].zw-lines[j].xy)/pixel, r=(fract(pos)-lines[j].xy)/pixel;
+                float dist=length(r-d*saturate(dot(r,d)/max(dot(d,d),1e-12f)));
+                if (level<0 && (uint((in.position.x+in.position.y)/6)&1)) continue;
+                color=mix(color,float3(0.02),1-smoothstep(0.65f,1.45f,dist));
+            }
+        }
+    }
+    return float4(color,1);
+}
+
 // MARK: Fluid Lab probe
 
 // GPU ABI: matches ProbeRequestData in ProbeSampler.swift.

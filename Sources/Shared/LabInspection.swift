@@ -24,6 +24,10 @@ struct ProbeStencil: Equatable, Sendable {
     var dy: SIMD2<Float> { (top - bottom) / 2 }
     var divergence: Float { dx.x + dy.y }
     var shear: Float { (dx.y + dy.x) / 2 }
+    var okuboWeiss: Float {
+        let omega = dx.y - dy.x
+        return 4 * (deviator * deviator + shear * shear) - omega * omega
+    }
     var deviator: Float { (dx.x - dy.y) / 2 }
     var stretch: Float { hypot(deviator, shear) }
     var axis: Float? { stretch == 0 ? nil : atan2(shear, deviator) / 2 }

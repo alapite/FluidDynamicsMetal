@@ -24,6 +24,28 @@ enum DisplayField: Int, CaseIterable {
     var scaleNote: String { self == .density ? "Brightness uses a square-root scale to reveal faint dye." : "Colour scale adjusts to this frame." }
 }
 
+struct ScientificScale: Equatable, Sendable {
+    var mode = 0 // auto, lock, manual
+    var extent: Float = 1
+    var count = 8
+    var spacing: Float = 0
+    var fixed: Float { mode == 0 ? 0 : extent }
+}
+
+struct ScientificFields: Equatable, Sendable {
+    var enabled = false
+    var failed = false
+    var contours = true
+    var anatomy = false
+    var preset: Float?
+    var scales = Array(repeating: ScientificScale(), count: 5)
+    var peak: Float?
+    var sampled: LabSnapshotID?
+    var revision: UInt64 = 0
+    var truncated = false
+    mutating func invalidate() { revision &+= 1; peak = nil; sampled = nil; truncated = false }
+}
+
 struct DisplayOptions: Equatable {
     var arrows = false
     var particles = false
@@ -205,6 +227,17 @@ struct SimulationState {
         return history.finish(entry,values)
     }
     private(set) var loop = LoopLab()
+    private(set) var science = ScientificFields()
+    var scientificIndex: Int { science.anatomy ? 4 : field.rawValue }
+    var scienceID: LabSnapshotID { .init(generation: lab.snapshotGeneration, step: stepCount, selection: science.revision) }
+    mutating func adjustScience(_ change: (inout ScientificFields) -> Void) {
+        change(&science); science.invalidate()
+    }
+    mutating func publishScience(_ peak: Float?, truncated: Bool, id: LabSnapshotID) {
+        guard science.enabled, id.generation == lab.snapshotGeneration, id.selection == science.revision,
+              id.step >= (science.sampled?.step ?? -1) else { return }
+        science.peak = peak; science.sampled = id; science.truncated = truncated
+    }
     /// Release 4: Equation Explorer. Observation only: its trace copies one step's stages.
     private(set) var projection = ProjectionLab()
     /// Release 5: matched A/B runs. Run B is a separate simulation owned by the Renderer.
@@ -320,7 +353,7 @@ struct SimulationState {
         switch tool {
         case .grid: shape.showsGrid = false
         case .paths: paths.showsStreamline = false; paths.showsTrail = false; paths.showsStreak = false
-        case .loop: loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
+        case .loop: loop.shows = false
         case .probe: lab.setInspecting(false)
         }
         settleInputOwner()
@@ -398,7 +431,7 @@ struct SimulationState {
     mutating func setLoopShown(_ value: Bool) {
         guard offersLoop, !value || canShow(.loop) else { return }
         loop.shows = value
-        if value { setInputOwner(.loop) } else { loop.showsContours = false; loop.contourExtent = nil; settleInputOwner() }
+        if value { setInputOwner(.loop) } else { settleInputOwner() }
     }
     mutating func setLoopCircle(_ circle: LoopCircle) { guard showsLoop, !resetting else { return }; loop.setCircle(circle) }
     var loopCircleValid: Bool { loop.polygon?.closed ?? loop.circle.isValid(in: grid) }
@@ -419,8 +452,8 @@ struct SimulationState {
     /// Contours need a locked symmetric range: the current frame's curl extent, captured once.
     mutating func setContours(_ value: Bool, extent: Float?) {
         guard showsLoop else { return }
-        if value, let extent, extent.isFinite, extent > 0 { loop.showsContours = true; loop.contourExtent = extent }
-        else if !value { loop.showsContours = false; loop.contourExtent = nil }
+        if value, let extent, extent.isFinite, extent > 0 { science.preset = extent; science.enabled = false }
+        else if !value { science.preset = nil }
     }
     mutating func predictLoop(_ value: LoopPrediction) { guard loopHasLesson else { return }; loop.prediction = value }
     mutating func setLoopWhy(_ value: Bool) { loop.showsWhy = value && loop.prediction != nil }
@@ -441,7 +474,7 @@ struct SimulationState {
             comparison.shows = true; comparison.failure = nil
             history.configure(false)
             lab.setInspecting(false); setInputOwner(.brush)
-            loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
+            loop.shows = false; science.preset = nil
             projection = ProjectionLab()
         } else {
             comparison = ComparisonLab(); comparison.wide = wide
@@ -562,7 +595,7 @@ struct SimulationState {
             switch tool {
             case .grid: shape.showsGrid = false
             case .paths: paths.showsStreamline = false; paths.showsTrail = false; paths.showsStreak = false
-            case .loop: loop.shows = false; loop.showsContours = false; loop.contourExtent = nil
+            case .loop: loop.shows = false
             case .probe: lab.setInspecting(false)
             }
         }
@@ -576,11 +609,12 @@ struct SimulationState {
     var status: String { complete ? "Experiment complete. Restart to compare." : "Step \(stepCount)" }
     mutating func nextField() {
         guard !mode.is3D else { return }
-        field = DisplayField(rawValue: (field.rawValue + 1) % DisplayField.allCases.count)!
+        selectField(DisplayField(rawValue: (field.rawValue + 1) % DisplayField.allCases.count)!)
     }
     mutating func selectField(_ field: DisplayField) {
         guard !mode.is3D else { return }
         self.field = field
+        science.anatomy = false; science.invalidate()
     }
     mutating func setDisplayOptions(_ options: DisplayOptions) {
         guard !mode.is3D else { return }
@@ -648,6 +682,7 @@ struct SimulationState {
         learnPrediction = nil
         if mode.experiment != nil || mode.is3D { grid = .lesson }
         shape = ShapeLab(); loop = mode == .freePlay ? LoopLab(freePlay: grid) : LoopLab()
+        science = ScientificFields()
         paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
         physical = PhysicalLab()

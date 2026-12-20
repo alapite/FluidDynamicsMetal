@@ -196,10 +196,10 @@ final class CirculationCheck: LabCheck {
         note("running 40 steps with Both cores: peak \(peak) slots in use across tools, final step \(renderer.state.stepCount) published")
         // Contours lock the range from the reading and never adapt.
         renderer.setContours(true)
-        let extent = renderer.state.loop.contourExtent
+        let extent = renderer.state.science.preset
         require(extent != nil && extent! > 0, "Contours capture a locked range")
         step(renderer, view, 30)
-        require(renderer.state.loop.contourExtent == extent, "The contour range must stay locked across steps")
+        require(renderer.state.science.preset == extent, "The contour range must stay locked across steps")
         note("contours: range locked at ±\(String(format: "%.4f", extent!)) when switched on; unchanged after 30 more steps")
     }
 

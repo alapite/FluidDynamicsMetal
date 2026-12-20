@@ -1,0 +1,70 @@
+import Foundation
+import MetalKit
+import simd
+
+@main @MainActor
+struct VisionFieldsHarness {
+    static func main() throws {
+        try runLabHarness(["geometry": { ($0 as! FieldCheck).geometry() },
+                           "anatomy": { ($0 as! FieldCheck).anatomy() }],
+                          make: { FieldCheck(device:$0,library:$1) })
+    }
+}
+
+@MainActor
+final class FieldCheck: LabCheck {
+    lazy var science = ScientificRenderer(metal:metal)!
+    lazy var visualization = FieldVisualization(metal:metal)
+    lazy var sim = FluidSimulation(width:n,height:n,metal:metal)
+    func sample(_ data: [SIMD2<Float>], index: Int = 0, extent: Float = 1, contours: Bool = true) -> (ContourSample,[SIMD4<Float>]) {
+        let command = metal.newCommandBuffer(), target = renderTarget()
+        Slab.clearInitialFields(sim.allTextures, commandBuffer:command)
+        let blit = command.makeBlitCommandEncoder()!
+        blit.copy(from:texture(data),to:sim.field(DisplayField(rawValue:index) ?? .velocity)); blit.endEncoding()
+        visualization.encodeStatistics(command:command,simulation:sim)
+        var result: ContourSample?
+        science.encode(command:command,simulation:sim,statistics:visualization.statistics,destination:target,
+                       viewport:.init(originX:0,originY:0,width:256,height:256,znear:0,zfar:1),
+                       index:index,scale:.init(mode:1,extent:extent,count:4,spacing:0.5),
+                       contours:contours,paused:true) { result = $0 }
+        finish(command); spin(until:{ result != nil },"contour readback")
+        return (result!,pixels(target))
+    }
+    func geometry() {
+        let plane = field { x,_ in SIMD2(x/256,0) }
+        let (a,_) = sample(plane)
+        require(a.segments.count == 255 && a.peak == 255.5/256,"plane count and maximum")
+        for line in a.segments { require(abs(line.x-128)<0.1 && abs(line.z-128)<0.1,"straight level") }
+        require(!a.labels(size:.init(512,512),grid:.init(256,256)).isEmpty,"joined labels")
+        let uniform = Array(repeating:SIMD2<Float>(0.5,0),count:n*n)
+        require(sample(uniform).0.segments.isEmpty,"equality plateau")
+        let locked = sample(plane,contours:false).1
+        var brighter = plane; brighter[0].x = 3
+        require(sample(brighter,contours:false).1[72] == locked[72],"locked colour changed")
+        let stripes = sample(uniform,extent:0.25,contours:false).1
+        require(stripes[0] != stripes[5],"clipping stripes")
+        for high: Float in [0.625,0.75,1] {
+            var saddle = Array(repeating:SIMD2<Float>(0.25,0),count:n*n)
+            saddle[0].x = high; saddle[n+1].x = high
+            let r = sample(saddle).0
+            let top = r.segments.first { $0.y == 0.5 && $0.x < 1.5 }!
+            require(high >= 0.75 ? top.z == 1.5 : top.z == 0.5,"asymptotic decider \(top)")
+        }
+        let (r,_) = lessonRenderer(.advection)
+        r.allocationPolicy.failNextAllocationForTesting(.scientific)
+        r.setScience(true)
+        require(r.state.science.failed && !r.state.science.enabled && r.state.stepCount == 0,"allocation")
+        r.setScience(true); require(r.state.science.enabled,"retry")
+        note("plane and saddles, equality, clipping, lock, labels and retry")
+    }
+    func anatomy() {
+        let a = 1.0/64
+        for spin in [false,true] {
+            let data = field { x,y in spin ? a*SIMD2(128-y,x-128) : a*SIMD2(x-128,128-y) }
+            let (r,p) = sample(data,index:4,extent:Float(4*a*a),contours:false)
+            let c = p[n*128+128]
+            require(r.peak == Float(4*a*a) && (spin ? c.z > c.x : c.x > c.z),"W sign or magnitude \(r.peak) \(c)")
+        }
+        note("rotation and strain W = ±\(4*a*a)")
+    }
+}

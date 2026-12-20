@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V3**. V2 resumed at `0f804dd` (clean); user requested commit and push through V2, then V3.
+- **Authorized endpoint:** **V4**. Started clean at `514a446` after V3. V2 pushed through `ac9c570`.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
 - **Host:** Apple M3 Pro, macOS 27.2.1, Xcode 27.3, Swift 6.4.4
@@ -27,4 +27,6 @@
 | 3.2 Polygon | 3.1 | PASS | `7b5bc62` | Rotation, translation, cancellation and circle regressions passed | `.build/vision/V3/polygons.log` | — |
 | 3.3 Histories | 3.2 | PASS | `c112b0d` | 600 samples, rectangular CPU fixtures and comparison passed | `.build/vision/V3/histories.log` | — |
 | V3 gate | 3.1–3.3 | PASS | `b2b0ea4` + `V3` | Both builds, 80 state tests, 9 native journeys, invariant, V0 replay, max ratios 0.997 disabled and 1.209 enabled | `V3.md`, `.build/vision/V3/`, `$RUN/V3.patch` | Authorized endpoint reached |
+| 4.1 Quantitative fields | V2 | ACTIVE | `514a446` | Before: loop-only curl preset; no independent numeric field controls | `.build/vision/V4/` | Geometry and rendering |
+| 4.2 Vortex anatomy | 4.1 | TODO | — | — | — | W and streamfunction validation |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |

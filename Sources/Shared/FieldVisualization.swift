@@ -1,5 +1,102 @@
 import Metal
 import simd
+import Foundation
+
+struct ContourSample: Sendable {
+    let peak: Float
+    let truncated: Bool
+    let segments: [SIMD4<Float>]
+    let levels: [Float]
+
+    /// Join equal edge crossings within a level, never through a junction.
+    func labels(size: SIMD2<Float>, grid: SIMD2<Float>) -> [(SIMD2<Float>,Float)] {
+        var links: [SIMD3<Float>:[Int]] = [:]
+        func end(_ i: Int) -> SIMD3<Float> {
+            let p = segments[i/2]
+            return i%2 == 0 ? .init(p.x,p.y,levels[i/2]) : .init(p.z,p.w,levels[i/2])
+        }
+        for i in 0..<2*segments.count { links[end(i),default:[]].append(i) }
+        var visited = Set<Int>(), result: [(SIMD2<Float>,Float)] = []
+        let starts = (0..<2*segments.count).sorted { a,b in
+            let p = end(a), q = end(b)
+            let da = links[p]!.count, db = links[q]!.count
+            if da != db { return da < db }
+            if p.z != q.z { return p.z < q.z }
+            return p.y == q.y ? p.x < q.x : p.y < q.y
+        }
+        for start in starts where !visited.contains(start/2) {
+            var i = start, distance: Float = 0
+            while visited.insert(i/2).inserted {
+                let p = end(i), q = end(i^1)
+                let a = SIMD2(p.x,p.y)/grid*size, b = SIMD2(q.x,q.y)/grid*size
+                distance += simd_distance(a,b)
+                if distance >= 80 {
+                    result.append((b/size,p.z)); distance = -100
+                }
+                guard let pair = links[q], pair.count == 2 else { break }
+                i = pair[0] == (i^1) ? pair[1] : pair[0]
+            }
+        }
+        return result
+    }
+}
+
+@MainActor
+final class ScientificRenderer {
+    private let maximum, segments: MTLComputePipelineState
+    private let display: MTLRenderPipelineState
+    private let scratch: MTLBuffer
+    private let summary, detail: LabReadback<ContourSample>
+    private static let bytes = 16 + 8192*32
+    init?(metal: MetalDevice) {
+        guard let maximum = try? metal.createComputePipeline(computeFunctionName: "scienceMaximum"),
+              let segments = try? metal.createComputePipeline(computeFunctionName: "scienceSegments"),
+              let display = try? metal.createRenderPipeline(vertexFunctionName: "vertexShader", fragmentFunctionName: "scienceDisplay", pixelFormat: .bgra8Unorm),
+              let scratch = metal.device.makeBuffer(length: Self.bytes,options: .storageModePrivate),
+              let summary = LabReadback<ContourSample>(metal: metal,bytesPerSlot: 16,label: "Scale"),
+              let detail = LabReadback<ContourSample>(metal: metal,bytesPerSlot: Self.bytes,label: "Paused contours") else { return nil }
+        self.maximum = maximum; self.segments = segments; self.display = display
+        self.scratch = scratch; self.summary = summary; self.detail = detail
+    }
+    func encode(command: MTLCommandBuffer, simulation: FluidSimulation, statistics: MTLBuffer,
+                destination: MTLTexture, viewport: MTLViewport, index: Int, scale: ScientificScale,
+                contours: Bool, paused: Bool, deliver: (@MainActor (ContourSample?) -> Void)?) {
+        let t = simulation.field(DisplayField(rawValue: index) ?? .velocity)
+        var cfg = SIMD4(Float(index),scale.fixed,contours ? Float(scale.spacing > 0 ? 32 : scale.count) : 0,scale.spacing)
+        let clear = command.makeBlitCommandEncoder()!
+        clear.fill(buffer: scratch,range: 0..<16,value: 0); clear.endEncoding()
+        let collect = paused && contours && deliver != nil
+        for pipeline in collect ? [maximum,segments] : [maximum] {
+            let e = command.makeComputeCommandEncoder()!
+            e.setComputePipelineState(pipeline); e.setTexture(t,index: 0)
+            e.setBuffer(statistics,offset: 0,index: 0); e.setBytes(&cfg,length: 16,index: 1)
+            e.setBuffer(scratch,offset: 0,index: 2)
+            e.dispatchThreads(.init(width:t.width,height:t.height,depth:1),threadsPerThreadgroup:.init(width:16,height:16,depth:1))
+            e.endEncoding()
+        }
+        let e = FieldVisualization.encoder(command: command,destination: destination,viewport: viewport,load: .clear)
+        e.setRenderPipelineState(display); e.setVertexBuffer(simulation.vertices,offset: 0,index: 0)
+        e.setFragmentTexture(t,index: 0); e.setFragmentBuffer(statistics,offset: 0,index: 0)
+        e.setFragmentBytes(&cfg,length: 16,index: 1); e.setFragmentBuffer(scratch,offset: 0,index: 2)
+        e.drawIndexedPrimitives(type: .triangle,indexCount: 6,indexType: .uint16,indexBuffer: simulation.indices,indexBufferOffset: 0)
+        e.endEncoding()
+        guard let deliver else { return }
+        let reader = collect ? detail : summary
+        let ok = reader.encode(command: command,write: { buffer,offset in
+            let b = command.makeBlitCommandEncoder()!
+            b.copy(from: scratch,sourceOffset: 0,to: buffer,destinationOffset: offset,size: reader.bytesPerSlot)
+            b.endEncoding()
+        },decode: { bytes in
+            let peak = bytes.values(Float.self,count:1)[0]
+            guard peak.isFinite else { return nil }
+            let n = Int(bytes.values(UInt32.self,at:4,count:1)[0])
+            let data = bytes.values(SIMD4<Float>.self,at:16,count:2*min(8192,n))
+            let ids = stride(from:0,to:data.count,by:2)
+            return ContourSample(peak:peak,truncated:n>8192,segments:ids.map { data[$0] },levels:ids.map { data[$0+1].x })
+        }, deliver:deliver)
+        if !ok { Task { @MainActor in deliver(nil) } }
+    }
+}
 
 /// GPU ABI: matches ProbeGlyph in Shaders.metal (48-byte stride, 8-byte alignment).
 /// kind: 0 live wheel, 1 velocity arrow, 2 pinned wheel, 3 sampling or edge ring.
@@ -130,9 +227,14 @@ final class FieldVisualization {
                             field: DisplayField, options: DisplayOptions, showsStartingOutline: Bool = false,
                             scaleLocks: SIMD2<Float> = .zero, probeGlyphs: [ProbeGlyph] = [],
                             style: DisplayStyle = .plain, lic: MTLTexture? = nil, contourExtent: Float = 0,
-                            labOverlay: (() -> Void)? = nil) {
-        encodeField(command: command, simulation: simulation, destination: destination, viewport: viewport, field: field,
-                    scaleLocks: scaleLocks, style: style, lic: lic, contourExtent: contourExtent)
+                            quantitative: (() -> Void)? = nil, labOverlay: (() -> Void)? = nil) {
+        if let quantitative {
+            encodeStatistics(command: command, simulation: simulation)
+            quantitative()
+        } else {
+            encodeField(command: command, simulation: simulation, destination: destination, viewport: viewport, field: field,
+                        scaleLocks: scaleLocks, style: style, lic: lic, contourExtent: contourExtent)
+        }
         if showsStartingOutline, let lesson = mode.experiment, lesson.supportsStartingOutline, field == .density {
             encodeStartingOutline(command: command, destination: destination, viewport: viewport,
                                   pointSize: pointSize, lesson: lesson)
