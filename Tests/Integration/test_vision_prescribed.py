@@ -13,3 +13,9 @@ class PrescribedTests(LabHarnessTestCase):
 
     def test_gyre(self):
         self.assertIn("spread", self.run_mode("gyre"))
+
+    def test_expressions(self):
+        self.assertIn("GPU samples", self.run_mode("expressions"))
+
+    def test_reverse(self):
+        self.assertIn("dye L1", self.run_mode("reverse"))

@@ -19,6 +19,118 @@ struct VertexOut {
     float2 textureCoorinates;
 };
 
+// Prescribed field: validated postfix bytecode, never source text.
+inline float expressionValue(constant float4 *code, uint count, float2 p, float t) {
+    float stack[32]; uint n=0;
+    for (uint i=0;i<count;i++) {
+        uint k=uint(code[i].x);
+        float b=k>=4 ? stack[--n] : 0;
+        float a=(k>=4 && k<=7) ? stack[--n] : 0;
+        float v=0;
+        switch (k) {
+            case 0: v=code[i].y; break;
+            case 1: v=p.x; break;
+            case 2: v=p.y; break;
+            case 3: v=t; break;
+            case 4: v=a+b; break;
+            case 5: v=a-b; break;
+            case 6: v=a*b; break;
+            case 7: v=a/b; break;
+            case 8: v=-b; break;
+            case 9: v=sin(b); break;
+            case 10: v=cos(b); break;
+            case 11: v=exp(b); break;
+            case 12: v=1; for (int j=0;j<int(code[i].y);j++) v*=b; break;
+        }
+        stack[n++]=v;
+    }
+    return stack[0];
+}
+// xy velocity, z streamfunction with the teaching sign.
+inline float3 prescribedAt(float2 p,float t,constant float4 *code,float4 cfg) {
+    switch (int(cfg.x)) {
+        case 0: return float3(-p.y,p.x,-dot(p,p)*0.5f);
+        case 1: return float3(p.x,-p.y,p.x*p.y);
+        case 2: return float3(0.25f,0,p.y*0.25f);
+        case 3: case 4: {
+            float b=cfg.x==4 ? 0.25f*sin(M_PI_F*t/5) : 0;
+            float x=M_PI_F*(p.x+b*p.x*(p.x-2)), y=M_PI_F*p.y;
+            return 0.1f*float3(-M_PI_F*sin(x)*cos(y),M_PI_F*(1+2*b*(p.x-1))*cos(x)*sin(y),-sin(x)*sin(y));
+        }
+        default: return float3(expressionValue(code,uint(cfg.y),p,t),expressionValue(code+uint(cfg.y),uint(cfg.z),p,t),0);
+    }
+}
+kernel void prescribedGrid(texture2d<float,access::write> dest [[texture(0)]],
+                            constant float4 *code [[buffer(0)]],constant float4 &cfg [[buffer(1)]],
+                            uint2 i [[thread_position_in_grid]]) {
+    float2 p=(float2(i)+0.5f)/128-(dest.get_height()==128 ? 0.f : 1.f);
+    dest.write(float4(prescribedAt(p,cfg.w,code,cfg),1),i);
+}
+inline float prescribedPatch(float2 uv) {
+    return float(distance(uv,float2(0.615f,0.5f))<0.075f);
+}
+kernel void prescribedDye(texture2d<float> src [[texture(0)]], texture2d<float,access::write> dest [[texture(1)]],
+                          constant float4 *code [[buffer(0)]],constant float4 &cfg [[buffer(1)]],
+                          constant float &h [[buffer(2)]],uint2 i [[thread_position_in_grid]]) {
+    constexpr sampler s(filter::linear,address::clamp_to_zero);
+    float2 uv=(float2(i)+0.5f)/float2(dest.get_width(),dest.get_height());
+    bool gyre=dest.get_width()!=dest.get_height();
+    float2 size=float2(2,gyre ? 1 : 2), p=uv*size-(gyre ? 0.f : 1.f);
+    float value=prescribedPatch(uv);
+    if (h!=0) {
+        float2 v=prescribedAt(p,cfg.w,code,cfg).xy;
+        float2 mid=clamp(p-h*0.5f*v,p-uv*size,p+(1-uv)*size);
+        float2 back=uv-h*prescribedAt(mid,cfg.w-h*0.5f,code,cfg).xy/size;
+        value=src.sample(s,back).x;
+    }
+    dest.write(float4(value),i);
+}
+kernel void prescribedError(texture2d<float,access::read> dye [[texture(0)]], device float2 *out [[buffer(0)]],
+                             uint i [[thread_position_in_grid]]) {
+    float2 sum=0;
+    uint2 size=uint2(dye.get_width(),dye.get_height());
+    for (uint k=i;k<size.x*size.y;k+=1024) {
+        uint2 p=uint2(k%size.x,k/size.x);
+        float original=prescribedPatch((float2(p)+0.5f)/float2(size));
+        sum+=float2(abs(dye.read(p).x-original),original);
+    }
+    out[i]=sum;
+}
+
+fragment float4 prescribedImage(VertexOut in [[stage_in]], texture2d<float> grid [[texture(0)]],
+                                texture2d<float> dye [[texture(1)]],constant float4 &view [[buffer(0)]]) {
+    constexpr sampler s(filter::nearest,address::clamp_to_edge);
+    float2 uv=float2(in.textureCoorinates.x,1-in.textureCoorinates.y)+view.xy;
+    float2 size=float2(grid.get_width(),grid.get_height());
+    float3 f=grid.sample(s,uv).xyz;
+    float2 dx=(grid.sample(s,uv+float2(1,0)/size).xy-grid.sample(s,uv-float2(1,0)/size).xy)*64;
+    float2 dy=(grid.sample(s,uv+float2(0,1)/size).xy-grid.sample(s,uv-float2(0,1)/size).xy)*64;
+    float curl=dx.y-dy.x;
+    float w=(dx.x-dy.y)*(dx.x-dy.y)+(dx.y+dy.x)*(dx.y+dy.x)-curl*curl;
+    float value=view.z==0 ? length(f.xy) : view.z==1 ? curl/3 : view.z==2 ? w/8 : dye.sample(s,uv).x;
+    float3 c=mix(float3(0.025,0.065,0.14),value<0 ? float3(0.26,0.65,1) : float3(1,0.57,0.16),saturate(abs(value)));
+    float line=f.z*(size.y==128 ? 40 : 8);
+    if (view.w>0 && abs(line-round(line))<max(0.002f,fwidth(line)*0.8f)) c=mix(c,float3(0.75,0.9,1),0.6f);
+    float2 cell=uv*size, centre=(floor(cell/16)+0.5f)*16;
+    float2 v=grid.sample(s,centre/size).xy;
+    float2 axis=v/max(1e-8f,length(v)), r=cell-centre;
+    float along=dot(r,axis), across=abs(dot(r,float2(-axis.y,axis.x)));
+    if (length(v)>1e-6f && abs(along)<5 && (across<0.28f || (along>2 && across<(5-along)*0.65f))) c=float3(0.88,0.95,1);
+    if (view.z==3 && abs(length(uv-float2(0.615f,0.5f))-0.075f)<0.0015f) c=1;
+    if (any(uv<0) || any(uv>1)) c=0.015f;
+    return float4(c,1);
+}
+struct ParcelOut { float4 position [[position]]; float kind; };
+vertex ParcelOut parcelVertex(constant float4 *points [[buffer(0)]],constant float2 &size [[buffer(1)]],
+                              uint vid [[vertex_id]],uint id [[instance_id]]) {
+    float4 p=points[id];
+    float2 corner=float2(vid&1,vid>>1)*2-1;
+    return {float4(2*p.xy-1+corner*p.z/size,0,1),p.w};
+}
+fragment float4 parcelColor(ParcelOut in [[stage_in]]) {
+    return in.kind==0 ? float4(0.1,1,0.76,1) : in.kind==1 ? float4(1,0.25,0.57,1) : float4(1);
+}
+
 //Render to screen
 vertex VertexOut vertexShader(constant VertexIn* vertexArray [[buffer(0)]], unsigned int vid [[vertex_id]]) {
 

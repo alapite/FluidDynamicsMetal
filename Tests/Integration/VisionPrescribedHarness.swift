@@ -6,6 +6,8 @@ import simd
 struct VisionPrescribedHarness {
     static func main() throws {
         try runLabHarness(["clock": { try ($0 as! PrescribedCheck).clock() },
+                           "expressions": { try ($0 as! PrescribedCheck).expressions() },
+                           "reverse": { try ($0 as! PrescribedCheck).reverse() },
                            "gyre": { try ($0 as! PrescribedCheck).gyre() }],
                           make: { PrescribedCheck(device:$0,library:$1) })
     }
@@ -13,6 +15,88 @@ struct VisionPrescribedHarness {
 
 @MainActor
 final class PrescribedCheck: LabCheck {
+    func expressions() throws {
+        for bad in ["", "x/0","x/(t-1)","sin(","sqrt(x)","x^9","x^-1","x^10","exp(1000)",
+                    "100*x","x;exit()",String(repeating:"-",count:17)+"x",String(repeating:"1",count:257),
+                    String(repeating:"x+",count:65)+"x"] {
+            do { _ = try VelocityExpression(bad); require(false,"accepted \(bad)") }
+            catch { require(String(describing:error).contains("Character"),"location") }
+        }
+        for (u,v,kind) in [("-y","x","centre"),("x","-y","saddle"),("1","0",""),("0","0","uncertain")] {
+            let f = try PrescribedField.custom(VelocityExpression(u),VelocityExpression(v))
+            let roots = try f.roots(at:0)
+            require((roots.first?.kind ?? "") == kind,"root \(kind)")
+            if kind == "centre" || kind == "saddle" { require(roots.count == 1 && roots[0].position == .zero,"origin") }
+        }
+        let custom = try PrescribedField.custom(VelocityExpression("-sin(π*y)+x^2/2"),VelocityExpression("exp(-x^2)*cos(t)"))
+        for f in PrescribedField.presets+[custom] {
+            let canvas = PrescribedCanvas(metal:metal,field:f,refined:false)!
+            let c = metal.newCommandBuffer(), bytes = 256*canvas.grid.height*16
+            canvas.encode(c,interval:nil,time:1.25)
+            let buffer = device.makeBuffer(length:bytes,options:.storageModeShared)!
+            let e = c.makeBlitCommandEncoder()!
+            e.copy(from:canvas.grid,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:256,height:canvas.grid.height,depth:1),
+                   to:buffer,destinationOffset:0,destinationBytesPerRow:4096,destinationBytesPerImage:bytes)
+            e.endEncoding(); finish(c)
+            let data = buffer.contents().assumingMemoryBound(to:SIMD4<Float>.self)
+            for i in stride(from:0,to:bytes/16,by:37) {
+                let p = f.centre(i%256,i/256), expected = try f.velocity(p,1.25)
+                let actual = WorldPoint(Double(data[i].x),Double(data[i].y))
+                require(simd_distance(actual,expected)<2e-6 && abs(Double(data[i].z)-(f.stream(p,1.25) ?? 0))<2e-6,"CPU/Metal \(i)")
+            }
+        }
+        note("bounded expressions and GPU samples")
+    }
+    func reverse() throws {
+        var run = PrescribedSession2D(field:.gyre(oscillating:true))
+        while run.time<3.14159 { try run.advance(to:3.14159) }
+        let end = run.time
+        var frozen = run.points
+        let n = run.schedule.count
+        run.reverse()
+        for interval in run.schedule.reversed() {
+            let reverse = try run.advance()!
+            require(reverse.h == -interval.h && reverse.count == interval.count,"replay")
+            for _ in 0..<interval.count {
+                for i in frozen.indices {
+                    let p = frozen[i], h = -interval.h
+                    let a = try run.field.velocity(p,end)
+                    let b = try run.field.velocity(p+a*(h/2),end)
+                    let c = try run.field.velocity(p+b*(h/2),end)
+                    let d = try run.field.velocity(p+c*h,end)
+                    frozen[i] += (a+d+(b+c)*2)*(h/6)
+                }
+            }
+        }
+        let wrong = sqrt(frozen.indices.reduce(0) { $0+simd_distance_squared(frozen[$1],run.initial[$1]) }/Double(frozen.count))
+        require(run.time == 0 && run.finished && run.history.count == n && run.exited.isEmpty && run.rms!*10<wrong,"reverse")
+        note("unsteady RMS \(run.rms!) frozen \(wrong)")
+        for (half,fine) in [(false,false),(true,false),(false,true)] {
+            var r = PrescribedSession2D(field:.rotation,halfStep:half)
+            let canvas = PrescribedCanvas(metal:metal,field:r.field,refined:fine)!
+            let start = metal.newCommandBuffer(); canvas.encode(start,interval:nil,time:0); finish(start)
+            for pass in 0...1 {
+                if pass == 1 { r.reverse() }
+                while pass == 0 ? r.time < 0.5 : !r.finished {
+                    let cmd = metal.newCommandBuffer()
+                    for _ in 0..<20 {
+                        guard let interval = try r.advance(to:0.5) else { break }
+                        canvas.encode(cmd,interval:interval,time:r.time)
+                        let s = r.history.last!
+                        require(simd_length(s.local)<1e-12 && simd_length(s.convective+s.point)<0.003 &&
+                                simd_length(s.difference-s.convective)<1e-5,"material derivative")
+                    }
+                    finish(cmd)
+                }
+            }
+            var value: Double?
+            let cmd = metal.newCommandBuffer()
+            canvas.measure(cmd) { value = $0 }; finish(cmd)
+            spin(until:{value != nil},"dye error")
+            require(value!>0 && value!<1 && r.rms!<1e-9,"return measures")
+            note("half \(half) refined \(fine): RMS \(r.rms!) dye L1 \(value!)")
+        }
+    }
     func gyre() throws {
         for oscillating in [false,true] {
             let field = PrescribedField.gyre(oscillating:oscillating)

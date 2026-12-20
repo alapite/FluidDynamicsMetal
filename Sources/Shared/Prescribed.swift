@@ -5,6 +5,7 @@ typealias WorldPoint = SIMD2<Double>
 
 enum PrescribedField: Equatable, Sendable {
     case rotation, saddle, translation, gyre(oscillating: Bool)
+    case custom(VelocityExpression,VelocityExpression)
     var gyre: Bool { if case .gyre = self { return true }; return false }
     var origin: WorldPoint { gyre ? .zero : .init(repeating:-1) }
     var size: WorldPoint { [2,gyre ? 1 : 2] }
@@ -17,15 +18,20 @@ enum PrescribedField: Equatable, Sendable {
     /// V4 uses (ψ_y,−ψ_x), the negative of the conventional gyre streamfunction.
     func stream(_ p: WorldPoint, _ t: Double) -> Double? {
         switch self {
+        case .custom: return nil
         case .rotation: return -simd_length_squared(p)/2
         case .saddle: return p.x*p.y
         case .translation: return p.y/4
         case .gyre: return -0.1*sin(.pi*gyrePhase(p,t).x)*sin(.pi*p.y)
         }
     }
-    var speedBound: Double { 1 }
+    var speedBound: Double {
+        if case let .custom(u,v) = self { return max(u.bound,v.bound) }
+        return 1
+    }
     func velocity(_ p: WorldPoint, _ t: Double) throws -> WorldPoint {
         switch self {
+        case let .custom(u,v): return try [u.evaluate(p,t),v.evaluate(p,t)]
         case .rotation: return [-p.y,p.x]
         case .saddle: return [p.x,-p.y]
         case .translation: return [0.25,0]
@@ -59,6 +65,11 @@ struct PrescribedInterval: Sendable {
     var h: Double { dt/Double(count) }
 }
 
+struct ObserverSample: Equatable, Sendable {
+    let time: Double
+    let point, local, convective, difference: WorldPoint
+}
+
 /// World coordinates are y-up. The expression clock and all RK stages stay
 /// in Double. Tentative trajectories never escape a rejected subdivision.
 struct PrescribedSession2D {
@@ -68,9 +79,21 @@ struct PrescribedSession2D {
     private(set) var exited = Set<Int>()
     private(set) var time = 0.0
     private(set) var schedule: [PrescribedInterval] = []
-    var finished: Bool { time == field.end }
-    init(field: PrescribedField) {
+    private(set) var reverseIndex: Int?
+    private(set) var history: [ObserverSample] = []
+    private(set) var reverseElapsed = 0.0
+    private let limit: Double
+    private var clockCorrection = 0.0
+    var finished: Bool { reverseIndex.map { $0 == 0 } ?? (time == field.end) }
+    var observer: Int { field.gyre ? 31 : 1 }
+    var rms: Double? {
+        let alive = points.indices.filter { !exited.contains($0) }
+        guard !alive.isEmpty else { return nil }
+        return sqrt(alive.reduce(0) { $0+simd_distance_squared(points[$1],initial[$1]) }/Double(alive.count))
+    }
+    init(field: PrescribedField, halfStep: Bool = false) {
         self.field = field
+        limit = halfStep ? 1.0/240 : 1.0/120
         if field.gyre {
             initial = (1...63).map { WorldPoint(1,Double($0)/64) }
         } else {
@@ -89,11 +112,21 @@ struct PrescribedSession2D {
         return p + (a+d+(b+c)*2)*(h/6)
     }
 
-    mutating func advance(to target: Double? = nil) throws {
+    mutating func reverse() {
+        guard reverseIndex == nil, !schedule.isEmpty else { return }
+        reverseIndex = schedule.count
+        history.removeAll(keepingCapacity:true)
+    }
+
+    /// Signed h evaluates each stage at t_end − s; the stored interval
+    /// supplies the exact endpoints, even for a clipped final interval.
+    @discardableResult mutating func advance(to target: Double? = nil) throws -> PrescribedInterval? {
         let stop = min(field.end,target ?? field.end)
-        guard time < stop else { return }
-        let remaining = stop-time, dt = min(1.0/120,remaining)
-        var count = max(1,Int(ceil(field.speedBound*256*dt)))
+        let backward = reverseIndex != nil
+        guard backward ? reverseIndex != 0 : time < stop else { return nil }
+        let saved = reverseIndex.map { schedule[$0-1] }
+        let remaining = stop-time, dt = saved.map { -$0.dt } ?? min(limit,remaining)
+        var count = saved?.count ?? max(1,Int(ceil(field.speedBound*256*dt)))
         while count <= 64 {
             let interval = PrescribedInterval(start:time,dt:dt,count:count)
             var trial = points, lost = exited, peak = 0.0
@@ -104,11 +137,29 @@ struct PrescribedSession2D {
                     if field.contains(q) { trial[i] = q } else { lost.insert(i) }
                 }
             }
-            if peak*interval.h > 0.5/128 { count *= 2; continue }
+            if peak*abs(interval.h) > 0.5/128 {
+                if backward { throw PrescribedFailure("Return stage exceeds the saved displacement limit") }
+                count *= 2; continue
+            }
+            let increment = dt-clockCorrection
+            let next = saved?.start ?? (dt == remaining ? stop : min(stop,time+increment))
+            if !lost.contains(observer) {
+                let p = points[observer], q = trial[observer], mid = (time+next)/2
+                let m = (p+q)/2
+                let local = try (field.velocity(m,next)-field.velocity(m,time))/dt
+                let convective = try field.gradient(m,mid)*field.velocity(m,mid)
+                let difference = try (field.velocity(q,next)-field.velocity(p,time))/dt
+                history.append(.init(time:backward ? reverseElapsed-dt : next,point:q,
+                                     local:local,convective:convective,difference:difference))
+            }
             points = trial; exited = lost
-            schedule.append(interval)
-            time = dt == remaining ? stop : time+dt
-            return
+            if backward { reverseIndex! -= 1; reverseElapsed -= dt }
+            else {
+                clockCorrection = next == stop ? 0 : (next-time)-increment
+                schedule.append(interval)
+            }
+            time = next
+            return interval
         }
         throw PrescribedFailure("Excessive stage speed at t=\(time) P; reduce the velocity.")
     }
