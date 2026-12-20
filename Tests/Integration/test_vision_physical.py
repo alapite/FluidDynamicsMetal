@@ -1,0 +1,14 @@
+"""V7 bounded stage/operator checks. Full endpoints live in slow_vision_physical.py."""
+try:
+    from .lab_harness import LabHarnessTestCase
+except ImportError:
+    from lab_harness import LabHarnessTestCase
+
+
+class VisionPhysicalTests(LabHarnessTestCase):
+    HARNESS = "VisionPhysicalHarness.swift"
+    TOPIC = "vision-physical"
+    EXTRA = ("PhysicalReference.swift",)
+
+    def test_operators(self):
+        self.assertIn("basis matrices", self.run_mode("operators"))

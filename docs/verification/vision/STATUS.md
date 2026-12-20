@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V6**. Started clean at `c913e25`, pushed through V4.
+- **Authorized endpoint:** **V7**. Started clean at `52354c8`, pushed through V6.
 - **V5 → V6:** `$RUN/V6.patch`; changed paths via `git diff --name-only c913e25 HEAD` (project, prescribed session, canvas, parser, shared renderer/state/shaders, native panels and controllers, harnesses, tests, README, contract and evidence). Next after authorization: `sed -n '/^## V7 /,/^## V8 /p' docs/plans/2026-12-19-visual-fluid-gap-closure.md`, then `docs/physical-2d-contract.md`.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
@@ -40,4 +40,11 @@
 | 6.3 Playground | 6.2 | PASS | `fe34ddc`, `a4c88e3` + `V6` | CPU/Metal, parser, native editing and roots passed | `.build/vision/V6/math.log`, `V6.md` | — |
 | 6.4 Ride and reverse | 6.3 | PASS | `a4c88e3`, `556c83e` + `V6` | Unsteady return, refinement and heat stencil passed | `.build/vision/V6/session1.log` | — |
 | V6 gate | 6.1–6.4 | PASS | `64bd8e4` + `V6` | Both builds, 84 state, 15 UI, 38 integration, 9 workspace/replay; prescribed ratio 1.0203 | `V6.md`, `.build/vision/V6/`, `$RUN/V6.patch` | V7.1 awaits authorization |
+| 7.1 Boundaries | V0 | ACTIVE | `52354c8` | F1–F3 preflight passed on AC power | `.build/vision/V7/before/` | Matrix and regression gate |
+| 7.2 Shear | 7.1 | TODO | — | — | — | Periodic reference |
+| 7.3 Couette | 7.1 | TODO | — | — | — | Moving wall |
+| 7.4 Cavity | 7.3 | TODO | — | — | — | Closed operator |
+| 7.5 Edge velocities | 7.4 | TODO | — | — | — | Stage times |
+| 7.6 Lamb–Oseen | 7.5 | TODO | — | — | — | Analytic vortex |
+| 7.7 Qualification | 7.1–7.6 | TODO | — | — | — | Slow benchmarks |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |

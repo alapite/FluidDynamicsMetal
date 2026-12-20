@@ -76,6 +76,17 @@ import Metal
 
     // MARK: shared GPU driver
 
+    /// Optional exact V7 comparison against the same driver in a V0 export.
+    func fixture(_ solver: PhysicalFluid2D, name: String) throws {
+        guard let root = ProcessInfo.processInfo.environment["PHYSICAL_FIXTURES"] else { return }
+        let path = URL(fileURLWithPath:root).appendingPathComponent(name)
+        var bytes = Data()
+        for b in [solver.u,solver.v,solver.cg,solver.history] {
+            bytes.append(b.contents().assumingMemoryBound(to:UInt8.self),count:b.length)
+        }
+        try bytes.write(to:path)
+    }
+
     /// Runs `solver` to `endTime` in command buffers of `chunk` steps; returns wall-clock seconds.
     @discardableResult
     func run(_ solver: PhysicalFluid2D, to endTime: Double, chunk: Int = 25, until stop: ((PhysicalRecord) -> Bool)? = nil,
@@ -115,6 +126,7 @@ import Metal
                         maxDivergence = max(maxDivergence, Double(r.divergenceRMS)) }
                 })
                 let state = solver.state, last = solver.latest, cg = solver.solver
+                try fixture(solver,name:"periodic-\(n)-\(nu)")
                 let t = Double(state.time)
                 require(abs(t - 1) < 1e-5, "Exact final time (\(t))")
                 let (u, v) = solver.faceValues()
@@ -158,6 +170,7 @@ import Metal
                 let solver = make(setup, endTime: 8)
                 let seconds = run(solver, to: 8, chunk: 200)
                 let state = solver.state, cg = solver.solver, t = Double(state.time)
+                try fixture(solver,name:"walls-\(solver.setup.ny)-\(solver.setup.initial)")
                 require(abs(t - 8) < 1e-4, "Exact final time (\(t))")
                 let (u, v) = solver.faceValues()
                 require((u + v).allSatisfy(\.isFinite), "Finite fields")

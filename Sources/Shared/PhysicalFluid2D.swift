@@ -64,7 +64,7 @@ struct PhysicalSetup: Equatable, Sendable {
 
     var dx: Double { lx / Double(nx) }
     var dy: Double { ly / Double(ny) }
-    var singular: Bool { x == .periodic }
+    var faces: PhysicalFaces? { PhysicalFaces(self) }
 }
 
 @MainActor
@@ -77,28 +77,40 @@ final class PhysicalFluid2D {
     /// φ = Δt p in four slots: 0 for the reset projection, 1–3 for the Runge–Kutta stages. Each stage's right-hand side
     /// is a fixed fraction of the step's divergence, so warm-starting every stage from its own last solution works.
     let phi: MTLBuffer, solid: MTLBuffer
+    private let warm: MTLBuffer
+    private let faces: PhysicalFaces
     /// Iteration cap of the reset projection, whose solve starts cold.
     static let coldIterations = 5000
     private let rhs: MTLBuffer, r: MTLBuffer, z: MTLBuffer, p: MTLBuffer, q: MTLBuffer
     /// Per-cell pressure operator (48 bytes per cell), rebuilt on reset from the mask and boundaries.
-    private let operatorCells: MTLBuffer
+    let operatorCells: MTLBuffer
     let params: MTLBuffer, cg: MTLBuffer, history: MTLBuffer
     private let pipelines: [String: MTLComputePipelineState]
     let cells: Int, uCount: Int, vCount: Int
+    #if VISION_TESTING
+    var captureProjection: ((MTLComputeCommandEncoder,Int,MTLBuffer,MTLBuffer) -> Void)?
+    #endif
 
     init?(metal: MetalDevice = .sharedInstance, setup: PhysicalSetup, historyCapacity: Int = 4096) {
+        guard let faces = setup.faces, (2...4096).contains(setup.nx), (2...4096).contains(setup.ny),
+              historyCapacity > 0, (1...Int(UInt32.max)).contains(setup.maxIterations),
+              [setup.dx,setup.dy,setup.courant,setup.diffusion,setup.tolerance].allSatisfy({ Float($0).isFinite && Float($0)>0 }),
+              setup.nu >= 0, Float(setup.nu).isFinite else { return nil }
+        self.faces = faces
         self.metal = metal; self.setup = setup; self.historyCapacity = historyCapacity
         cells = setup.nx * setup.ny; uCount = (setup.nx + 1) * setup.ny; vCount = setup.nx * (setup.ny + 1)
         let device = metal.device
         func make(_ count: Int, _ stride: Int = 4) -> MTLBuffer? { device.makeBuffer(length: max(16, count * stride), options: .storageModeShared) }
         guard let u = make(uCount), let v = make(vCount), let u0 = make(uCount), let v0 = make(vCount),
               let uTemp = make(uCount), let vTemp = make(vCount), let phi = make(4 * cells), let solid = make(cells, 1),
+              let warm = faces.singular ? make(4*cells) : phi,
               let rhs = make(cells), let r = make(cells), let z = make(cells), let p = make(cells), let q = make(cells),
               let operatorCells = make(cells, 48),
               let params = make(1, MemoryLayout<PhysicalParams>.stride), let cg = make(1, MemoryLayout<PhysicalCGState>.stride),
               let history = make(historyCapacity, MemoryLayout<PhysicalRecord>.stride) else { return nil }
         self.u = u; self.v = v; self.u0 = u0; self.v0 = v0; self.uTemp = uTemp; self.vTemp = vTemp
         self.phi = phi; self.solid = solid; self.rhs = rhs; self.r = r; self.z = z; self.p = p; self.q = q
+        self.warm = warm
         self.operatorCells = operatorCells; self.params = params; self.cg = cg; self.history = history
         var built: [String: MTLComputePipelineState] = [:]
         for name in ["physicalStageU", "physicalStageV", "physicalDivergence", "physicalCGSolve", "physicalBuildOperator",
@@ -109,7 +121,7 @@ final class PhysicalFluid2D {
         pipelines = built
     }
 
-    var allocatedBytes: Int { [u, v, u0, v0, uTemp, vTemp, phi, solid, rhs, r, z, p, q, operatorCells, params, cg, history].reduce(0) { $0 + $1.length } }
+    var allocatedBytes: Int { [u, v, u0, v0, uTemp, vTemp, phi, solid, rhs, r, z, p, q, operatorCells, params, cg, history].reduce(faces.singular ? warm.length : 0) { $0 + $1.length } }
 
     // MARK: CPU-visible state (shared storage; read only when the GPU is idle)
 
@@ -171,6 +183,7 @@ final class PhysicalFluid2D {
             vf[j * nx + i] = Float(value)
         } }
         memset(phi.contents(), 0, phi.length)
+        if faces.singular { memset(warm.contents(),0,warm.length) }
         memset(cg.contents(), 0, cg.length)
         memset(history.contents(), 0, history.length)
         // Probe faces nearest the probe point.
@@ -182,7 +195,7 @@ final class PhysicalFluid2D {
         P.endTime = Float(endTime); P.courant = Float(s.courant); P.diffusion = Float(s.diffusion)
         P.inletMean = Float(s.inletMean); P.tolerance = Float(s.tolerance); P.fluidCount = Float(fluid)
         P.probeU = UInt32(pj * (nx + 1) + pi); P.probeV = UInt32(vj * nx + vi)
-        P.singular = s.singular ? 1 : 0; P.maxIterations = UInt32(s.maxIterations)
+        P.singular = faces.singular ? 1 : 0; P.maxIterations = UInt32(s.maxIterations)
         params.contents().storeBytes(of: P, as: PhysicalParams.self)
         guard let encoder = command.makeComputeCommandEncoder() else { return }
         encoder.label = "Physical reset"
@@ -261,21 +274,25 @@ final class PhysicalFluid2D {
         let phiOffset = slot * cells * 4
         dispatch(encoder, "physicalDivergence", threads: cells) { e in
             e.setBuffer(self.params, offset: 0, index: 0); e.setBuffer(field.0, offset: 0, index: 1); e.setBuffer(field.1, offset: 0, index: 2)
-            e.setBuffer(self.solid, offset: 0, index: 3); e.setBuffer(self.rhs, offset: 0, index: 4); e.setBuffer(self.phi, offset: phiOffset, index: 5)
+            e.setBuffer(self.solid, offset: 0, index: 3); e.setBuffer(self.rhs, offset: 0, index: 4); e.setBuffer(self.warm, offset: phiOffset, index: 5)
         }
         var cap = UInt32(budget)
         encoder.setComputePipelineState(pipelines["physicalCGSolve"]!)
-        encoder.setBuffer(params, offset: 0, index: 0); encoder.setBuffer(rhs, offset: 0, index: 1); encoder.setBuffer(phi, offset: phiOffset, index: 2)
+        encoder.setBuffer(params, offset: 0, index: 0); encoder.setBuffer(rhs, offset: 0, index: 1); encoder.setBuffer(warm, offset: phiOffset, index: 2)
+        encoder.setBuffer(phi,offset:phiOffset,index:11)
         encoder.setBuffer(solid, offset: 0, index: 3); encoder.setBuffer(r, offset: 0, index: 4); encoder.setBuffer(z, offset: 0, index: 5)
         encoder.setBuffer(p, offset: 0, index: 6); encoder.setBuffer(q, offset: 0, index: 7); encoder.setBuffer(cg, offset: 0, index: 8)
         encoder.setBytes(&cap, length: 4, index: 9); encoder.setBuffer(operatorCells, offset: 0, index: 10)
         encoder.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1024, height: 1, depth: 1))
         for (name, count, buffer) in [("physicalCorrectU", uCount, field.0), ("physicalCorrectV", vCount, field.1)] {
             dispatch(encoder, name, threads: count) { e in
-                e.setBuffer(self.params, offset: 0, index: 0); e.setBuffer(self.phi, offset: phiOffset, index: 1)
+                e.setBuffer(self.params, offset: 0, index: 0); e.setBuffer(self.warm, offset: phiOffset, index: 1)
                 e.setBuffer(self.solid, offset: 0, index: 2); e.setBuffer(buffer, offset: 0, index: 3)
             }
         }
+        #if VISION_TESTING
+        captureProjection?(encoder,slot,field.0,field.1)
+        #endif
     }
     private func encodeDiagnostics(_ encoder: MTLComputeCommandEncoder, advance: Bool) {
         var capacity = UInt32(historyCapacity), flag: UInt32 = advance ? 1 : 0

@@ -65,6 +65,15 @@ Here **g** = (g, 0) is an optional uniform driving acceleration, used only by th
 
 ## Boundary conditions
 
+`PhysicalFaces` validates the combination before allocation. Raw x/y pairs
+`0/0`, `0/1`, `1/1` mean respectively all periodic, periodic x with fixed
+normal y faces, or fixed west / pressure outlet east / fixed south and north.
+Other combinations are refused unless explicitly listed below. Only the
+pressure outlet anchors the potential. A fixed face is imposed before D and
+excluded from G and the operator. For singular systems the published φ has
+zero fluid mean; G and warm starts use its pre-shift differences to avoid
+rounding both operands again. A body mask requires the inlet/outlet channel.
+
 | Boundary | u | v | p (φ) |
 |---|---|---|---|
 | Periodic | wrap | wrap | wrap |

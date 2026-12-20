@@ -127,6 +127,11 @@ kernel void physicalStageV(constant PhysicalParams &P [[buffer(0)]], constant St
 
 // MARK: projection
 
+// Optional diagnostic copy, encoded by the integration harness before the
+// next stage can reuse its input. Never reimpose a boundary during capture.
+kernel void physicalSnapshot(device const float *src [[buffer(0)]],device float *dst [[buffer(1)]],
+                             uint i [[thread_position_in_grid]]) { dst[i]=src[i]; }
+
 // Pressure-operator coefficients of cell (i, j): for each face, 1 when the neighbour couples (open face),
 // 2 for the Dirichlet outlet ghost (handled separately), 0 when closed.
 struct Coupling { float west, east, south, north, outlet; };
@@ -204,13 +209,14 @@ static float2 solveSum(float2 value, threadgroup float2 *scratch, uint tid) {
 
 // Jacobi-preconditioned conjugate gradients for K φ = rhs, run to convergence by ONE threadgroup of 1024 threads.
 // Device-memory barriers order the phases, so a solve is a single dispatch that stops at exactly the iteration where
-// RMS(r) ≤ tolerance, or at `cap` iterations (then counted unconverged). For singular systems (periodic x) the fluid
+// RMS(r) ≤ tolerance, or at `cap` iterations (then counted unconverged). For singular systems (no outlet) the fluid
 // mean of rhs is removed first. Uniform control flow: every thread computes the same α, β and stopping decision.
 kernel void physicalCGSolve(constant PhysicalParams &P [[buffer(0)]], device float *rhs [[buffer(1)]],
                             device float *phi [[buffer(2)]], device const uchar *solid [[buffer(3)]],
                             device float *r [[buffer(4)]], device float *z [[buffer(5)]], device float *p [[buffer(6)]],
                             device float *q [[buffer(7)]], device CGState &S [[buffer(8)]], constant uint &cap [[buffer(9)]],
-                            device const OperatorCell *cells [[buffer(10)]], uint tid [[thread_index_in_threadgroup]]) {
+                            device const OperatorCell *cells [[buffer(10)]], device float *gauged [[buffer(11)]],
+                            uint tid [[thread_index_in_threadgroup]]) {
     threadgroup float2 scratch[kSolveThreads];
     if (P.halted || P.finished) return;
     const int n = P.nx * P.ny;
@@ -259,6 +265,14 @@ kernel void physicalCGSolve(constant PhysicalParams &P [[buffer(0)]], device flo
             for (int k = int(tid); k < n; k += kSolveThreads) if (!solid[k]) p[k] = z[k] + beta * p[k];
             threadgroup_barrier(mem_flags::mem_device);
         }
+    }
+    // Publish a mean-zero potential. Keep the original difference pair for
+    // gradients and warm starts to avoid rounding both values a second time.
+    if (P.singular) {
+        float sum=0;
+        for (int k=int(tid);k<n;k+=kSolveThreads) if (!solid[k]) sum+=phi[k];
+        float offset=solveSum(float2(sum,0),scratch,tid).x/n_fluid;
+        for (int k=int(tid);k<n;k+=kSolveThreads) gauged[k]=solid[k] ? 0 : phi[k]-offset;
     }
     if (tid == 0) {
         S.rz = rz; S.rr = sums.y; S.iterations = iterations; S.solves += 1; S.totalIterations += iterations;

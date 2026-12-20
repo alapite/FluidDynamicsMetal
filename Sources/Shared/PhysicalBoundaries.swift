@@ -1,5 +1,25 @@
 import Foundation
 
+/// Correction boundary, ordered west/east/south/north. Only an outlet
+/// anchors pressure. Reject unsupported combinations before GPU allocation.
+struct PhysicalFaces: Equatable, Sendable {
+    enum Kind { case periodic, fixed, pressureOutlet }
+    let west, east, south, north: Kind
+    var singular: Bool { ![west,east,south,north].contains(.pressureOutlet) }
+    init?(_ s: PhysicalSetup) {
+        switch (s.x,s.y) {
+        case (.periodic,.periodic):
+            west = .periodic; east = .periodic; south = .periodic; north = .periodic
+        case (.periodic,.walls):
+            west = .periodic; east = .periodic; south = .fixed; north = .fixed
+        case (.inletOutlet,.walls):
+            west = .fixed; east = .pressureOutlet; south = .fixed; north = .fixed
+        default: return nil
+        }
+        if s.body != nil && east != .pressureOutlet { return nil }
+    }
+}
+
 // Fluid Lab F1–F3 presets for the physical 2D solver (docs/physical-2d-contract.md). Metal-free.
 
 enum PhysicalPresets {
