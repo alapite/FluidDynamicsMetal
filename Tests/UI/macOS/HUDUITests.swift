@@ -1774,6 +1774,28 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.checkBoxes["lab.grid.show"].value as? Int, 1, "Restart keeps the grid shown")
     }
 
+    func testPrescribedReturn() {
+        let id = "vision.prescribed."
+        XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout:10))
+        app.buttons["Pause simulation"].click()
+        let before = readout("stepCount")
+        app.buttons[id+"open"].click()
+        waitForText(id+"roots",containing:"centre")
+        app.buttons[id+"preset.4"].click()
+        waitForText(id+"question",containing:"stripe")
+        app.buttons[id+"step"].click()
+        app.radioButtons["Ride parcel"].click()
+        waitForText(id+"probe",containing:"Parcel")
+        app.buttons[id+"reverse"].click()
+        waitForText(id+"error",containing:"Survivor RMS")
+        app.buttons[id+"preset.1"].click()
+        waitForText(id+"roots",containing:"saddle")
+        app.buttons[id+"apply"].click()
+        waitForText(id+"roots",containing:"saddle")
+        app.buttons[id+"close"].click()
+        XCTAssertEqual(readout("stepCount"),before)
+    }
+
     func testInkPlaybackAndEngraving() {
         XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout:10))
         app.buttons["Pause simulation"].click()

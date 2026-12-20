@@ -5,6 +5,30 @@ import simd
 /// Visual-mathematics plan V1: geometry, the allocation seam, the capability table, one input owner and
 /// release without reset. Pure state; the GPU side is checked by Tests/Integration/test_vision_workspace.py.
 final class VisionWorkspaceTests: XCTestCase {
+    func testPrescribedIsIndependentOfTeachingSteps() throws {
+        var s = SimulationState()
+        XCTAssertTrue(s.consumeStep())
+        s.openPrescribed()
+        XCTAssertEqual(s.labSession,.prescribed)
+        XCTAssertFalse(s.acceptsInput)
+        XCTAssertFalse(s.offersPhysical)
+        XCTAssertFalse(s.offersProbe)
+        XCTAssertEqual(LabPanelModel(state:s).sections.map(\.id),["vision.prescribed"])
+        var run = PrescribedSession2D(field:.rotation)
+        try run.advance(to:0.003)
+        XCTAssertEqual(run.time,0.003)
+        XCTAssertEqual(run.history.count,1)
+        XCTAssertEqual(s.stepCount,1)
+        run.reverse(); try run.advance()
+        XCTAssertEqual(run.time,0)
+        XCTAssertTrue(run.finished)
+        XCTAssertEqual(MemoryLayout<SIMD4<Float>>.stride,16)
+        XCTAssertThrowsError(try VelocityExpression("x/0"))
+        let expression = try VelocityExpression("-x^2+cos(π)+y*t")
+        XCTAssertEqual(try expression.evaluate([1,2],3),4,accuracy:1e-6)
+        s.selectMode(.experiment(.advection))
+        XCTAssertFalse(s.prescribed.shows)
+    }
     func testPlaybackAndInkIdentity() {
         var s = SimulationState()
         s.setPlayback(4)

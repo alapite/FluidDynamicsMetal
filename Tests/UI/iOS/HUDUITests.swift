@@ -338,6 +338,29 @@ final class HUDUITests: XCTestCase {
         waitForLabel("lab.grid.whyText", containing: "within a few percent")
     }
 
+    func testPrescribedReturn() {
+        let id = "vision.prescribed."
+        XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout:15))
+        tap(app.buttons["Pause simulation"])
+        let before = app.staticTexts["stepCount"].label
+        tap(app.buttons[id+"open"])
+        waitForLabel(id+"roots",containing:"centre")
+        tap(app.buttons[id+"preset.4"])
+        waitForLabel(id+"question",containing:"stripe")
+        tap(app.buttons[id+"step"])
+        let control = app.segmentedControls[id+"observer"]
+        reveal(control); control.buttons["Ride parcel"].tap()
+        waitForLabel(id+"probe",containing:"Parcel")
+        tap(app.buttons[id+"reverse"])
+        waitForLabel(id+"error",containing:"Survivor RMS")
+        tap(app.buttons[id+"preset.1"])
+        waitForLabel(id+"roots",containing:"saddle")
+        tap(app.buttons[id+"apply"])
+        waitForLabel(id+"roots",containing:"saddle")
+        tap(app.buttons[id+"close"])
+        XCTAssertEqual(app.staticTexts["stepCount"].label,before)
+    }
+
     func testInkPlaybackAndEngraving() {
         XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout:15))
         tap(app.buttons["Pause simulation"])
