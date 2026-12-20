@@ -273,10 +273,14 @@ final class PhysicalChecks: LabCheck {
             require(abs(actual.reduce(0,+)-expected)<1e-4,"constant mode")
         }
         for (slot,pair) in snapshots.enumerated() {
+            let stageTime = slot == 0 ? 0.0 : slot == 2 && s.integrator == .rk3 ? 0.0005 : 0.001
             func u(_ i: Int,_ j: Int) -> Double { Double(pair[0][j*(w+1)+(s.x == .periodic ? i%w : i)]) }
             func v(_ i: Int,_ j: Int) -> Double { Double(pair[1][(s.y == .periodic ? j%h : j)*w+i]) }
             var flux = 0.0, integral = 0.0, square = 0.0
             for j in 0..<h {
+                if s.x == .prescribed {
+                    for i in 0...w { require(abs(u(i,j)-(0.5+stageTime))<2e-6,"stage u \(slot)") }
+                }
                 if s.x == .walls { require(u(0,j) == 0 && u(w,j) == 0,"closed sides") }
                 flux += (u(w,j)-u(0,j))*s.dy
                 if s.x == .inletOutlet {
@@ -289,6 +293,9 @@ final class PhysicalChecks: LabCheck {
                 }
             }
             for i in 0..<w {
+                if s.y == .prescribed {
+                    for j in 0...h { require(abs(v(i,j)-(-0.25+2*stageTime))<2e-6,"stage v \(slot)") }
+                }
                 flux += (v(i,h)-v(i,0))*s.dx
                 if s.y == .walls { require(v(i,0) == 0 && v(i,h) == 0,"wall normal") }
             }
@@ -301,7 +308,8 @@ final class PhysicalChecks: LabCheck {
         }
     }
     func operators() throws {
-        require(MemoryLayout<PhysicalParams>.stride == 112 && MemoryLayout<PhysicalRecord>.stride == 64,"ABI")
+        require(MemoryLayout<PhysicalParams>.stride == 128 && MemoryLayout<PhysicalParams>.offset(of:\.edge) == 112 &&
+                MemoryLayout<PhysicalRecord>.stride == 64,"ABI")
         for (x,y) in [(4,5),(8,8)] {
             var s = PhysicalSetup(nx:x,ny:y,lx:1,ly:1,x:.periodic,y:.periodic,nu:0.1,initial:.taylorGreen)
             for scheme in [PhysicalSetup.Integrator.rk2,.rk3] {
@@ -311,6 +319,17 @@ final class PhysicalChecks: LabCheck {
                 try check(s)
                 s.lid = 1; try check(s); s.lid = 0
                 s.x = .walls; s.lid = 1; try check(s); s.lid = 0
+                var edge = PhysicalSetup(nx:x,ny:y,lx:1,ly:1,x:.prescribed,y:.prescribed,nu:0.1,initial:.translation,integrator:scheme,edge:.translation)
+                try check(edge)
+                let sim = make(edge,to:0.123)
+                run(sim,to:0.123)
+                let ghost = try ghosts(sim)
+                require(sim.state.flux == 0 && sim.state.absoluteFlux>0 && abs(ghost[0].y-0.623)<1e-5 &&
+                        abs(ghost[0].w+0.004)<1e-5,"time-dependent ghosts")
+                edge.edge = .unbalanced
+                let invalid = make(edge,to:1)
+                require(invalid.state.haltReason == 3 && invalid.solver.solves == 0 && abs(invalid.state.flux+1)<1e-6 &&
+                        invalid.haltDescription?.contains("flux") == true,"incompatible flux erased")
                 s.x = .inletOutlet; s.inletMean = 0.1; s.initial = .inletProfile(perturbation:0)
                 try check(s)
             }

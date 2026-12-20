@@ -14,9 +14,15 @@ struct PhysicalParams {
     float initialDt, fluidCount, previousDt, lid; // 64: upper-wall tangential speed at offset 76
     uint halted, haltReason, probeU, probeV;      // 80: haltReason 1 non-finite rate, 2 Δt collapse
     uint step, singular, maxIterations, finished; // 96: finished once t reaches endTime (all work stops)
+    int edge; float referenceSpeed, flux, absoluteFlux; // 112: prescribed x=3 and y=2
 };
 
-struct StageWeights { float base, current; };     // out = base·u₀ + current·(u + Δt N(u))
+struct StageWeights { float base, current, inputOffset, outputOffset; };
+
+inline float2 edgeValue(PhysicalParams P,float2 p,float t) {
+    if (P.edge==1) return float2(0.5f+t,-0.25f+2*t);
+    return float2(p.x==0 ? 1.f : 0.f,0); // intentionally incompatible test datum
+}
 
 struct CGState {
     float rz, rr;                                 // 0
@@ -43,7 +49,7 @@ struct Grid {
     int wrapY(int j) const { return (j % P.ny + P.ny) % P.ny; }
     bool isSolid(int i, int j) const {
         if (P.bcx == 0) i = wrapX(i); else if (i < 0 || i >= P.nx) return P.bcx==2;
-        if (P.bcy == 0) j = wrapY(j); else if (j < 0 || j >= P.ny) return true;   // beyond a wall
+        if (P.bcy == 0) j = wrapY(j); else if (j < 0 || j >= P.ny) return P.bcy==1;
         return solid[j * P.nx + i] != 0;
     }
     // u-face (i, j) is blocked when an adjacent cell is solid.
@@ -59,6 +65,12 @@ struct Grid {
     // u at any integer (i, j), applying periodic wrap or the boundary ghosts of the contract.
     // No recursion (Metal does not support it): ghosts resolve to a sign and an interior index.
     float U(device const float *u, int i, int j) const {
+        if (P.bcy==2) {
+            int x=clamp(i,0,P.nx);
+            float a=u[clamp(j,0,P.ny-1)*(P.nx+1)+x];
+            if (j<0 || j>=P.ny) return 2*edgeValue(P,float2(x*P.dx,j<0 ? 0.f : P.ny*P.dy),P.time).x-a;
+            return a;
+        }
         float sign = 1.0f;
         bool top = P.bcy == 1 && j >= P.ny;
         if (P.bcy == 0) j = wrapY(j);
@@ -73,6 +85,12 @@ struct Grid {
         return top ? 2*P.lid+value : value;
     }
     float V(device const float *v, int i, int j) const {
+        if (P.bcx==3) {
+            int y=clamp(j,0,P.ny);
+            float b=v[y*P.nx+clamp(i,0,P.nx-1)];
+            if (i<0 || i>=P.nx) return 2*edgeValue(P,float2(i<0 ? 0.f : P.nx*P.dx,y*P.dy),P.time).y-b;
+            return b;
+        }
         float sign = 1.0f;
         if (P.bcx == 0) i = wrapX(i);
         else if (i < 0) { sign = -1.0f; i = 0; }                                       // inlet: v = 0 at x = 0
@@ -93,8 +111,13 @@ kernel void physicalStageU(constant PhysicalParams &P [[buffer(0)]], constant St
     if (P.halted || P.finished) return;
     int stride = P.nx + 1;
     if (id >= uint(stride * P.ny)) return;
+    if (W.current==0) { out[id]=u0[id]; return; }
     int i = int(id) % stride, j = int(id) / stride;
     Grid g{P, solid};
+    g.P.time += W.inputOffset*P.dt;
+    if (P.bcx==3 && (i==0 || i==P.nx)) {
+        out[id]=edgeValue(P,float2(i*P.dx,(j+0.5f)*P.dy),P.time+W.outputOffset*P.dt).x; return;
+    }
     if ((P.bcx == 0 && i == P.nx) || g.uBlocked(i, j)) { out[id] = 0.0f; return; }
     if (P.bcx == 1 && i == 0) { out[id] = g.inlet(j); return; }
     float c = g.U(u, i, j);
@@ -114,8 +137,13 @@ kernel void physicalStageV(constant PhysicalParams &P [[buffer(0)]], constant St
                            device float *out [[buffer(6)]], uint id [[thread_position_in_grid]]) {
     if (P.halted || P.finished) return;
     if (id >= uint(P.nx * (P.ny + 1))) return;
+    if (W.current==0) { out[id]=v0[id]; return; }
     int i = int(id) % P.nx, j = int(id) / P.nx;
     Grid g{P, solid};
+    g.P.time += W.inputOffset*P.dt;
+    if (P.bcy==2 && (j==0 || j==P.ny)) {
+        out[id]=edgeValue(P,float2((i+0.5f)*P.dx,j*P.dy),P.time+W.outputOffset*P.dt).y; return;
+    }
     if ((P.bcy == 0 && j == P.ny) || g.vBlocked(i, j)) { out[id] = 0.0f; return; }
     float c = g.V(v, i, j);
     float vn = 0.5f * (c + g.V(v, i, j + 1)), vs = 0.5f * (g.V(v, i, j - 1) + c);
@@ -148,11 +176,11 @@ struct Coupling { float west, east, south, north, outlet; };
 static Coupling coupling(Grid g, int i, int j) {
     PhysicalParams P = g.P;
     Coupling k{0, 0, 0, 0, 0};
-    bool westBoundary = P.bcx == 1 && i == 0, eastBoundary = P.bcx == 1 && i == P.nx - 1;
+    bool westBoundary = P.bcx != 0 && i == 0, eastBoundary = P.bcx != 0 && i == P.nx - 1;
     k.west = (!westBoundary && !g.isSolid(i - 1, j)) ? 1.0f : 0.0f;                    // inlet: Neumann
-    if (eastBoundary) k.outlet = 1.0f; else k.east = g.isSolid(i + 1, j) ? 0.0f : 1.0f;
-    k.south = (P.bcy == 1 && j == 0) || g.isSolid(i, j - 1) ? 0.0f : 1.0f;
-    k.north = (P.bcy == 1 && j == P.ny - 1) || g.isSolid(i, j + 1) ? 0.0f : 1.0f;
+    if (eastBoundary) k.outlet = P.bcx==1 ? 1.0f : 0.f; else k.east = g.isSolid(i + 1, j) ? 0.0f : 1.0f;
+    k.south = (P.bcy != 0 && j == 0) || g.isSolid(i, j - 1) ? 0.0f : 1.0f;
+    k.north = (P.bcy != 0 && j == P.ny - 1) || g.isSolid(i, j + 1) ? 0.0f : 1.0f;
     return k;
 }
 // rhs = −D ũ on fluid cells (so K φ = rhs gives D(ũ − Gφ) = 0). Also rescales the stage's warm start.
@@ -171,6 +199,26 @@ kernel void physicalDivergence(constant PhysicalParams &P [[buffer(0)]], device 
 }
 
 constant uint kSolveThreads = 1024;
+
+kernel void physicalCheckFlux(device PhysicalParams &P [[buffer(0)]], device const float *u [[buffer(1)]],
+                              device const float *v [[buffer(2)]],uint id [[thread_position_in_grid]]) {
+    if (id || P.halted || P.finished) return;
+    float f=0, magnitude=0;
+    for (int j=0;j<P.ny;j++) {
+        int k=j*(P.nx+1);
+        f+=(u[k+P.nx]-u[k])*P.dy;
+        magnitude+=(abs(u[k])+abs(u[k+P.nx]))*P.dy;
+    }
+    for (int i=0;i<P.nx;i++) {
+        float a=v[i], b=v[P.nx*P.ny+i];
+        f+=(b-a)*P.dx; magnitude+=(abs(a)+abs(b))*P.dx;
+    }
+    P.flux=f; P.absoluteFlux=magnitude;
+    float perimeter=2*(P.nx*P.dx+P.ny*P.dy);
+    if (!isfinite(f) || abs(f)>1e-6f*max(magnitude,P.referenceSpeed*perimeter)) {
+        P.halted=1; P.haltReason=3;
+    }
+}
 
 // Pressure operator of one fluid cell, precomputed once per reset by physicalBuildOperator:
 // (K x)_c = Σ_f coef_f (x_c − x_nb(f)) + extra·x_c, preconditioner 1 / (Σ coef + extra). GPU ABI: 48 bytes.
@@ -300,7 +348,7 @@ kernel void physicalCorrectU(constant PhysicalParams &P [[buffer(0)]], device co
     if (id >= uint(stride * P.ny)) return;
     int i = int(id) % stride, j = int(id) / stride;
     Grid g{P, solid};
-    if (g.uBlocked(i, j) || (P.bcx == 0 && i == P.nx) || (P.bcx == 1 && i == 0)) return;
+    if (g.uBlocked(i, j) || (P.bcx != 1 && i == P.nx) || (P.bcx != 0 && i == 0)) return;
     float east, west;
     if (P.bcx == 1 && i == P.nx) { west = phi[j * P.nx + P.nx - 1]; east = -west; }         // outlet φ = 0
     else { east = phi[j * P.nx + (P.bcx == 0 ? g.wrapX(i) : i)]; west = phi[j * P.nx + (P.bcx == 0 ? g.wrapX(i - 1) : i - 1)]; }
@@ -314,7 +362,7 @@ kernel void physicalCorrectV(constant PhysicalParams &P [[buffer(0)]], device co
     if (id >= uint(P.nx * (P.ny + 1))) return;
     int i = int(id) % P.nx, j = int(id) / P.nx;
     Grid g{P, solid};
-    if (g.vBlocked(i, j) || (P.bcy == 0 && j == P.ny)) return;
+    if (g.vBlocked(i, j) || j == P.ny || (P.bcy != 0 && j == 0)) return;
     float north = phi[(P.bcy == 0 ? g.wrapY(j) : j) * P.nx + i], south = phi[(P.bcy == 0 ? g.wrapY(j - 1) : j - 1) * P.nx + i];
     v[id] -= (north - south) / P.dy;
 }

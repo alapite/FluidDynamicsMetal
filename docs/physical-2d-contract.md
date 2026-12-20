@@ -79,6 +79,7 @@ rounding both operands again. A body mask requires the inlet/outlet channel.
 | Periodic | wrap | wrap | wrap |
 | Moving upper wall (y policy 1) | ghost u = 2 U_lid − u | zero | Neumann |
 | Closed sides (2/1) | zero, including lid corners | ghost v = −v | Neumann |
+| Prescribed edges (3/2) | fixed west/east, reflected about specified south/north value | fixed south/north, reflected about specified west/east value | Neumann |
 | No-slip wall at y = 0 or Ly | ghost u = −u (zero at the wall) | v = 0 on the wall face | Neumann (no wall-face term) |
 | Inlet x = 0 (channel) | u = 6U y(H−y)/H² at face centres, fixed | ghost v = −v (zero at the inlet) | Neumann |
 | Pressure outlet x = Lx | face updated by momentum with ghost u = u (zero gradient), then corrected | ghost v = v | Dirichlet: φ = 0 on the outlet face (ghost φ = −φ) |
@@ -86,6 +87,7 @@ rounding both operands again. A body mask requires the inlet/outlet channel.
 
 - **Solid mask.** A cell is solid when its centre lies inside the body. A face is blocked when either adjacent cell is solid, so there is no flux through the body (no penetration). Tangential no-slip is enforced by the zero blocked faces, which makes the body a first-order staircase.
 - **Pressure operator.** The Laplacian couples a fluid cell only through open faces; the outlet face uses its Dirichlet ghost.
+- **Specified velocities.** Impose reset at t=0. For RK2 use input/output offsets (0,1), (1,1); for SSP-RK3 use (0,1), (1,½), (½,1), multiplied by the actual clipped Δt. Ghost = twice the analytic tangential value minus the interior value. Before every singular solve with prescribed data integrate all four normal faces with outward signs. Report raw flux F and halt before mean removal if |F| exceeds 10⁻⁶ max(absolute flux integral, U_ref × perimeter).
 
 ## Diagnostics (per step, on the GPU)
 

@@ -7,6 +7,8 @@ struct PhysicalFaces: Equatable, Sendable {
     let west, east, south, north: Kind
     var singular: Bool { ![west,east,south,north].contains(.pressureOutlet) }
     init?(_ s: PhysicalSetup) {
+        guard (s.edge != .none) == (s.x == .prescribed && s.y == .prescribed),
+              Float(s.referenceSpeed).isFinite, Float(s.referenceSpeed)>0 else { return nil }
         guard Float(s.lid).isFinite, s.lid == 0 || (s.y == .walls && s.x != .inletOutlet) else { return nil }
         switch (s.x,s.y) {
         case (.periodic,.periodic):
@@ -16,6 +18,8 @@ struct PhysicalFaces: Equatable, Sendable {
         case (.inletOutlet,.walls):
             west = .fixed; east = .pressureOutlet; south = .fixed; north = .fixed
         case (.walls,.walls):
+            west = .fixed; east = .fixed; south = .fixed; north = .fixed
+        case (.prescribed,.prescribed):
             west = .fixed; east = .fixed; south = .fixed; north = .fixed
         default: return nil
         }

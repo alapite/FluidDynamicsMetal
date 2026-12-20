@@ -5,7 +5,7 @@ import simd
 // solver: Float32 staggered faces, conservative centred fluxes, projected Runge–Kutta and a CG pressure solve
 // with matched operators. Explicit units: lengths L, times T, ν in L²/T, density 1.
 
-/// GPU ABI: matches `PhysicalParams` in Physical2D.metal (112 bytes).
+/// GPU ABI: matches `PhysicalParams` in Physical2D.metal (128 bytes).
 struct PhysicalParams {
     var nx: Int32 = 0, ny: Int32 = 0, bcx: Int32 = 0, bcy: Int32 = 0
     var dx: Float = 0, dy: Float = 0, nu: Float = 0, gx: Float = 0
@@ -14,6 +14,7 @@ struct PhysicalParams {
     var initialDt: Float = 0, fluidCount: Float = 0, previousDt: Float = 0, lid: Float = 0
     var halted: UInt32 = 0, haltReason: UInt32 = 0, probeU: UInt32 = 0, probeV: UInt32 = 0
     var step: UInt32 = 0, singular: UInt32 = 0, maxIterations: UInt32 = 0, finished: UInt32 = 0
+    var edge: Int32 = 0, referenceSpeed: Float = 1, flux: Float = 0, absoluteFlux: Float = 0
 }
 
 /// GPU ABI: matches `PhysicalRecord` in Physical2D.metal (16 floats). One per completed step.
@@ -32,8 +33,9 @@ struct PhysicalCGState {
 
 /// One physical experiment's numerical setup. Every field has explicit units.
 struct PhysicalSetup: Equatable, Sendable {
-    enum XBoundary: Int32, Sendable { case periodic = 0, inletOutlet = 1, walls = 2 }
-    enum YBoundary: Int32, Sendable { case periodic = 0, walls = 1 }
+    enum XBoundary: Int32, Sendable { case periodic = 0, inletOutlet = 1, walls = 2, prescribed = 3 }
+    enum YBoundary: Int32, Sendable { case periodic = 0, walls = 1, prescribed = 2 }
+    enum Edge: Int32, Sendable { case none, translation, unbalanced }
     enum Integrator: String, Sendable { case rk2 = "RK2", rk3 = "RK3" }
     enum Initial: Equatable, Sendable {
         /// u = sin x cos y, v = −cos x sin y.
@@ -41,6 +43,7 @@ struct PhysicalSetup: Equatable, Sendable {
         case rest
         case shear(Double)
         case linear
+        case translation
         /// u = g y(H − y)/(2ν), the steady channel profile.
         case poiseuille
         /// The parabolic inlet profile everywhere, projected, plus a small fixed asymmetric v bump.
@@ -64,6 +67,8 @@ struct PhysicalSetup: Equatable, Sendable {
     var maxIterations = 200
     /// Point (L) whose nearest u- and v-faces are recorded every step.
     var probe = SIMD2<Double>(0, 0)
+    var edge = Edge.none
+    var referenceSpeed = 1.0
 
     var dx: Double { lx / Double(nx) }
     var dy: Double { ly / Double(ny) }
@@ -117,7 +122,7 @@ final class PhysicalFluid2D {
         self.operatorCells = operatorCells; self.params = params; self.cg = cg; self.history = history
         var built: [String: MTLComputePipelineState] = [:]
         for name in ["physicalStageU", "physicalStageV", "physicalDivergence", "physicalCGSolve", "physicalBuildOperator",
-                     "physicalCorrectU", "physicalCorrectV", "physicalTimeStep", "physicalDiagnostics"] {
+                     "physicalCorrectU", "physicalCorrectV", "physicalTimeStep", "physicalDiagnostics", "physicalCheckFlux"] {
             guard let pipeline = try? metal.createComputePipeline(computeFunctionName: name) else { return nil }
             built[name] = pipeline
         }
@@ -140,6 +145,7 @@ final class PhysicalFluid2D {
         switch state.haltReason {
         case 1: return "Stopped: the velocity became non-finite, so the time step could not be chosen."
         case 2: return "Stopped: the stable time step collapsed below 10⁻⁷ of its initial value."
+        case 3: return "Stopped: incompatible prescribed boundary flux \(state.flux) L²/T."
         default: return nil
         }
     }
@@ -168,6 +174,7 @@ final class PhysicalFluid2D {
             case .rest: value = 0
             case .shear: value = tanh(30*(y < 0.5 ? y-0.25 : 0.75-y))
             case .linear: value = s.lid*y/h
+            case .translation: value = 0.5
             case .poiseuille: value = s.gx * y * (h - y) / (2 * s.nu)
             case .inletProfile: value = 6 * s.inletMean * y * (h - y) / (h * h)
             }
@@ -179,6 +186,7 @@ final class PhysicalFluid2D {
             switch s.initial {
             case .taylorGreen: value = -cos(x) * sin(y)
             case .shear(let delta): value = delta*sin(2 * .pi*x)
+            case .translation: value = -0.25
             case .inletProfile(let amplitude):
                 // Fixed asymmetric bump behind the body: breaks the mirror symmetry the same way every run.
                 let c = (s.body?.center ?? SIMD2(lx: s.lx, ly: s.ly)) + SIMD2(1.0 * (s.body?.diameter ?? 0.1), 0)
@@ -199,6 +207,7 @@ final class PhysicalFluid2D {
         P.nx = Int32(nx); P.ny = Int32(ny); P.bcx = s.x.rawValue; P.bcy = s.y.rawValue
         P.dx = Float(dx); P.dy = Float(dy); P.nu = Float(s.nu); P.gx = Float(s.gx)
         P.lid = Float(s.lid)
+        P.edge = s.edge.rawValue; P.referenceSpeed = Float(s.referenceSpeed)
         P.endTime = Float(endTime); P.courant = Float(s.courant); P.diffusion = Float(s.diffusion)
         P.inletMean = Float(s.inletMean); P.tolerance = Float(s.tolerance); P.fluidCount = Float(fluid)
         P.probeU = UInt32(pj * (nx + 1) + pi); P.probeV = UInt32(vj * nx + vi)
@@ -262,14 +271,16 @@ final class PhysicalFluid2D {
     /// out = base·b + current·(c + Δt N(c)). `zeroDt` imposes boundary values without advancing.
     private func encodeStage(_ encoder: MTLComputeCommandEncoder, weights: (Double, Double), base: (MTLBuffer, MTLBuffer),
                              current: (MTLBuffer, MTLBuffer), output: (MTLBuffer, MTLBuffer), zeroDt: Bool = false) {
-        var w = SIMD2<Float>(Float(weights.0), Float(weights.1))
-        var P = state
-        if zeroDt { P.dt = 0 }
+        // z/w: times of the input and projected result in fractions of this
+        // GPU step. A copy must preserve previously imposed faces verbatim.
+        let first = weights.0 == 0
+        var w = SIMD4<Float>(Float(weights.0),Float(weights.1),
+                            first ? 0 : weights.0 == 1.0/3 ? 0.5 : 1,
+                            zeroDt ? 0 : weights.0 == 0.75 ? 0.5 : 1)
         for (name, count, b, out) in [("physicalStageU", uCount, base.0, output.0), ("physicalStageV", vCount, base.1, output.1)] {
             dispatch(encoder, name, threads: count) { e in
-                if zeroDt { e.setBytes(&P, length: MemoryLayout<PhysicalParams>.stride, index: 0) }
-                else { e.setBuffer(self.params, offset: 0, index: 0) }
-                e.setBytes(&w, length: 8, index: 1)
+                e.setBuffer(self.params, offset: 0, index: 0)
+                e.setBytes(&w, length: 16, index: 1)
                 e.setBuffer(b, offset: 0, index: 2); e.setBuffer(current.0, offset: 0, index: 3); e.setBuffer(current.1, offset: 0, index: 4)
                 e.setBuffer(self.solid, offset: 0, index: 5); e.setBuffer(out, offset: 0, index: 6)
             }
@@ -279,6 +290,11 @@ final class PhysicalFluid2D {
     /// at most `budget` iterations; one threadgroup) and corrects ũ −= Gφ.
     private func encodeProjection(_ encoder: MTLComputeCommandEncoder, _ field: (MTLBuffer, MTLBuffer), slot: Int, budget: Int) {
         let phiOffset = slot * cells * 4
+        if setup.edge != .none {
+            dispatch(encoder,"physicalCheckFlux",threads:1) { e in
+                e.setBuffer(self.params,offset:0,index:0); e.setBuffer(field.0,offset:0,index:1); e.setBuffer(field.1,offset:0,index:2)
+            }
+        }
         dispatch(encoder, "physicalDivergence", threads: cells) { e in
             e.setBuffer(self.params, offset: 0, index: 0); e.setBuffer(field.0, offset: 0, index: 1); e.setBuffer(field.1, offset: 0, index: 2)
             e.setBuffer(self.solid, offset: 0, index: 3); e.setBuffer(self.rhs, offset: 0, index: 4); e.setBuffer(self.warm, offset: phiOffset, index: 5)
