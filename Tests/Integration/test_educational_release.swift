@@ -300,11 +300,14 @@ import simd
             let bytes = imageBytes(target)
             let expected: [UInt8] = field == .density ? [0,0,0,255] : field == .velocity ? [46,5,23,255] : [224,224,224,255]
             for channel in 0..<4 { require(abs(Int(bytes[channel]) - Int(expected[channel])) <= 1, "Neutral zero display \(field)") }
-            close(buffer(visualization.statistics), [0, 1e-5, 1e-5, 1e-5], "Finite zero statistics", absolute: 1e-7)
+            // V4 appends a float4 containing the optional dye maximum and three zero lanes.
+            close(buffer(visualization.statistics), [0, 1e-5, 1e-5, 1e-5, 0, 0, 0, 0], "Finite zero statistics", absolute: 1e-7)
         }
         // These concentrations exercise black, both sides of the palette midpoint, and bright dye.
         let concentrations: [Float] = [0, 0.01, 0.125, 1, 4]
         fill(sim.density.ping) { x, _ in [concentrations[min(x / 51, 4)], 0] }
+        _ = command { visualization.encodeStatistics(command:$0,simulation:sim,includeDye:true) }
+        close(buffer(visualization.statistics), [0, 1e-5, 1e-5, 1e-5, 4, 0, 0, 0], "Dye peak statistics", absolute: 1e-7)
         _ = draw(sim, target, .density)
         let dyePixels = imageBytes(target)
         var lastBrightness = -1
