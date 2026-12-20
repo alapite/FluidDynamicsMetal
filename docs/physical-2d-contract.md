@@ -127,6 +127,26 @@ The F4 geometry follows the Schäfer–Turek 2D benchmark (1996). With mean spee
 
 ## Results (verified, December 2026)
 
+V7 offers exactly these additional settings. All three finished with zero
+unconverged solves. Times are physical T, velocities L/T. Diagnostics use
+the unused inlet lane for Eᵥ only in shear; the session reports no inflow.
+
+| Setting | Endpoint | Verification |
+|---|---:|---|
+| Periodic shear 256², δ=0.05 | 1 | Eᵥ relative errors 0.1052%, 0.3795% at 0.25, 0.5; final RMS divergence 1.98e−5 T⁻¹ |
+| Couette 64² from rest, U=1, ν=0.1 | 8 | Relative L2 0.0001154 against transient at 1 and 0.0003062 against steady at 8; zero divergence |
+| Isolated Lamb–Oseen 256² | 1 | Maximum relative velocity L2 0.000201 and peak curl error 0.547%; RMS divergence below 1e−6 T⁻¹ |
+
+Run after the Mac build, serially:
+
+```bash
+python3 -m unittest discover -s Tests/Integration -p 'slow_vision_physical.py' -v
+python3 -m unittest discover -s Tests/Integration -p 'test_lab_physical.py' -v
+```
+
+The first command also tests the unqualified cavity and currently returns
+failure for its Ghia refinement criterion. See [V7](verification/vision/V7.md).
+
 Logs are in `docs/verification/fluid-lab/logs/lab-physical-*.log`.
 
 - **F1** Double reference: second order; Heun diffusion limit 0.5, SSP-RK3 0.628.

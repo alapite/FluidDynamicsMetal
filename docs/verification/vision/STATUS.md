@@ -2,7 +2,7 @@
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
 - **Authorized endpoint:** **V7**. Started clean at `52354c8`, pushed through V6.
-- **V5 → V6:** `$RUN/V6.patch`; changed paths via `git diff --name-only c913e25 HEAD` (project, prescribed session, canvas, parser, shared renderer/state/shaders, native panels and controllers, harnesses, tests, README, contract and evidence). Next after authorization: `sed -n '/^## V7 /,/^## V8 /p' docs/plans/2026-12-19-visual-fluid-gap-closure.md`, then `docs/physical-2d-contract.md`.
+- **V6 → V7:** `$RUN/V7.patch`; changed paths via `git diff --name-only 52354c8 HEAD`. [V7 evidence](V7.md). Cavity remains harness-only.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
 - **Host:** Apple M3 Pro, macOS 27.2.1, Xcode 27.3, Swift 6.4.4
@@ -41,10 +41,10 @@
 | 6.4 Ride and reverse | 6.3 | PASS | `a4c88e3`, `556c83e` + `V6` | Unsteady return, refinement and heat stencil passed | `.build/vision/V6/session1.log` | — |
 | V6 gate | 6.1–6.4 | PASS | `64bd8e4` + `V6` | Both builds, 84 state, 15 UI, 38 integration, 9 workspace/replay; prescribed ratio 1.0203 | `V6.md`, `.build/vision/V6/`, `$RUN/V6.patch` | V7.1 awaits authorization |
 | 7.1 Boundaries | V0 | PASS | `e113224` | Matrices and 12 byte-identical V0 fixtures | `.build/vision/V7/71/` | — |
-| 7.2 Shear | 7.1 | ACTIVE | `ad21dc9` | FFT projection vs DFT 2.22e−16 | `.build/vision/V7/76b/` | Slow run |
-| 7.3 Couette | 7.1 | ACTIVE | `f0e8a4f` | Ghosts, profiles, regression passed | `.build/vision/V7/73/` | Slow run |
-| 7.4 Cavity | 7.3 | ACTIVE | `6edd4c7` | Rest, walls and operator passed; 800 cap | `.build/vision/V7/74b/` | Slow run |
+| 7.2 Shear | 7.1 | PASS | `458e8a4` | 256² errors below 0.38% | V7.md | — |
+| 7.3 Couette | 7.1 | PASS | `f0e8a4f` | 64² final L2 0.0306% | V7.md | — |
+| 7.4 Cavity | 7.3 | FAIL | `6edd4c7` | Both Ghia RMS errors increase | V7.md | Harness only; investigate refinement |
 | 7.5 Edge velocities | 7.4 | PASS | `ef58e03` | Both schemes, incompatible flux, F1–F5 | `.build/vision/V7/75/` | — |
-| 7.6 Lamb–Oseen | 7.5 | ACTIVE | `1e21849` | 64² passed; 256² pilot hit 200 cap | `.build/vision/V7/76b/` | Retest higher cap |
-| 7.7 Qualification | 7.1–7.6 | ACTIVE | `1e21849` | Pilot logged on AC | `.build/vision/V7/76b/` | Slow benchmarks |
+| 7.6 Lamb–Oseen | 7.5 | PASS | `e15ab16` | 256² peak error ≤0.547% | V7.md | — |
+| 7.7 Qualification | 7.1–7.6 | PARTIAL | `21f87dc` | 4/5 slow; 6/6 F1–F5; three settings promoted | V7.md | Cavity failed refinement |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
