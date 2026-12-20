@@ -7,7 +7,7 @@ using namespace metal;
 
 // GPU ABI: matches PhysicalParams in PhysicalFluid2D.swift (offsets in bytes in comments).
 struct PhysicalParams {
-    int nx, ny, bcx, bcy;                         // 0: bcx 0 periodic, 1 inlet/outlet; bcy 0 periodic, 1 walls
+    int nx, ny, bcx, bcy;                         // 0: bcx 0 periodic, 1 inlet/outlet, 2 walls; bcy 0 periodic, 1 walls
     float dx, dy, nu, gx;                         // 16
     float dt, time, endTime, courant;             // 32
     float diffusion, inletMean, tolerance, rate;  // 48
@@ -42,7 +42,7 @@ struct Grid {
     int wrapX(int i) const { return (i % P.nx + P.nx) % P.nx; }
     int wrapY(int j) const { return (j % P.ny + P.ny) % P.ny; }
     bool isSolid(int i, int j) const {
-        if (P.bcx == 0) i = wrapX(i); else if (i < 0 || i >= P.nx) return false;
+        if (P.bcx == 0) i = wrapX(i); else if (i < 0 || i >= P.nx) return P.bcx==2;
         if (P.bcy == 0) j = wrapY(j); else if (j < 0 || j >= P.ny) return true;   // beyond a wall
         return solid[j * P.nx + i] != 0;
     }
@@ -65,6 +65,7 @@ struct Grid {
         else if (j < 0) { sign = -1.0f; j = 0; }                                       // no-slip: ghost u = −u
         else if (j >= P.ny) { sign = -1.0f; j = P.ny - 1; }
         if (P.bcx == 0) i = wrapX(i);
+        else if (P.bcx == 2 && (i<=0 || i>=P.nx)) return 0; // corners are side-normal faces
         else if (i <= 0) return sign * inlet(j);                                       // inlet face and beyond
         else if (i > P.nx) i = P.nx;                                                   // outlet zero gradient
         if (uBlocked(i, j)) return 0.0f;
@@ -75,7 +76,7 @@ struct Grid {
         float sign = 1.0f;
         if (P.bcx == 0) i = wrapX(i);
         else if (i < 0) { sign = -1.0f; i = 0; }                                       // inlet: v = 0 at x = 0
-        else if (i >= P.nx) i = P.nx - 1;                                              // outlet zero gradient
+        else if (i >= P.nx) { if (P.bcx==2) sign=-1; i = P.nx - 1; }
         if (P.bcy == 0) j = wrapY(j);
         else if (j < 0 || j > P.ny) return 0.0f;
         if (vBlocked(i, j)) return 0.0f;

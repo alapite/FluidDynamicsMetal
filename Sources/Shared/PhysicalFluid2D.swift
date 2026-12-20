@@ -32,7 +32,7 @@ struct PhysicalCGState {
 
 /// One physical experiment's numerical setup. Every field has explicit units.
 struct PhysicalSetup: Equatable, Sendable {
-    enum XBoundary: Int32, Sendable { case periodic = 0, inletOutlet = 1 }
+    enum XBoundary: Int32, Sendable { case periodic = 0, inletOutlet = 1, walls = 2 }
     enum YBoundary: Int32, Sendable { case periodic = 0, walls = 1 }
     enum Integrator: String, Sendable { case rk2 = "RK2", rk3 = "RK3" }
     enum Initial: Equatable, Sendable {

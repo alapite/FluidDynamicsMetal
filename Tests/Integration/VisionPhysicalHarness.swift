@@ -12,12 +12,78 @@ struct VisionPhysicalHarness {
             "shearLong": { ($0 as! PhysicalChecks).shear(long:true) },
             "couette": { try ($0 as! PhysicalChecks).couette() },
             "couetteLong": { try ($0 as! PhysicalChecks).couette(long:true) },
+            "cavity": { try ($0 as! PhysicalChecks).cavity() },
+            "cavityLong": { try ($0 as! PhysicalChecks).cavity(long:true) },
         ],make:{ PhysicalChecks(device:$0,library:$1) })
     }
 }
 
 @MainActor
 final class PhysicalChecks: LabCheck {
+    func cavity(long: Bool = false) throws {
+        var errors: [SIMD2<Double>] = []
+        for n in long ? [32,64,128] : [16,128] {
+            var setup = PhysicalPresets.cavity(n)
+            setup.lid = 0
+            let rest = make(setup,to:0.001); run(rest,to:0.001)
+            require(rest.latest.energy == 0,"closed rest")
+            setup.lid = 1
+            let sim = make(setup,to:100)
+            let ghost = try ghosts(sim)
+            require(ghost[0].y == 0 && ghost.dropFirst().allSatisfy { $0.y == 2 },"lid corners")
+            var last = [Float](), consecutive = 0
+            let start = Date()
+            for t in 1...(long ? 100 : 1) {
+                run(sim,to:long ? Double(t) : 0.01,chunk:long ? 64 : 4)
+                let (u,v) = sim.faceValues()
+                for i in 0..<n {
+                    require(abs(u[i*(n+1)])<1e-5 && abs(u[i*(n+1)+n])<1e-5 &&
+                            abs(v[i])<1e-5 && abs(v[n*n+i])<1e-5,"wall flux")
+                }
+                let g = try ghosts(sim)
+                for j in 1..<n {
+                    require(g[j].z == -v[j*n] && g[j].w == -v[j*n+n-1],"side reflection")
+                }
+                let current = u+v
+                require(current.allSatisfy(\.isFinite) && sim.latest.divergenceRMS<1e-4,"cavity divergence")
+                if !last.isEmpty {
+                    var square = 0.0, norm = 0.0
+                    for k in current.indices {
+                        let x = Double(current[k]), d = x-Double(last[k])
+                        square += d*d; norm += x*x
+                    }
+                    let change = sqrt(square)/max(sqrt(norm),1e-12)
+                    consecutive = change<1e-5 ? consecutive+1 : 0
+                    note("cavity \(n) t \(t) change \(change) div \(sim.latest.divergenceRMS)")
+                }
+                last = current
+                if consecutive == 3 { break }
+            }
+            note("cavity \(n) t \(sim.state.time) steps \(sim.state.step) seconds \(Date().timeIntervalSince(start)) peak \(sim.solver.peak) div \(sim.latest.divergenceRMS)")
+            guard long else { continue }
+            require(consecutive == 3,"cavity not steady")
+            let (u,v) = sim.faceValues()
+            func compare(_ coords: [Double],_ reference: [Double],_ name: String,_ value: (Int)->Float) -> Double {
+                var square = 0.0, maximum = 0.0
+                for (x,exact) in zip(coords,reference) {
+                    let cell = x*Double(n)-0.5, j = Int(floor(cell)), fraction = cell-Double(j)
+                    let measured = (1-fraction)*Double(value(j))+fraction*Double(value(j+1))
+                    let e = measured-exact
+                    note(String(format:"%d %@ %.4f %.5f %.9f %+.9f %.9f",n,name,x,exact,measured,e,abs(e)))
+                    square += e*e; maximum = max(maximum,abs(e))
+                }
+                let rms = sqrt(square/Double(coords.count))
+                note("\(n) \(name) maximum \(maximum) RMS \(rms)")
+                return rms
+            }
+            let a = compare([0.0625,0.1719,0.2813,0.4531,0.5000,0.6172,0.7344,0.8516,0.9766],
+                            [-0.04192,-0.10150,-0.15662,-0.21090,-0.20581,-0.13641,0.00332,0.23151,0.84123],"u") { u[$0*(n+1)+n/2] }
+            let b = compare([0.0625,0.1563,0.2266,0.5000,0.8047,0.8594,0.9063,0.9531],
+                            [0.09233,0.16077,0.17507,0.05454,-0.24533,-0.22445,-0.16914,-0.08864],"v") { v[n*n/2+$0] }
+            errors.append([a,b])
+        }
+        if long { require(all(errors[2] .< errors[0]) && max(errors[2].x,errors[2].y)<0.03,"Ghia refinement") }
+    }
     func ghosts(_ sim: PhysicalFluid2D) throws -> [SIMD4<Float>] {
         let n = min(sim.setup.nx,sim.setup.ny)
         let buf = device.makeBuffer(length:n*16,options:.storageModeShared)!
@@ -211,6 +277,7 @@ final class PhysicalChecks: LabCheck {
             func v(_ i: Int,_ j: Int) -> Double { Double(pair[1][(s.y == .periodic ? j%h : j)*w+i]) }
             var flux = 0.0, integral = 0.0, square = 0.0
             for j in 0..<h {
+                if s.x == .walls { require(u(0,j) == 0 && u(w,j) == 0,"closed sides") }
                 flux += (u(w,j)-u(0,j))*s.dy
                 if s.x == .inletOutlet {
                     let y = (Double(j)+0.5)/Double(h)
@@ -243,6 +310,7 @@ final class PhysicalChecks: LabCheck {
                 s.y = .walls; s.initial = .rest; s.gx = 0.8
                 try check(s)
                 s.lid = 1; try check(s); s.lid = 0
+                s.x = .walls; s.lid = 1; try check(s); s.lid = 0
                 s.x = .inletOutlet; s.inletMean = 0.1; s.initial = .inletProfile(perturbation:0)
                 try check(s)
             }

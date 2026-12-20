@@ -18,3 +18,6 @@ class VisionPhysicalTests(LabHarnessTestCase):
 
     def test_couette(self):
         self.assertIn("Couette", self.run_mode("couette"))
+
+    def test_cavity(self):
+        self.assertIn("cavity 128", self.run_mode("cavity"))

@@ -78,6 +78,7 @@ rounding both operands again. A body mask requires the inlet/outlet channel.
 |---|---|---|---|
 | Periodic | wrap | wrap | wrap |
 | Moving upper wall (y policy 1) | ghost u = 2 U_lid − u | zero | Neumann |
+| Closed sides (2/1) | zero, including lid corners | ghost v = −v | Neumann |
 | No-slip wall at y = 0 or Ly | ghost u = −u (zero at the wall) | v = 0 on the wall face | Neumann (no wall-face term) |
 | Inlet x = 0 (channel) | u = 6U y(H−y)/H² at face centres, fixed | ghost v = −v (zero at the inlet) | Neumann |
 | Pressure outlet x = Lx | face updated by momentum with ghost u = u (zero gradient), then corrected | ghost v = v | Dirichlet: φ = 0 on the outlet face (ghost φ = −φ) |
@@ -101,6 +102,8 @@ V7 qualification candidates start at RMS tolerance 10⁻⁶ T⁻¹ and 200 CG
 iterations per stage (5000 cold). The periodic unit-square shear uses
 projected SSP-RK3, ν = 0.001, C = D = 0.4; compare unique vertical faces
 against the independent 512² Double reference at 0.25 and 0.5 T.
+The Re=100 cavity retains 10⁻⁶ T⁻¹ but allows 800 iterations per stage:
+the initial 128² pilot hit 200 within four steps (`V7/74/gate.log`).
 
 | Order | Case | Pass |
 |---|---|---|

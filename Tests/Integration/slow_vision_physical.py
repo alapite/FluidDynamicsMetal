@@ -20,6 +20,9 @@ class Qualification(LabHarnessTestCase):
     def test_2_couette(self):
         self.run_mode("couetteLong",timeout=900,validation=False)
 
+    def test_3_cavity(self):
+        self.run_mode("cavityLong",timeout=6000,validation=False)
+
     def test_1_shear(self):
         path = ROOT / ".build/vision/V7"
         path.mkdir(parents=True, exist_ok=True)

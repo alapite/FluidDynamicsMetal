@@ -15,6 +15,8 @@ struct PhysicalFaces: Equatable, Sendable {
             west = .periodic; east = .periodic; south = .fixed; north = .fixed
         case (.inletOutlet,.walls):
             west = .fixed; east = .pressureOutlet; south = .fixed; north = .fixed
+        case (.walls,.walls):
+            west = .fixed; east = .fixed; south = .fixed; north = .fixed
         default: return nil
         }
         if s.body != nil && east != .pressureOutlet { return nil }
@@ -24,6 +26,9 @@ struct PhysicalFaces: Equatable, Sendable {
 // Fluid Lab F1–F3 presets for the physical 2D solver (docs/physical-2d-contract.md). Metal-free.
 
 enum PhysicalPresets {
+    static func cavity(_ n: Int) -> PhysicalSetup {
+        PhysicalSetup(nx:n,ny:n,lx:1,ly:1,x:.walls,y:.walls,nu:0.01,lid:1,initial:.rest,maxIterations:800)
+    }
     static func couette(_ n: Int, steady: Bool = false) -> PhysicalSetup {
         PhysicalSetup(nx:n,ny:n,lx:1,ly:1,x:.periodic,y:.walls,nu:0.1,lid:1,initial:steady ? .linear : .rest)
     }
