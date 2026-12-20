@@ -139,6 +139,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     private(set) var probeSampler: ProbeSampler?
     private(set) var operatorTrace: OperatorTrace?
     private(set) var historySampler: HistorySampler?
+    private(set) var inkPair: InkPair?
     private var scientific: ScientificRenderer?
     private var contourLabels: [CATextLayer] = []
     private var labelID: LabSnapshotID?
@@ -446,10 +447,12 @@ final class Renderer: NSObject, MTKViewDelegate {
             command.commit(); command.waitUntilCompleted()
             precondition(command.status == .completed, "Fluid resource replacement failed: \(String(describing: command.error))")
             simulation = next
+            inkPair = nil
             clearInput()
             state.finishReset()
         }
         if reset { projectionTrace = nil }
+        if state.inks.release != nil { setInks(true) }
         if let pending = pendingTracerFailure { pendingTracerFailure = nil; state.failTool(pending.0, reason: pending.1) }
         updateScheduling(); redrawIfPaused()
         requestProbeSample()
@@ -543,6 +546,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                 reset3DStatus = status
                 submitted3DStatuses.removeAll()
                 state = candidateState
+                inkPair = nil
                 scientific = nil; clearContourLabels()
                 historySampler = nil
                 encoded3DStepCount = 0
@@ -722,7 +726,18 @@ final class Renderer: NSObject, MTKViewDelegate {
         var quantitative: (() -> Void)?
         let combineLines = state.quantitativeDisplay && !state.displayOptions.particles && !state.displayOptions.arrows
             && state.field != .velocity && !state.showsStartingOutline
-        if state.science.enabled, let scientific {
+        if state.displaysInks, let pair = inkPair {
+            quantitative = { [self] in
+                let e = FieldVisualization.encoder(command:command,destination:destination,viewport:viewport,load:.clear)
+                var settings = SIMD2<Float>(Float(state.inks.view),1)
+                e.setRenderPipelineState(pair.display)
+                e.setVertexBuffer(simulation.vertices,offset:0,index:0)
+                e.setFragmentTexture(pair.ping,index:0)
+                e.setFragmentBytes(&settings,length:8,index:0)
+                e.drawIndexedPrimitives(type:.triangle,indexCount:6,indexType:.uint16,indexBuffer:simulation.indices,indexBufferOffset:0)
+                e.endEncoding()
+            }
+        } else if state.science.enabled, let scientific {
             let id = state.scienceID, index = state.scientificIndex, settings = state.science
             let paused = !state.shouldAdvance
             quantitative = { [self,weak view] in
@@ -1273,6 +1288,33 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.configureHistory(on && historySampler != nil, failed: on && historySampler == nil)
         stateDidChange?()
     }
+    func setInks(_ on: Bool, ribbons: Bool = false) {
+        guard state.mode == .freePlay, let simulation else { return }
+        defer { redrawIfPaused(); stateDidChange?() }
+        if !on { inkPair = nil; state.releaseInks(false); return }
+        if inkPair == nil && allocationPolicy.allow(.inks) {
+            inkPair = InkPair(metal:metal,geometry:simulation.geometry)
+        }
+        guard let inkPair else { state.releaseInks(false,failed:true); return }
+        scientific = nil; clearContourLabels()
+        state.releaseInks(true)
+        let command = metal.newCommandBuffer()
+        if ribbons { inkPair.ribbons(command,simulation:simulation) } else { inkPair.clear(command) }
+        measureInks(command,pair:inkPair)
+        command.commit()
+    }
+    func selectInk(_ index: Int) { state.selectInk(index); stateDidChange?() }
+    func viewInk(_ index: Int) {
+        scientific = nil; clearContourLabels()
+        state.viewInk(index); redrawIfPaused(); stateDidChange?()
+    }
+    private func measureInks(_ command: MTLCommandBuffer, pair: InkPair) {
+        let id = state.inkID
+        pair.measure(command) { [weak self,weak pair] value in
+            guard let self, let pair, self.inkPair === pair, self.state.acceptInks(value,id:id) else { return }
+            if !self.state.shouldAdvance || id.step%6 == 0 { self.stateDidChange?() }
+        }
+    }
     func chooseHistory(_ metric: HistoryMetric) { state.selectMetric(metric); stateDidChange?() }
     func moveHistory(_ delta: Int?) { state.moveHistoryCursor(delta); stateDidChange?() }
     func markDyeBaseline() { state.setDyeBaseline(); stateDidChange?() }
@@ -1776,7 +1818,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             simulation.encodeStep(command: command, tuning: state.tuning, contacts: contacts, radius: touchRadius,
                                   mode: state.mode, adjustment: state.adjustment, step: step,
                                   pressurePasses: comparison?.setup.pressurePassesA ?? FluidSimulation.pressurePasses,
-                                  trace: capturing ? projectionTrace : nil, local: local)
+                                  trace: capturing ? projectionTrace : nil, local: local, inks: inkPair, channel:state.inks.channel)
+            if let inkPair { measureInks(command,pair:inkPair) }
             if historySampler != nil {
                 encodeHistory(command, injected: state.mode == .freePlay && state.tuning.dye > 0 && contacts.contains { $0.position != .zero })
             }

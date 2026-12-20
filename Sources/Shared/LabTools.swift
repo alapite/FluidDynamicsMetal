@@ -148,6 +148,21 @@ struct FlowHistory: Equatable, Sendable {
     }
 }
 
+// MARK: - Passive ink measurements
+
+struct InkTotals: Sendable, Equatable {
+    let a, b, shared: Double
+    var overlap: Double? { a+b > 0 ? min(1,max(0,2*shared/(a+b))) : nil }
+}
+
+struct InkLab: Equatable, Sendable {
+    var release: Int?
+    var channel = 0
+    var view = 0
+    var failed = false
+    var totals = LabResultSlot<InkTotals>()
+}
+
 // MARK: - Display styles
 
 enum DisplayStyle: Int, CaseIterable, Sendable {

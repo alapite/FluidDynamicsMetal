@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V4**. Started clean at `514a446` after V3. V2 pushed through `ac9c570`.
+- **Authorized endpoint:** **V5**. Started clean at `16d976e`, pushed through V4.
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
 - **Host:** Apple M3 Pro, macOS 27.2.1, Xcode 27.3, Swift 6.4.4
@@ -30,4 +30,7 @@
 | 4.1 Quantitative fields | V2 | PASS | `3419621`, `7486240` + `V4` | GPU plane, saddle decider, constant, clipping, lock, stitching and retry passed | `.build/vision/V4/fields9.log` | — |
 | 4.2 Vortex anatomy | 4.1 | PASS | `1f0f02d`, `2d53e01` + `V4` | Signed W and Taylor–Green reconstruction at 32², 64², 128² passed | `.build/vision/V4/lab-vision-fields-anatomy.log` | — |
 | V4 gate | 4.1–4.2 | PASS | `2d53e01` + `V4` | Both builds, 82 state tests, 18 native journeys, V0 replay, invariant and budget; max enabled paired ratio 1.231 | `V4.md`, `.build/vision/V4/`, `$RUN/V4.patch` | Authorized endpoint reached |
+| 5.1 Two inks | V3 | ACTIVE | `16d976e` | Before: single dye field with artistic transfer | `.build/vision/V5/` | Transport and overlap |
+| 5.2 Presentation | 5.1 | TODO | — | — | — | Bloom and cadence |
+| 5.3 Moving LIC | 5.2 | TODO | — | — | — | Qualification |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |

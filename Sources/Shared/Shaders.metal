@@ -768,6 +768,39 @@ fragment float4 scienceDisplay(VertexOut in [[stage_in]],texture2d<float,access:
     return float4(color,1);
 }
 
+kernel void inkTotals(texture2d<float,access::read> dye [[texture(0)]], device float4 *out [[buffer(0)]],
+                      uint gid [[thread_position_in_grid]], uint tid [[thread_index_in_threadgroup]],
+                      uint group [[threadgroup_position_in_grid]], uint stride [[threads_per_grid]]) {
+    float3 total=0;
+    uint w=dye.get_width();
+    for (uint k=gid;k<w*dye.get_height();k+=stride) {
+        float2 ab=max(0.f,dye.read(uint2(k%w,k/w)).xy);
+        total+=float3(ab,min(ab.x,ab.y));
+    }
+    threadgroup float3 sums[256];
+    sums[tid]=total;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint n=128;n;n/=2) {
+        if (tid<n) sums[tid]+=sums[tid+n];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    if (!tid) out[group]=float4(sums[0],0);
+}
+inline float3 inkLight(float2 ab) {
+    return ab.x*float3(0.015,0.85,0.72)+ab.y*float3(1,0.38,0.015);
+}
+fragment float4 inkDisplay(VertexOut in [[stage_in]],texture2d<float> dye [[texture(0)]],
+                           constant float2 &settings [[buffer(0)]]) {
+    constexpr sampler s(filter::nearest);
+    float2 ab=max(0.f,dye.sample(s,in.textureCoorinates).xy);
+    if (settings.x>0) {
+        float v=settings.x==1 ? ab.x : ab.y;
+        return float4(float3(saturate(v)),1);
+    }
+    float3 linear=inkLight(ab);
+    return float4(pow(1-exp(-settings.y*linear),float3(1.f/2.2f)),1);
+}
+
 // MARK: Fluid Lab probe
 
 // GPU ABI: matches ProbeRequestData in ProbeSampler.swift.

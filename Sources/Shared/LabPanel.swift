@@ -103,7 +103,7 @@ struct LabPanelModel: Equatable, Sendable {
         if state.offersComparison { sections.append(Self.comparison(state, enabled: lessonActive)) }
         if state.offersPhysical { sections.append(Self.physical(state)) }
         if state.offersStyles {
-            sections.append(LabPanelSection(id: "lab.style", items: Self.science(state) + [
+            sections.append(LabPanelSection(id: "lab.style", items: Self.inks(state) + Self.science(state) + [
                 .heading(id: "lab.style.heading", text: "Field style"),
                 .choice(id: "lab.style.choice", label: "Field style", titles: DisplayStyle.allCases.map(\.title),
                         selected: state.style.rawValue, compact: true),
@@ -111,6 +111,28 @@ struct LabPanelModel: Equatable, Sendable {
             ]))
         }
         self.sections = sections.filter { Self.visible($0.id, in: state) }
+    }
+
+    private static func inks(_ state: SimulationState) -> [LabPanelItem] {
+        guard state.mode == .freePlay else { return [] }
+        let ink = state.inks
+        var items: [LabPanelItem] = [.toggle(id:"vision.ink.show",title:"Two inks",on:ink.release != nil,enabled:true)]
+        if ink.failed { items.append(.text(id:"vision.ink.failure",text:"Unavailable: ink allocation failed. Toggle to retry.",prominent:false)) }
+        guard let start = ink.release else { return items }
+        var result = ink.totals.unavailable ? "Unavailable: ink readback failed." : "Pending"
+        if let t = ink.totals.value, let id = ink.totals.id {
+            let f = PhysicalFormat.number
+            result = "Step \(id.step): A \(f(t.a)), B \(f(t.b)) dye × cells². Overlap: "+(t.overlap.map(f) ?? "unavailable — no dye")
+        }
+        items += [
+            .text(id:"vision.ink.question",text:"Released at step \(start). Will separated ribbons overlap? Pause, predict, then release the pair. Run and stir.",prominent:false),
+            .choice(id:"vision.ink.channel",label:"Brush",titles:["Turquoise A","Amber B"],selected:ink.channel,compact:true),
+            .choice(id:"vision.ink.view",label:"Ink view",titles:["Together","A only","B only"],selected:state.displaysInks ? ink.view : nil,compact:true),
+            .buttons(id:"vision.ink.actions",[.init(id:"vision.ink.ribbons",title:"Paired ribbons"),.init(id:"vision.ink.clear",title:"Clear inks")]),
+            .text(id:"vision.ink.result",text:result,prominent:true),
+            .text(id:"vision.ink.key",text:"Single channels: black 0 to white 1 dye, brighter values saturate. Overlap = 2Σmin(A,B)/Σ(A+B). A=1, B=3 gives 0.5 even together. Unequal amounts limit the score. The probe and history retain legacy dye. Resize or switching off clears both inks.",prominent:false)
+        ]
+        return items
     }
 
     private static func science(_ state: SimulationState) -> [LabPanelItem] {
@@ -711,6 +733,7 @@ extension Renderer {
             case "lab.loop.calculation": setLoopCalculation(on)
             case "lab.loop.contours": setContours(on)
             case "vision.fields.show": setScience(on)
+            case "vision.ink.show": setInks(on)
             case "vision.fields.preset": changeScience { s,_ in s.preset = nil }
             case "vision.fields.contours": changeScience { s,_ in s.contours = on }
             case "lab.projection.show": setProjectionShown(on)
@@ -733,6 +756,8 @@ extension Renderer {
             case "vision.fields.quantity":
                 if let field = DisplayField(rawValue:index) { selectField(field) }
                 else { changeScience { s,_ in s.anatomy = true } }
+            case "vision.ink.channel": selectInk(index)
+            case "vision.ink.view": viewInk(index)
             case "vision.fields.range":
                 changeScience { s,i in
                     if index != 0 && s.scales[i].mode == 0 {
@@ -816,6 +841,8 @@ extension Renderer {
             case "lab.loop.larger": resizeLoop(by: LabPanelModel.loopResize)
             case "vision.input.brush": setInputOwner(.brush)
             case "vision.history.previous": moveHistory(-1)
+            case "vision.ink.ribbons": setInks(true,ribbons:true)
+            case "vision.ink.clear": setInks(true)
             case "vision.fields.halve","vision.fields.double","vision.fields.finer","vision.fields.coarser":
                 changeScience { s,i in
                     let factor: Float = id.hasSuffix("halve") || id.hasSuffix("finer") ? 0.5 : 2

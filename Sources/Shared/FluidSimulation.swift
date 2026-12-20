@@ -1,4 +1,66 @@
 import Metal
+
+/// Optional passive slab. Reuse the solver's exact dye passes, never its
+/// vector force pass. A refused allocation leaves the solver untouched.
+@MainActor
+final class InkPair {
+    private(set) var ping, pong: MTLTexture
+    private let moments: MTLComputePipelineState
+    private let readback: LabReadback<InkTotals>
+    let display: MTLRenderPipelineState
+    private static let groups = 64
+    init?(metal: MetalDevice, geometry: GridGeometry2D) {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rg16Float,width:geometry.width,height:geometry.height,mipmapped:false)
+        d.storageMode = .private; d.usage = [.renderTarget,.shaderRead]
+        guard let ping = metal.device.makeTexture(descriptor:d), let pong = metal.device.makeTexture(descriptor:d),
+              let moments = try? metal.createComputePipeline(computeFunctionName:"inkTotals"),
+              let display = try? metal.createRenderPipeline(vertexFunctionName:"vertexShader",fragmentFunctionName:"inkDisplay",pixelFormat:.bgra8Unorm),
+              let readback = LabReadback<InkTotals>(metal:metal,bytesPerSlot:Self.groups*16,label:"Two inks") else { return nil }
+        self.ping = ping; self.pong = pong; self.moments = moments; self.readback = readback; self.display = display
+    }
+    func clear(_ command: MTLCommandBuffer) {
+        Slab.clearInitialFields([ping,pong],commandBuffer:command)
+    }
+    func advect(_ command: MTLCommandBuffer, simulation: FluidSimulation, data: StaticData) {
+        simulation.pass("advect",command:command,data:data,sources:[simulation.velocity.ping,ping],destination:pong)
+        swap(&ping,&pong)
+    }
+    func deposit(_ command: MTLCommandBuffer, simulation: FluidSimulation, data: StaticData, channel: Int) {
+        var copy = data
+        if channel == 1 { copy.impulseScalar = .init(0,data.impulseScalar.x) }
+        simulation.pass("applyForceScalar",command:command,data:copy,sources:[ping],destination:pong)
+        swap(&ping,&pong)
+    }
+    func ribbons(_ command: MTLCommandBuffer, simulation: FluidSimulation) {
+        clear(command)
+        let size = simulation.geometry.size
+        var data = simulation.uniform(tuning:.init())
+        let width = max(0.5,min(size.x,size.y)*0.018)
+        for channel in 0...1 {
+            let y = size.y * (channel == 0 ? 0.38 : 0.62)
+            let points = (0..<30).map { FluidContact(position:.init(size.x*(0.15+Float($0)*0.7/29),y),impulse:.zero) }
+            for batch in Renderer.contactBatches(points) {
+                Renderer.writeContacts(batch,tuning:.init(),radius:width*width,to:&data)
+                data.impulseScalar = .init(0.75,0)
+                deposit(command,simulation:simulation,data:data,channel:channel)
+            }
+        }
+    }
+    func measure(_ command: MTLCommandBuffer, deliver: @escaping @MainActor (InkTotals?) -> Void) {
+        let groups = Self.groups
+        let encoded = readback.encode(command:command,write: { buffer,offset in
+            let e = command.makeComputeCommandEncoder()!
+            e.setComputePipelineState(moments); e.setTexture(ping,index:0); e.setBuffer(buffer,offset:offset,index:0)
+            e.dispatchThreadgroups(.init(width:groups,height:1,depth:1),threadsPerThreadgroup:.init(width:256,height:1,depth:1))
+            e.endEncoding()
+        },decode: { bytes in
+            let t = bytes.values(SIMD4<Float>.self,count:groups).reduce(SIMD4<Double>.zero) { $0+SIMD4<Double>($1) }
+            guard t.x.isFinite,t.y.isFinite,t.z.isFinite else { return nil }
+            return InkTotals(a:t.x,b:t.y,shared:t.z)
+        },deliver:deliver)
+        if !encoded { Task { @MainActor in deliver(nil) } }
+    }
+}
 import simd
 
 /// Production GPU evolution shared by the view renderer and offscreen regression harness.
@@ -122,11 +184,12 @@ final class FluidSimulation {
     func encodeStep(command: MTLCommandBuffer, tuning: SimulationTuning, contacts: [FluidContact] = [], radius: Float? = nil,
                     mode: SimulationMode = .freePlay, adjustment: ExperimentAdjustment? = nil, step: Int,
                     pressurePasses: Int = FluidSimulation.pressurePasses, trace: ProjectionTrace? = nil,
-                    local: OperatorTrace? = nil) {
+                    local: OperatorTrace? = nil, inks: InkPair? = nil, channel: Int = 0) {
         var data = uniform(tuning: tuning)
         trace?.record(.start, from: velocity.ping, command: command)
         pass("advectVelocity", command: command, data: data, sources: [velocity.ping, velocity.ping], destination: velocity.pong); velocity.swap()
         pass("advect", command: command, data: data, sources: [velocity.ping, density.ping], destination: density.pong); density.swap()
+        inks?.advect(command,simulation:self,data:data)
         trace?.record(.transportedVelocity, from: velocity.ping, command: command)
         // The swap leaves the previous corrected field in pong until forcing.
         local?.recordTransport(previous: velocity.pong, transported: velocity.ping, command: command)
@@ -136,6 +199,7 @@ final class FluidSimulation {
                 Renderer.writeContacts(batch, tuning: tuning, radius: radius ?? tuning.radius, to: &data)
                 pass("applyForceVector", command: command, data: data, sources: [velocity.ping], destination: velocity.pong); velocity.swap()
                 pass("applyForceScalar", command: command, data: data, sources: [density.ping], destination: density.pong); density.swap()
+                inks?.deposit(command,simulation:self,data:data,channel:channel)
             }
         } else if mode == .experiment(.dyeStretching), step < 240 {
             data.impulseScalar.x = ExperimentRecipes.stirringAmplitude(step: step, adjustment: adjustment)

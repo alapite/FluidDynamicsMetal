@@ -254,6 +254,21 @@ struct SimulationState {
     private(set) var physical = PhysicalLab()
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
+    private(set) var inks = InkLab()
+    var displaysInks: Bool { mode == .freePlay && !showsPhysical && inks.release != nil && field == .density && !science.enabled }
+    mutating func releaseInks(_ on: Bool, failed: Bool = false) {
+        inks.release = on ? stepCount : nil; inks.failed = failed
+        inks.totals.bumpSelection()
+        if on { field = .density; science.enabled = false; science.preset = nil }
+    }
+    mutating func selectInk(_ channel: Int) { inks.channel = channel }
+    mutating func viewInk(_ view: Int) {
+        inks.view = view; field = .density; science.enabled = false; science.preset = nil
+    }
+    var inkID: LabSnapshotID { .init(generation:lab.snapshotGeneration,step:stepCount,selection:inks.totals.selection) }
+    mutating func acceptInks(_ value: InkTotals?, id: LabSnapshotID) -> Bool {
+        inks.release != nil && inks.totals.accept(value,id:id,generation:lab.snapshotGeneration)
+    }
     /// V1.4: which reversible view of the current scene the panels show. Never touches the simulation, field or step.
     private(set) var workspaceView: WorkspaceView = .explore
     /// V1.4: every instrument panel hidden; transport, the view choice and this switch stay reachable.
@@ -691,6 +706,7 @@ struct SimulationState {
         if mode.experiment != nil || mode.is3D { grid = .lesson }
         shape = ShapeLab(); loop = mode == .freePlay ? LoopLab(freePlay: grid) : LoopLab()
         science = ScientificFields()
+        inks = InkLab()
         paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
         physical = PhysicalLab()
