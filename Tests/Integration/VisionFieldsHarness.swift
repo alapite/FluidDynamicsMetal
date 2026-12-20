@@ -21,7 +21,7 @@ final class FieldCheck: LabCheck {
         Slab.clearInitialFields(sim.allTextures, commandBuffer:command)
         let blit = command.makeBlitCommandEncoder()!
         blit.copy(from:texture(data),to:sim.field(DisplayField(rawValue:index) ?? .velocity)); blit.endEncoding()
-        visualization.encodeStatistics(command:command,simulation:sim)
+        visualization.encodeStatistics(command:command,simulation:sim,includeDye:index == 0)
         var result: ContourSample?
         science.encode(command:command,simulation:sim,statistics:visualization.statistics,destination:target,
                        viewport:.init(originX:0,originY:0,width:256,height:256,znear:0,zfar:1),
@@ -39,6 +39,14 @@ final class FieldCheck: LabCheck {
         let uniform = Array(repeating:SIMD2<Float>(0.5,0),count:n*n)
         require(sample(uniform).0.segments.isEmpty,"equality plateau")
         let locked = sample(plane,contours:false).1
+        let ramp = sample(field { x,y in SIMD2((x+2*y)/768,0) },contours:false).1
+        for row in [0,1,77,255] {
+            for column in [0,1,128,255] {
+                let raw = (Double(column)+0.5+2*(255.5-Double(row)))/768
+                let red = 0.015+(0.94-0.015)*raw
+                require(abs(Double(ramp[row*n+column].x)-red)<0.003,"gather orientation or border")
+            }
+        }
         var brighter = plane; brighter[0].x = 3
         require(sample(brighter,contours:false).1[72] == locked[72],"locked colour changed")
         let stripes = sample(uniform,extent:0.25,contours:false).1
@@ -55,6 +63,17 @@ final class FieldCheck: LabCheck {
         r.setScience(true)
         require(r.state.science.failed && !r.state.science.enabled && r.state.stepCount == 0,"allocation")
         r.setScience(true); require(r.state.science.enabled,"retry")
+        let before = read(r.simulation!.velocity.ping)
+        let saved = r.state.stepCount
+        for index in 0...4 {
+            r.perform(.choose("vision.fields.quantity",index))
+            r.perform(.choose("vision.fields.levels",3))
+            r.perform(.press("vision.fields.finer"))
+            let scale = r.state.science.scales[index]
+            require(scale.spacing > 0 && scale.spacing.isFinite,"numeric spacing")
+        }
+        r.setScience(false)
+        require(r.state.stepCount == saved && read(r.simulation!.velocity.ping) == before,"control side effects")
         note("plane and saddles, equality, clipping, lock, labels and retry")
     }
     func anatomy() {
@@ -88,6 +107,12 @@ final class FieldCheck: LabCheck {
                 } }
                 require(worst < 0.001,"tangency")
                 require(PeriodicStream.solve(setup,u:faces.u.map { $0+1 },v:faces.v) == nil,"mean flow")
+                var walls = setup
+                walls.y = .walls
+                require(PeriodicStream.solve(walls,u:faces.u,v:faces.v) == nil,"nonperiodic")
+                let divergent = (0..<faces.u.count).map { Float(sin(Double($0%(cells+1))*setup.dx)) }
+                let invalid = PeriodicStream.solve(setup,u:divergent,v:Array(repeating:0,count:faces.v.count))
+                require(invalid?.validated == false && invalid!.error > 0.99,"divergent flow accepted")
                 note("\(cells) step \(step): relative L2 \(solved.error), max tangent residual \(worst)")
             }
         }
