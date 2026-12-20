@@ -6,6 +6,8 @@ import simd
 struct VisionInkHarness {
     static func main() throws {
         try runLabHarness(["transport": { ($0 as! InkCheck).transport() },
+                           "lic": { ($0 as! InkCheck).lic() },
+                           "timing": { ($0 as! InkCheck).timing() },
                            "playback": { ($0 as! InkCheck).playback() }],
                           make: { InkCheck(device:$0,library:$1) })
     }
@@ -13,6 +15,95 @@ struct VisionInkHarness {
 
 @MainActor
 final class InkCheck: LabCheck {
+    func lic() {
+        let v = texture(Array(repeating:SIMD2<Float>(1,0),count:n*n))
+        let layer = MovingLIC(metal:metal,size:.init(n,n))!
+        func frame(_ generation: UInt64, _ step: Int) -> [Float] {
+            let command = metal.newCommandBuffer()
+            layer.advance(command,velocity:v,generation:generation,step:step)
+            let buffer = device.makeBuffer(length:n*n*2,options:.storageModeShared)!
+            let b = command.makeBlitCommandEncoder()!
+            b.copy(from:layer.output,sourceSlice:0,sourceLevel:0,sourceOrigin:.init(),sourceSize:.init(width:n,height:n,depth:1),
+                   to:buffer,destinationOffset:0,destinationBytesPerRow:2*n,destinationBytesPerImage:2*n*n)
+            b.endEncoding(); finish(command)
+            return Array(UnsafeBufferPointer(start:buffer.contents().assumingMemoryBound(to:Float16.self),count:n*n)).map(Float.init)
+        }
+        let first = frame(1,1)
+        require(first == frame(1,1) && layer.passes == 1,"redraw")
+        let second = frame(1,2)
+        require(first != second && frame(2,1) == first,"motion or reset")
+        var dx: Float = 0, dy: Float = 0, drift: Float = 0
+        for j in 8..<n-8 { for i in 8..<n-8 {
+            let k = j*n+i
+            dx += abs(second[k]-second[k-1]); dy += abs(second[k]-second[k-n])
+            drift += abs(second[k]-first[k-1])
+        } }
+        require(dx < dy*0.5 && drift < dx,"horizontal anisotropy or advection")
+        let view = MTKView(frame:CGRect(x:0,y:0,width:160,height:96),device:device)
+        let renderer = Renderer(metalView:view,metal:metal)
+        renderer.setDisplayStyle(.engraved)
+        renderer.allocationPolicy.failNextAllocationForTesting(.movingLIC)
+        renderer.draw(in:view)
+        require(renderer.movingLIC == nil && renderer.state.stepCount == 1 && renderer.state.licStatus.contains("allocation"),"LIC fallback")
+        renderer.setDisplayStyle(.engraved)
+        renderer.draw(in:view)
+        require(renderer.movingLIC?.passes == 1,"retry")
+        renderer.drawPresentationOnly(in:view)
+        require(renderer.movingLIC?.passes == 1,"display-only frame")
+        renderer.reduceMotion = true; renderer.draw(in:view)
+        require(renderer.movingLIC == nil && renderer.state.licStatus.contains("Reduce Motion"),"accessibility")
+        renderer.reduceMotion = false
+        renderer.draw(in:view); renderer.setDisplayStyle(.plain)
+        require(renderer.movingLIC == nil,"release")
+        note("horizontal LIC: dx/dy \(dx/dy), transported residual \(drift/dx)")
+    }
+
+    func timing() {
+        let vis = FieldVisualization(metal:metal)
+        for (w,h,side) in [(320,180,1024),(256,256,2048),(1280,800,2048)] {
+            let target = renderTarget(side:side)
+            let viewport = MTLViewport(originX:0,originY:0,width:Double(side),height:Double(side),znear:0,zfar:1)
+            let lesson = w == 256
+            let mode: SimulationMode = lesson ? .experiment(.interactingVortices) : .freePlay
+            let adj: ExperimentAdjustment? = lesson ? .rotation(.same) : nil
+            func run(_ cadence: Int) -> (Double,Double,Double,Int) {
+                let sim = FluidSimulation(width:w,height:h,metal:metal)
+                let layer = cadence == 0 ? nil : MovingLIC(metal:metal,size:MovingLIC.size(width:side,height:side))!
+                let reset = metal.newCommandBuffer()
+                sim.encodeReset(command:reset,mode:mode,adjustment:adj); finish(reset)
+                var commands: [MTLCommandBuffer] = [], peak = 0
+                for k in 0..<360 {
+                    if k>=3 { commands[k-3].waitUntilCompleted() }
+                    let c = metal.newCommandBuffer()
+                    let t = Float(k)*0.15
+                    let points = lesson ? [] : [FluidContact(position:sim.geometry.size/2+Float(h)*0.25*SIMD2(cos(t),sin(t)),impulse:.init(3,-2))]
+                    sim.encodeStep(command:c,tuning:lesson ? .lesson : .init(),contacts:points,mode:mode,adjustment:adj,step:k)
+                    layer?.advance(c,velocity:sim.velocity.ping,generation:1,step:k+1,cadence:cadence)
+                    vis.encodePresentation(command:c,simulation:sim,destination:target,viewport:viewport,pointSize:.init(512,512),
+                                           mode:mode,field:.density,options:.init(),style:layer == nil ? .plain : .engraved,lic:layer?.output)
+                    c.commit(); commands.append(c)
+                    peak = max(peak,device.currentAllocatedSize)
+                }
+                commands.last!.waitUntilCompleted()
+                require(commands.allSatisfy { $0.status == .completed },"GPU failure")
+                let intervals = commands.dropFirst(60).map { ($0.gpuStartTime,$0.gpuEndTime) }.sorted { $0.0<$1.0 }
+                let times = intervals.map { 1000*($0.1-$0.0) }.sorted()
+                var end = 0.0, busy = 0.0
+                for (a,b) in intervals { busy += max(0,b-max(a,end)); end = max(end,b) }
+                return (busy*1000/300,times[150],times[285],peak)
+            }
+            var ratios:[Double] = []
+            for _ in 0..<5 {
+                let off = run(0), on = run(MovingLIC.cadence)
+                ratios.append(on.0/off.0)
+                note("\(w)x\(h) → \(side) busy/median/p95 ms/bytes: \(off) → \(on)")
+            }
+            let ratio = ratios.sorted()[2]
+            note("LIC cadence \(MovingLIC.cadence), median busy ratio \(ratio)")
+            require(ratio.isFinite && ratio > 0 && ratio <= 1.25,"LIC budget exceeded: \(ratio)")
+        }
+        note("LIC budget passed")
+    }
     func playback() {
         var reference: [[SIMD2<Float>]]?
         for rate in [1,2,4] {

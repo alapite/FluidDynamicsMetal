@@ -187,7 +187,7 @@ enum DisplayStyle: Int, CaseIterable, Sendable {
     var explanation: String {
         ["Plain colours show the selected field.",
          "Ink is a luminous dye colouring for looking, not measuring. It applies to the dye view only.",
-         "Engraved adds line integral convolution: noise smeared along the velocity frozen at this step. It shows direction, not speed, and is never used for readings. To keep the simulation smooth it is drawn while paused; running shows plain colours."][rawValue]
+         "Engraved adds line integral convolution: noise stretched along the flow. Predict the local direction and compare with arrows. It shows orientation, not speed or which way along the line. Pause for full quality."][rawValue]
     }
 }
 

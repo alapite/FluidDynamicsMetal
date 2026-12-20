@@ -14,3 +14,9 @@ class VisionInkTests(LabHarnessTestCase):
 
     def test_playback(self):
         self.assertIn("identical at 1x", self.run_mode("playback"))
+
+    def test_lic(self):
+        self.assertIn("horizontal LIC", self.run_mode("lic"))
+
+    def test_moving_budget(self):
+        self.assertIn("LIC budget passed", self.run_mode("timing", validation=False, timeout=900))

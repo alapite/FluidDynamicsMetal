@@ -116,6 +116,54 @@ struct LICCacheKey: Equatable {
     let height: Int
 }
 
+/// Moving LIC has separate noise history and output; paused LIC is always
+/// recomputed from the frozen snapshot by FlowLines, never from this history.
+@MainActor
+final class MovingLIC {
+    private var noise, next: MTLTexture
+    let output: MTLTexture
+    private let advect, convolve: MTLComputePipelineState
+    private(set) var key: LICCacheKey?
+    private(set) var passes = 0
+    static let cadence = 1
+    static func size(width: Int, height: Int) -> SIMD2<Int> {
+        let scale = max(2,Double(max(width,height))/1024)
+        return .init(max(1,Int(ceil(Double(width)/scale))),max(1,Int(ceil(Double(height)/scale))))
+    }
+    init?(metal: MetalDevice, size: SIMD2<Int>) {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.r16Float,width:size.x,height:size.y,mipmapped:false)
+        d.usage = [.shaderRead,.shaderWrite]; d.storageMode = .private
+        guard let noise = metal.device.makeTexture(descriptor:d), let next = metal.device.makeTexture(descriptor:d),
+              let output = metal.device.makeTexture(descriptor:d),
+              let advect = try? metal.createComputePipeline(computeFunctionName:"transportNoise"),
+              let convolve = try? metal.createComputePipeline(computeFunctionName:"movingLIC") else { return nil }
+        self.noise = noise; self.next = next; self.output = output; self.advect = advect; self.convolve = convolve
+    }
+    func advance(_ command: MTLCommandBuffer, velocity: MTLTexture, generation: UInt64, step: Int,
+                 cadence: Int = MovingLIC.cadence) {
+        let new = LICCacheKey(generation:generation,step:step,width:output.width,height:output.height)
+        if key == new { return }
+        let reset = key?.generation != generation || key?.step != step-1
+        var flags = SIMD2<UInt32>(UInt32(truncatingIfNeeded:step),reset ? 1 : 0)
+        let grid = MTLSize(width:output.width,height:output.height,depth:1)
+        let group = MTLSize(width:16,height:16,depth:1)
+        let e = command.makeComputeCommandEncoder()!
+        e.setComputePipelineState(advect)
+        e.setTexture(velocity,index:0); e.setTexture(noise,index:1); e.setTexture(next,index:2)
+        e.setBytes(&flags,length:8,index:0)
+        e.dispatchThreads(grid,threadsPerThreadgroup:group)
+        swap(&noise,&next)
+        key = new
+        if reset || step.isMultiple(of:cadence) {
+            e.setComputePipelineState(convolve)
+            e.setTexture(noise,index:1); e.setTexture(output,index:2)
+            e.dispatchThreads(grid,threadsPerThreadgroup:group)
+            passes += 1
+        }
+        e.endEncoding()
+    }
+}
+
 /// Frozen streamlines through the seed, their display with the seed trail, and the cached
 /// deterministic LIC layer. Nothing here feeds a measurement except the streamline points,
 /// which are traced from the solver velocity at the represented step.

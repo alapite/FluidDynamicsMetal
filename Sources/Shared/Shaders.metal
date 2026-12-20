@@ -1145,6 +1145,39 @@ inline float licNoise(float2 x) {
     h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
     return float(h & 0xffffu) / 65535.0f;
 }
+kernel void transportNoise(texture2d<float> velocity [[texture(0)]],texture2d<float> old [[texture(1)]],
+                           texture2d<float,access::write> dest [[texture(2)]],constant uint2 &flags [[buffer(0)]],
+                           uint2 p [[thread_position_in_grid]]) {
+    constexpr sampler s(filter::linear,address::clamp_to_edge);
+    float2 uv=(float2(p)+0.5f)/float2(dest.get_width(),dest.get_height());
+    float2 back=uv-velocity.sample(s,uv).xy/float2(velocity.get_width(),velocity.get_height());
+    float seed=licNoise(float2(p)+float2(flags.x%4096,(flags.x*31)%4096));
+    float value=seed;
+    if (!flags.y && all(back>=0) && all(back<=1)) {
+        float prior=old.sample(s,back).x;
+        value=mix(prior,seed,0.08f);
+    }
+    dest.write(float4(value),p);
+}
+kernel void movingLIC(texture2d<float> velocity [[texture(0)]],texture2d<float> noise [[texture(1)]],
+                      texture2d<float,access::write> dest [[texture(2)]],uint2 p [[thread_position_in_grid]]) {
+    constexpr sampler s(filter::linear,address::clamp_to_edge);
+    float2 size=float2(dest.get_width(),dest.get_height()),uv=(float2(p)+0.5f)/size;
+    float2 ratio=size/float2(velocity.get_width(),velocity.get_height());
+    float sum=noise.read(p).x, count=1;
+    for (int sign=-1;sign<=1;sign+=2) {
+        float2 q=uv;
+        for (int i=0;i<3;i++) {
+            float2 v=velocity.sample(s,q).xy*ratio;
+            if (dot(v,v)<1e-10f) break;
+            q+=float(sign)*normalize(v)/size;
+            if (any(q<0) || any(q>1)) break;
+            sum+=noise.sample(s,q).x; count+=1;
+        }
+    }
+    dest.write(float4(sum/count),p);
+}
+
 // Deterministic noise line integral convolution with a bounded symmetric box kernel along the
 // frozen velocity direction. Presentation only.
 kernel void computeLIC(texture2d<float> velocity [[texture(0)]], texture2d<float, access::write> output [[texture(1)]],

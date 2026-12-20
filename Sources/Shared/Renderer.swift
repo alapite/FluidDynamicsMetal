@@ -141,6 +141,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     private(set) var operatorTrace: OperatorTrace?
     private(set) var historySampler: HistorySampler?
     private(set) var inkPair: InkPair?
+    private(set) var movingLIC: MovingLIC?
+    private var motionRefused = false
     private var scientific: ScientificRenderer?
     private var contourLabels: [CATextLayer] = []
     private var labelID: LabSnapshotID?
@@ -174,7 +176,13 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var polygonStroke: [SIMD2<Float>] = []
     private var polygonVertex: Int?
     /// Reduce Motion replaces the turning wheel with its static signed arc.
-    var reduceMotion = false { didSet { if oldValue != reduceMotion { redrawIfPaused() } } }
+    var reduceMotion = false {
+        didSet {
+            guard oldValue != reduceMotion else { return }
+            if reduceMotion { movingLIC = nil }
+            redrawIfPaused()
+        }
+    }
     /// Grid of the current 2D simulation, in cells.
     var probeGrid: SIMD2<Int32>? { simulation.map { SIMD2(Int32($0.width), Int32($0.height)) } }
     private let completionMailbox = Renderer3DCompletionMailbox()
@@ -262,7 +270,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         updateScheduling()
         if state.mode.is3D {
             requestInspectionRedraw()
-        } else if state.showsStartingOutline || state.lab.isInspecting || labToolsShown {
+        } else if state.showsStartingOutline || state.lab.isInspecting || labToolsShown || state.style == .engraved {
             redrawIfPaused()
             if state.lab.isInspecting, !state.shouldAdvance { requestProbeSample() }
             if labToolsShown, !state.shouldAdvance { requestLabSamples() }
@@ -437,6 +445,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         let height = state.mode.experiment == nil ? max(1, Int(view.bounds.height)) : ExperimentRecipes.gridSize
         // A display-only change (same grid in points) keeps everything, including tracer positions and histories.
         if !reset, simulation?.width == width, simulation?.height == height { return }
+        movingLIC = nil; motionRefused = false
         resetProbeTransientState()
         let geometry = GridGeometry2D(width: width, height: height)!
         let resized = !reset && simulation != nil
@@ -555,6 +564,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                 reset3DStatus = status
                 submitted3DStatuses.removeAll()
                 state = candidateState
+                movingLIC = nil
                 inkPair = nil
                 scientific = nil; clearContourLabels()
                 historySampler = nil
@@ -713,11 +723,17 @@ final class Renderer: NSObject, MTKViewDelegate {
         let scaleY = view.drawableSize.height / max(1, view.bounds.height)
         let pointSize = SIMD2<Float>(Float(viewport.width / scaleX), Float(viewport.height / scaleY))
         var lic: MTLTexture?
-        // G2 budget: LIC every running step costs 1.33–1.44× (over 1.25×), so Engraved is a frozen paused layer.
-        if !state.science.enabled, state.style == .engraved, !state.shouldAdvance, let tools = ensureLabTools() {
-            let key = LICCacheKey(generation: state.lab.snapshotGeneration, step: state.stepCount,
-                                  width: Int(viewport.width), height: Int(viewport.height))
-            lic = tools.flowLines.lic(command: command, velocity: simulation.velocity.ping, key: key)
+        if state.style == .engraved && !state.science.enabled && !state.displaysInks {
+            if state.shouldAdvance {
+                if movingLIC?.key?.step == state.stepCount && movingLIC?.key?.generation == state.lab.snapshotGeneration {
+                    lic = movingLIC?.output
+                }
+            } else {
+                let key = LICCacheKey(generation: state.lab.snapshotGeneration, step: state.stepCount,
+                                      width: Int(viewport.width), height: Int(viewport.height))
+                lic = ensureLabTools()?.flowLines.lic(command: command, velocity: simulation.velocity.ping, key: key)
+                state.reportLIC(lic == nil ? "Unavailable: paused LIC allocation failed." : "Paused · full quality, cached, up to 1024 px per side.")
+            }
         }
         let contourExtent = state.science.preset ?? 0
         var trace: ((MTLComputeCommandEncoder) -> Void)?
@@ -1145,8 +1161,31 @@ final class Renderer: NSObject, MTKViewDelegate {
         clearInput()
     }
     func setDisplayStyle(_ value: DisplayStyle) {
-        if value == .engraved { _ = ensureLabTools() }
+        movingLIC = nil; motionRefused = false
+        state.reportLIC("")
         state.setStyle(value); redrawIfPaused(); stateDidChange?()
+    }
+    private func advanceLIC(_ command: MTLCommandBuffer, in view: MTKView) {
+        guard state.style == .engraved, state.labSession == .legacy2D,
+              !state.science.enabled, !state.displaysInks else { movingLIC = nil; return }
+        guard state.shouldAdvance else { return }
+        if reduceMotion {
+            state.reportLIC("Paused only · Reduce Motion is on.")
+            return
+        }
+        let vp = viewport(in:view)
+        let size = MovingLIC.size(width:Int(vp.width),height:Int(vp.height))
+        if let layer = movingLIC, layer.output.width != size.x || layer.output.height != size.y { movingLIC = nil }
+        if movingLIC == nil && !motionRefused {
+            if allocationPolicy.allow(.movingLIC) { movingLIC = MovingLIC(metal:metal,size:size) }
+            motionRefused = movingLIC == nil
+        }
+        guard let movingLIC else {
+            state.reportLIC("Paused only · moving texture allocation failed. Select Engraved again to retry.")
+            return
+        }
+        movingLIC.advance(command,velocity:simulation.velocity.ping,generation:state.lab.snapshotGeneration,step:state.stepCount)
+        state.reportLIC("Moving · half resolution, capped at 1024 px · every step.")
     }
     func setGridShown(_ value: Bool) {
         if value {
@@ -1839,6 +1878,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                                   pressurePasses: comparison?.setup.pressurePassesA ?? FluidSimulation.pressurePasses,
                                   trace: capturing ? projectionTrace : nil, local: local, inks: inkPair, channel:state.inks.channel)
             if let inkPair { measureInks(command,pair:inkPair) }
+            if state.style == .engraved || movingLIC != nil { advanceLIC(command,in:view) }
             if historySampler != nil {
                 encodeHistory(command, injected: state.mode == .freePlay && state.tuning.dye > 0 && contacts.contains { $0.position != .zero })
             }

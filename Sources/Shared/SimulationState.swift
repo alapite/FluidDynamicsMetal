@@ -255,6 +255,8 @@ struct SimulationState {
     private(set) var physical = PhysicalLab()
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
+    private(set) var licStatus = ""
+    mutating func reportLIC(_ message: String) { licStatus = message }
     private(set) var inks = InkLab()
     private(set) var playback = PlaybackClock()
     mutating func setPlayback(_ divisor: Int) { if labSession == .legacy2D { playback.set(divisor) } }
@@ -718,6 +720,7 @@ struct SimulationState {
         shape = ShapeLab(); loop = mode == .freePlay ? LoopLab(freePlay: grid) : LoopLab()
         science = ScientificFields()
         inks = InkLab()
+        licStatus = ""
         playback = PlaybackClock()
         paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide

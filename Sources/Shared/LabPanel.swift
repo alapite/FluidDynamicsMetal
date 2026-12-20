@@ -103,12 +103,18 @@ struct LabPanelModel: Equatable, Sendable {
         if state.offersComparison { sections.append(Self.comparison(state, enabled: lessonActive)) }
         if state.offersPhysical { sections.append(Self.physical(state)) }
         if state.offersStyles {
+            var status: [LabPanelItem] = []
+            if state.style == .engraved {
+                let hidden = state.science.enabled || state.displaysInks || state.labSession != .legacy2D || state.projectionCanvasStage != nil
+                let title = hidden ? "Engraved hidden by the current field layer." : (state.licStatus.isEmpty ? "Pending display" : state.licStatus)
+                status.append(.text(id:"vision.lic.quality",text:title,prominent:true))
+            }
             sections.append(LabPanelSection(id: "lab.style", items: Self.inks(state) + Self.science(state) + [
                 .heading(id: "lab.style.heading", text: "Field style"),
                 .choice(id: "lab.style.choice", label: "Field style", titles: DisplayStyle.allCases.map(\.title),
                         selected: state.style.rawValue, compact: true),
                 .text(id: "lab.style.explanation", text: state.style.explanation, prominent: false)
-            ]))
+            ] + status))
         }
         self.sections = sections.filter { Self.visible($0.id, in: state) }
     }
