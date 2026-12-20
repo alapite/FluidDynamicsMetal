@@ -81,6 +81,17 @@ final class LabPanelView: UIStackView {
 
     private func make(_ item: LabPanelItem) -> UIView {
         switch item {
+        case .expression(let id,let label,let value):
+            let field = UITextField()
+            field.text = value; field.placeholder = label; field.borderStyle = .roundedRect
+            field.accessibilityIdentifier = id; field.accessibilityLabel = label
+            field.autocapitalizationType = .none; field.autocorrectionType = .no
+            field.smartDashesType = .no
+            field.addAction(UIAction { [weak self,weak field] _ in
+                self?.perform?(.edit(id,field?.text ?? ""))
+            },for:.editingChanged)
+            field.addAction(UIAction { [weak field] _ in field?.resignFirstResponder() },for:.editingDidEndOnExit)
+            return field
         case .diagram:
             let view = OperatorView()
             view.backgroundColor = .clear
@@ -137,6 +148,8 @@ final class LabPanelView: UIStackView {
     private func update(_ item: LabPanelItem) {
         guard let view = itemViews[item.id] else { return }
         switch item {
+        case .expression(_,_,let value):
+            if let field = view as? UITextField, field.text != value { field.text = value }
         case .diagram(let diagram): (view as? OperatorView)?.diagram = diagram
         case .heading(_, let text):
             (view as? UILabel)?.text = text
@@ -160,7 +173,11 @@ final class LabPanelView: UIStackView {
             }
         case .buttons(_, let specs):
             guard let row = view as? UIStackView else { return }
-            for (child, spec) in zip(row.arrangedSubviews, specs) { (child as? UIButton)?.isEnabled = spec.enabled }
+            for (child, spec) in zip(row.arrangedSubviews, specs) {
+                guard let button = child as? UIButton else { continue }
+                button.isEnabled = spec.enabled
+                if button.title(for:.normal) != spec.title { button.setTitle(spec.title,for:.normal) }
+            }
         case .plot(_, let title, let xLabels, let series, let summary):
             (view as? LabPlotView)?.show(title: title, xLabels: xLabels, series: series, summary: summary)
         }

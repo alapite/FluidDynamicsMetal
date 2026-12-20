@@ -23,6 +23,7 @@ struct LabPlotSeries: Equatable, Sendable {
 }
 
 enum LabPanelItem: Equatable, Sendable {
+    case expression(id: String, label: String, value: String)
     case diagram(OperatorDiagram)
     case heading(id: String, text: String)
     /// Wrapping text; `prominent` uses the prompt style.
@@ -37,6 +38,7 @@ enum LabPanelItem: Equatable, Sendable {
 
     var id: String {
         switch self {
+        case .expression(let id,_,_): return id
         case .diagram(let d): return d.glyph == 3 ? "vision.operators.comparison" : "vision.operators.diagram"
         case .heading(let id, _), .text(let id, _, _), .toggle(let id, _, _, _), .choice(let id, _, _, _, _), .buttons(let id, _),
              .plot(let id, _, _, _, _): return id
@@ -45,6 +47,7 @@ enum LabPanelItem: Equatable, Sendable {
     /// Identity of the native control this item needs; values may change without rebuilding it.
     var structure: String {
         switch self {
+        case .expression: return "expression:"+id
         case .diagram: return id
         case .heading(let id, _): return "h:" + id
         case .text(let id, _, let prominent): return "t:\(id):\(prominent)"
@@ -62,6 +65,7 @@ struct LabPanelSection: Equatable, Sendable {
 }
 
 enum LabPanelAction: Equatable, Sendable {
+    case edit(String,String)
     case toggle(String, Bool)
     case choose(String, Int)
     case press(String)
@@ -85,6 +89,10 @@ struct LabPanelModel: Equatable, Sendable {
         let lessonActive = !state.resetting && !state.inactive
         if state.panelsHidden && !state.mode.is3D {
             self.sections = []
+            return
+        }
+        if state.prescribed.shows {
+            self.sections = [Self.prescribed(state.prescribed)]
             return
         }
         if state.showsPhysical {
@@ -575,6 +583,55 @@ extension LabPanelModel {
 }
 
 extension LabPanelModel {
+    static func prescribed(_ lab: PrescribedLab) -> LabPanelSection {
+        let f = PhysicalFormat.number
+        let titles = ["Rotation","Saddle","Translation","Steady double gyre","Oscillating double gyre"]
+        let id = "vision.prescribed."
+        let time = "t = \(f(lab.time)) P"+(lab.reversing ? " · return s = \(f(lab.elapsed)) P" : "")
+        var items: [LabPanelItem] = [
+            .heading(id:id+"heading",text:"Prescribed velocity — no momentum solve"),
+            .text(id:id+"clock",text:time,prominent:true),
+            .buttons(id:id+"transport",[
+                .init(id:id+"run",title:lab.running ? "Pause" : "Run",enabled:!lab.finished),
+                .init(id:id+"step",title:"Step",enabled:!lab.running && !lab.finished),
+                .init(id:id+"reset",title:"Reset")]),
+            .buttons(id:id+"exit",[.init(id:id+"close",title:"Back to Free Play")]),
+            .text(id:id+"units",text:"P is one unit of expression time, not seconds or solver steps. No pressure or brush forces. Coordinates increase right and up. Open edges stop parcels.",prominent:false),
+            .choice(id:id+"preset",label:"Velocity",titles:titles,selected:PrescribedField.presets.firstIndex(of:lab.field),compact:false),
+            .text(id:id+"question",text:lab.field.gyre ?
+                "Will the x = 1 stripe stay vertical? Compare steady and oscillating at 20 P on [0,2] × [0,1]. Two 10 P forcing periods; arrows show instantaneous velocity, not a parcel’s path." :
+                "Predict where the green parcels will be at 2π P on [−1,1]². In rotation (−y,x), one radian per P gives one turn. The saddle stretches x and compresses y.",prominent:false),
+            .choice(id:id+"layer",label:"Field",titles:["Speed","Curl","W","Dye"],selected:lab.layer,compact:true),
+            .text(id:id+"legend",text:lab.legend+" · amber positive, blue negative; saturated at limits. Derivatives use 1/128 spacing.",prominent:false),
+            .toggle(id:id+"contours",title:"Streamfunction contours",on:lab.contours && lab.field.stream(.zero,0) != nil,enabled:lab.field.stream(.zero,0) != nil),
+            .choice(id:id+"observer",label:"Crosshair",titles:["Fixed","Ride parcel"],selected:lab.follow ? 1 : 0,compact:true),
+            .text(id:id+"probe",text:lab.reading,prominent:true),
+            .text(id:id+"roots",text:lab.running ? "Pause to locate stationary points." : "Pink · "+lab.rootStatus+" · bilinear estimate, up to 32.",prominent:false),
+            .text(id:id+"ride",text:"Does steady velocity mean zero acceleration? Compare the parcel traces. In rotation ∂u/∂t = 0 but (u·∇)u = (−x,−y). Riding pans only the camera; Reduce Motion holds it still.",prominent:false)
+        ]
+        let samples = lab.samples
+        if let last = samples.last {
+            let lines = [("Local",\ObserverSample.local),("Convective",\ObserverSample.convective),("Along parcel",\ObserverSample.difference)]
+            let series = lines.map { name,key in
+                LabPlotSeries(name:name,values:samples.map { $0[keyPath:key].x },linear:true,coordinates:samples.map(\.time))
+            }
+            let summary = lines.map { name,key in "\(name) \(f(last[keyPath:key].x))" }.joined(separator:" · ")
+            items.append(.plot(id:id+"trace",title:"Parcel x acceleration · units/P²",xLabels:["0",f(last.time)+" P"],series:series,summary:summary))
+        }
+        items += [
+            .buttons(id:id+"return",[.init(id:id+"reverse",title:"Reverse saved motion",enabled:!lab.running && lab.time>0 && !lab.reversing)]),
+            .text(id:id+"error",text:lab.errorText.isEmpty ? "Pause after running. Which returns more closely: markers or dye? Reversal replays every stage. Interpolation blurs the patch; white marks its original edge. L1 = total absolute difference / initial dye." : lab.errorText,prominent:true),
+            .toggle(id:id+"half",title:"Half time interval · restart",on:lab.halfStep,enabled:true),
+            .toggle(id:id+"fine",title:"Double dye resolution · restart",on:lab.refined,enabled:true),
+            .heading(id:id+"playground",text:"Velocity playground"),
+            .text(id:id+"syntax",text:"Apply to [−1,1]². Use x, y, t, π, + − * /, ^0…8, sin, cos, exp. Bounds are checked over the full run; uncertain denominators are refused.",prominent:false),
+            .expression(id:id+"u",label:"u(x,y,t)",value:lab.u),
+            .expression(id:id+"v",label:"v(x,y,t)",value:lab.v),
+            .buttons(id:id+"submit",[.init(id:id+"apply",title:"Apply expressions")]),
+            .text(id:id+"message",text:lab.message,prominent:true)
+        ]
+        return LabPanelSection(id:"vision.prescribed",items:items)
+    }
     fileprivate static func physical(_ state: SimulationState) -> LabPanelSection {
         let lab = state.physical
         var items: [LabPanelItem] = [
@@ -582,6 +639,10 @@ extension LabPanelModel {
             .text(id: "lab.physical.intro", text: PhysicalCopy.intro, prominent: false),
             .toggle(id: "lab.physical.show", title: PhysicalCopy.open, on: lab.shows, enabled: !state.inactive)
         ]
+        if !lab.shows {
+            items.append(.buttons(id:"vision.prescribed.entry",[.init(id:"vision.prescribed.open",title:"Prescribed velocity")]))
+            if !state.prescribed.message.isEmpty { items.append(.text(id:"vision.prescribed.failure",text:state.prescribed.message,prominent:false)) }
+        }
         if let failure = lab.failure { items.append(.text(id: "lab.physical.failure", text: failure, prominent: false)) }
         guard lab.shows else {
             items.append(.toggle(id: "lab.physical.legacy", title: PhysicalCopy.legacyHeading, on: lab.showsLegacy, enabled: true))
@@ -728,8 +789,11 @@ extension Renderer {
     /// Applies one panel action. Unknown identifiers are ignored.
     func perform(_ action: LabPanelAction) {
         let state = self.state
+        let prefix = "vision.prescribed."
         switch action {
+        case let .edit(id,value): editExpression(id,value)
         case .toggle(let id, let on):
+            if id.hasPrefix(prefix) { prescribedAction(String(id.dropFirst(prefix.count))); return }
             switch id {
             case "vision.operators.show": setMagnifying(on)
             case "vision.history.show": setHistoryShown(on)
@@ -766,6 +830,7 @@ extension Renderer {
             default: break
             }
         case .choose(let id, let index):
+            if id.hasPrefix(prefix) { prescribedAction(String(id.dropFirst(prefix.count)),index:index); return }
             switch id {
             case "vision.operators.glyph": selectGlyph(index)
             case "vision.history.metric": if let metric = HistoryMetric(rawValue: index) { chooseHistory(metric) }
@@ -822,6 +887,7 @@ extension Renderer {
             default: break
             }
         case .press(let id):
+            if id.hasPrefix(prefix) { prescribedAction(String(id.dropFirst(prefix.count))); return }
             if id.hasPrefix("vision.polygon.") {
                 let action = String(id.dropFirst("vision.polygon.".count))
                 switch action {

@@ -405,9 +405,9 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private func refreshLabPanel() {
         guard renderer != nil else { return }
         let s = renderer.state
-        colourLegend.isHidden = s.quantitativeDisplay || s.displaysInks
+        colourLegend.isHidden = s.quantitativeDisplay || s.displaysInks || s.prescribed.shows
         legend.text = s.displayLegend
-        explanation.text = s.quantitativeDisplay && s.science.anatomy ? "Okubo–Weiss W · 1/step²" : s.field.explanation
+        explanation.text = s.prescribed.shows ? "Prescribed velocity — no momentum solve" : s.quantitativeDisplay && s.science.anatomy ? "Okubo–Weiss W · 1/step²" : s.field.explanation
         let options = [("Grid", "lab.grid.show", s.showsGrid), ("Streamline", "lab.paths.streamline", s.paths.showsStreamline),
                        ("Loop", "lab.loop.show", s.showsLoop)]
         layers.menu = UIMenu(children: (experimentSelector.menu?.children ?? []) + options.map { title, id, on in
@@ -512,7 +512,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         equation.isHidden = text == nil
         equation.text = text
         // A physical experiment has its own canvas, laid out like a lesson's beside or above the controls.
-        let lesson = renderer.state.mode.experiment != nil || renderer.state.showsPhysical
+        let lesson = renderer.state.mode.experiment != nil || renderer.state.showsPhysical || renderer.state.prescribed.shows
         let landscape = safe.width > safe.height
         let width: CGFloat
         if lesson {

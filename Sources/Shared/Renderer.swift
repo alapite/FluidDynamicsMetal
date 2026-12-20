@@ -265,6 +265,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         setInspection3D(inspection)
     }
     func togglePause() {
+        if state.prescribed.shows { prescribedAction("run"); return }
         state.togglePause()
         clearInput()
         updateScheduling()
@@ -282,6 +283,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.tuning.setPosition(position, for: control)
     }
     func selectMode(_ mode: SimulationMode) {
+        if state.prescribed.shows { closePrescribed() }
         volumeInteractionActive = false   // a new mode never inherits a drag in progress
         if mode.is3D {
             transitionTo3D(mode, intent: .selection)
@@ -312,6 +314,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         replaceSimulation(reset: true); stateDidChange?()
     }
     func restartCurrentSimulation() {
+        if state.prescribed.shows { prescribedAction("reset"); return }
         if state.mode.is3D {
             transitionTo3D(.dyeAdvection3D, intent: .restart)
             return
@@ -323,6 +326,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     func requestSingleStep() {
+        if state.prescribed.shows { prescribedAction("step"); return }
         guard state.requestSingleStep() else { return }
         scheduleStepDrain()
     }
@@ -363,7 +367,9 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     func becomeActive() { state.becomeActive(); updateScheduling(); redrawIfPaused(); stateDidChange?() }
-    private func updateScheduling() { metalView?.isPaused = !(state.shouldAdvance || state.showsPhysical) }
+    private func updateScheduling() {
+        metalView?.isPaused = state.prescribed.shows ? (!state.prescribed.running || state.inactive) : !(state.shouldAdvance || state.showsPhysical)
+    }
 
     private func requestInspectionRedraw() {
         guard !state.shouldAdvance, !state.inactive, !state.resetting else { return }
@@ -926,6 +932,140 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
 
     /// The largest rectangle of the domain's aspect ratio inside the canvas area.
+    private(set) var prescribedRun: PrescribedSession2D?
+    private(set) var prescribedCanvas: PrescribedCanvas?
+    private var rootTask: Task<Void,Never>?
+
+    func closePrescribed() {
+        rootTask?.cancel(); rootTask = nil
+        prescribedCanvas = nil; prescribedRun = nil; state.prescribed = PrescribedLab()
+        updateScheduling(); redrawIfPaused(); stateDidChange?()
+    }
+    func editExpression(_ id: String, _ value: String) {
+        if id == "vision.prescribed.u" { state.prescribed.u = value }
+        if id == "vision.prescribed.v" { state.prescribed.v = value }
+    }
+    func openPrescribed(_ field: PrescribedField, half: Bool = false, fine: Bool = false) {
+        guard state.mode == .freePlay, !state.showsPhysical else { return }
+        guard allocationPolicy.allow(.prescribed), let canvas = PrescribedCanvas(metal:metal,field:field,refined:fine) else {
+            state.prescribed.message = "Unavailable: prescribed allocation failed. Retry to open."
+            stateDidChange?(); return
+        }
+        cancelStepDrain(); clearInput(); clearContourLabels()
+        state.openPrescribed()
+        var lab = state.prescribed
+        lab.field = field; lab.halfStep = half; lab.refined = fine
+        lab.running = false; lab.errorText = ""; lab.message = ""
+        switch field {
+        case .rotation: lab.u = "-y"; lab.v = "x"
+        case .saddle: lab.u = "x"; lab.v = "-y"
+        case .translation: lab.u = "0.25"; lab.v = "0"
+        default: break
+        }
+        let run = PrescribedSession2D(field:field,halfStep:half)
+        lab.refresh(run); state.prescribed = lab
+        prescribedRun = run; prescribedCanvas = canvas
+        let command = metal.newCommandBuffer()
+        canvas.encode(command,interval:nil,time:0)
+        command.commit()
+        locateRoots()
+        updateScheduling(); redrawIfPaused(); stateDidChange?()
+    }
+    private func locateRoots() {
+        rootTask?.cancel()
+        guard let canvas = prescribedCanvas, let run = prescribedRun else { return }
+        let field = run.field, time = run.time
+        state.prescribed.roots = []; state.prescribed.rootStatus = "Pending"
+        rootTask = Task { [weak self,weak canvas] in
+            let result = await Task.detached(priority:.userInitiated) { try? field.roots(at:time) }.value
+            guard !Task.isCancelled, let self, let canvas, self.prescribedCanvas === canvas,
+                  self.prescribedRun?.time == time, !self.state.prescribed.running else { return }
+            let roots = result ?? []
+            self.state.prescribed.roots = roots
+            let f = PhysicalFormat.number
+            self.state.prescribed.rootStatus = result == nil ? "Unavailable: root sampling failed" :
+                roots.isEmpty ? "No bracketed roots" : roots.prefix(4).map {
+                    "\($0.kind) (\(f($0.position.x)), \(f($0.position.y)))"
+                }.joined(separator:" · ")+(roots.count>4 ? " · more on canvas" : "")
+            self.redrawIfPaused(); self.stateDidChange?()
+        }
+    }
+    func prescribedAction(_ key: String, index: Int = 0) {
+        if key == "open" { openPrescribed(.rotation); return }
+        guard state.prescribed.shows, let canvas = prescribedCanvas else { return }
+        let lab = state.prescribed
+        switch key {
+        case "close": closePrescribed(); return
+        case "preset":
+            guard PrescribedField.presets.indices.contains(index) else { return }
+            openPrescribed(PrescribedField.presets[index]); return
+        case "apply":
+            do {
+                let u = try VelocityExpression(lab.u)
+                do { openPrescribed(.custom(u,try VelocityExpression(lab.v))); return }
+                catch { state.prescribed.message = "v · \(error)" }
+            } catch { state.prescribed.message = "u · \(error)" }
+        case "reset","half","fine":
+            openPrescribed(lab.field,half:key == "half" ? !lab.halfStep : lab.halfStep,
+                           fine:key == "fine" ? !lab.refined : lab.refined); return
+        case "layer": if (0...3).contains(index) { state.prescribed.layer = index }
+        case "observer": state.prescribed.follow = index == 1
+        case "contours": state.prescribed.contours.toggle()
+        case "reverse":
+            guard !lab.running, lab.time > 0, !lab.reversing else { return }
+            prescribedRun?.reverse(); state.prescribed.running = true
+            state.prescribed.errorText = "Returning · dye L1 pending"
+        case "run":
+            guard !lab.finished else { return }
+            state.prescribed.running.toggle()
+            if lab.running { locateRoots() }
+        case "step":
+            guard !lab.running, !lab.finished else { return }
+            let command = metal.newCommandBuffer()
+            advancePrescribed(command,canvas:canvas)
+            command.commit()
+            locateRoots()
+        default: return
+        }
+        if let run = prescribedRun { state.prescribed.refresh(run) }
+        updateScheduling(); redrawIfPaused(); stateDidChange?()
+    }
+    private func advancePrescribed(_ command: MTLCommandBuffer, canvas: PrescribedCanvas) {
+        do {
+            guard let interval = try prescribedRun?.advance(), let run = prescribedRun else { return }
+            canvas.encode(command,interval:interval,time:run.time)
+            if run.finished && run.reverseIndex != nil {
+                let rms = run.rms
+                canvas.measure(command) { [weak self,weak canvas] value in
+                    guard let self, let canvas, self.prescribedCanvas === canvas else { return }
+                    let f = PhysicalFormat.number
+                    self.state.prescribed.errorText = "Survivor RMS \(rms.map(f) ?? "unavailable") units · dye L1 \(value.map(f) ?? "unavailable: readback failed")"
+                    self.stateDidChange?()
+                }
+            }
+            if run.finished || run.history.count.isMultiple(of:6) {
+                state.prescribed.refresh(run)
+                if run.finished { updateScheduling(); locateRoots() }
+                stateDidChange?()
+            }
+        } catch {
+            state.prescribed.running = false; state.prescribed.message = "\(error)"
+            updateScheduling(); stateDidChange?()
+        }
+    }
+    private func drawPrescribed(in view: MTKView, presentationOnly: Bool) {
+        guard let canvas = prescribedCanvas, semaphore.wait(timeout:.now()) == .success else { return }
+        let command = metal.newCommandBuffer()
+        if !presentationOnly && state.prescribed.running { advancePrescribed(command,canvas:canvas) }
+        if let run = prescribedRun, let drawable = view.currentDrawable {
+            let viewport = physicalViewport(in:view,aspect:run.field.gyre ? 2 : 1)
+            canvas.draw(command,target:drawable.texture,viewport:viewport,geometry:simulation,run:run,
+                        lab:state.prescribed,reduceMotion:reduceMotion)
+            command.present(drawable)
+        }
+        command.addCompletedHandler { [semaphore] _ in semaphore.signal() }
+        command.commit()
+    }
     private func physicalViewport(in view: MTKView, aspect: Double) -> MTLViewport {
         let scaleX = view.drawableSize.width / max(1, view.bounds.width)
         let scaleY = view.drawableSize.height / max(1, view.bounds.height)
@@ -1777,6 +1917,9 @@ final class Renderer: NSObject, MTKViewDelegate {
               state.mode.is3D
                 ? simulation3D != nil && visualization3D != nil && tracers3D != nil
                 : simulation != nil else { return }
+        if state.prescribed.shows {
+            drawPrescribed(in:view,presentationOnly:presentationOnly); return
+        }
         if state.showsPhysical {
             drawPhysical(in: view)
             return
@@ -2003,6 +2146,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        if state.prescribed.shows { redrawIfPaused(); return }
         defer { updateComparisonLayout() }
         guard view.bounds.width.isFinite, view.bounds.height.isFinite, view.bounds.width > 0, view.bounds.height > 0 else { return }
         if state.mode == .freePlay { replaceSimulation(reset: false) }

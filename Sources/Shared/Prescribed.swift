@@ -3,6 +3,47 @@ import simd
 
 typealias WorldPoint = SIMD2<Double>
 
+struct PrescribedLab: Equatable, Sendable {
+    var shows = false, running = false, follow = false, refined = false, halfStep = false
+    var contours = true
+    var layer = 0
+    var field = PrescribedField.rotation
+    var u = "-y", v = "x"
+    var message = ""
+    var roots: [CriticalPoint] = []
+    var rootStatus = "Pending"
+    var time = 0.0, elapsed = 0.0
+    var reversing = false, finished = false
+    var reading = "", errorText = ""
+    var samples: [ObserverSample] = []
+    var legend: String {
+        ["Speed 0…1 units/P","Curl ±3 /P","Okubo–Weiss ±8 /P²","Dye 0…1 · original in white"][layer]
+    }
+    mutating func refresh(_ run: PrescribedSession2D) {
+        let f = PhysicalFormat.number
+        time = run.time; reversing = run.reverseIndex != nil; elapsed = run.reverseElapsed
+        finished = run.finished
+        if finished { running = false }
+        let index = run.observer
+        let q = follow ? run.points[index] : run.initial[index]
+        let point = "(\(f(q.x)), \(f(q.y)))"
+        if follow && run.exited.contains(index) {
+            reading = "Parcel stopped at open boundary."
+        } else if let velocity = try? field.velocity(q,time), let j = try? field.gradient(q,time) {
+            let dx = j.columns.0, dy = j.columns.1
+            reading = "\(follow ? "Parcel" : "Fixed") \(point) · velocity (\(f(velocity.x)), \(f(velocity.y))) units/P · divergence \(f(dx.x+dy.y))/P · curl \(f(dx.y-dy.x))/P"
+        }
+        if !run.exited.isEmpty { reading += " · \(run.exited.count) stopped: open boundary." }
+        if field.gyre {
+            let spread = run.points.map { abs($0.x-1) }.max() ?? 0
+            reading += " · max |x−1| \(f(spread)) units"
+        }
+        let stride = max(1,run.history.count/120)
+        samples = Swift.stride(from:0,to:run.history.count,by:stride).map { run.history[$0] }
+        if let last = run.history.last, samples.last != last { samples.append(last) }
+    }
+}
+
 enum PrescribedField: Equatable, Sendable {
     case rotation, saddle, translation, gyre(oscillating: Bool)
     case custom(VelocityExpression,VelocityExpression)

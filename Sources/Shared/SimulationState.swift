@@ -231,6 +231,7 @@ struct SimulationState {
     var scientificIndex: Int { science.anatomy ? 4 : field.rawValue }
     var quantitativeDisplay: Bool { science.enabled && supports(.probe) && projectionCanvasStage == nil }
     var displayLegend: String {
+        if prescribed.shows { return prescribed.legend }
         if displaysInks { return inks.view == 0 ? "Turquoise A + amber B · linear light" : "Black 0 → white 1 dye" }
         guard quantitativeDisplay else { return field.legend + "\n" + field.scaleNote }
         let key = ["Dark → light: dye","Blue − / orange +: relative pressure","Dark → light: speed",
@@ -253,6 +254,12 @@ struct SimulationState {
     /// Release 6: physical experiments, a separate solver owned by the Renderer. Free Play only; while open, the
     /// Free Play solver is paused and untouched.
     private(set) var physical = PhysicalLab()
+    var prescribed = PrescribedLab()
+    mutating func openPrescribed() {
+        guard mode == .freePlay, !showsPhysical else { return }
+        userPaused = true; pendingSteps = 0
+        prescribed.shows = true
+    }
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
     private(set) var licStatus = ""
@@ -330,6 +337,7 @@ struct SimulationState {
         if mode.is3D { return .volume3D }
         if comparing { return .comparison }
         if showsPhysical { return .physical }
+        if prescribed.shows { return .prescribed }
         return .legacy2D
     }
     func supports(_ tool: CanvasTool) -> Bool { CanvasToolCapabilities.supports(tool, in: labSession) }
@@ -725,6 +733,7 @@ struct SimulationState {
         paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
         physical = PhysicalLab()
+        prescribed = PrescribedLab()
         if let lesson = mode.experiment {
             adjustment = lesson.defaultAdjustment; tuning = .lesson
             field = lesson.defaultField; displayOptions = lesson.defaultDisplayOptions; userPaused = true
@@ -736,7 +745,7 @@ struct SimulationState {
         beginReset()
     }
     // Physical experiments
-    var offersPhysical: Bool { mode == .freePlay }
+    var offersPhysical: Bool { mode == .freePlay && !prescribed.shows }
     var showsPhysical: Bool { offersPhysical && physical.shows }
     /// Opening pauses Free Play (pending steps are dropped) and turns off the tools that act on it; closing leaves
     /// Free Play paused at the same step.
@@ -825,7 +834,7 @@ enum CanvasInputOwner: String, CaseIterable, Sendable {
 }
 
 /// The kinds of session a canvas tool could act on.
-enum LabSession: String, Sendable { case legacy2D, comparison, physical, volume3D }
+enum LabSession: String, Sendable { case legacy2D, comparison, physical, prescribed, volume3D }
 
 /// The one table of which sessions offer which canvas tools (V1.2). Free Play and every legacy 2D lesson offer all
 /// four; comparison, physical and 3D sessions offer none until a tool is validated there.
@@ -833,7 +842,7 @@ enum CanvasToolCapabilities {
     static func supports(_ tool: CanvasTool, in session: LabSession) -> Bool {
         switch session {
         case .legacy2D: return true
-        case .comparison, .physical, .volume3D: return false
+        case .comparison, .physical, .prescribed, .volume3D: return false
         }
     }
     /// Shorter grid side each tool needs for its stencils: the probe and seed one cell of margin around a cell, the loop

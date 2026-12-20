@@ -9,7 +9,11 @@ private final class OperatorView: NSView {
 
 /// Renders the shared `LabPanelModel` with AppKit controls. Controls are reused while the panel's structure is
 /// unchanged, so focus and VoiceOver position survive readout updates.
-final class LabPanelView: NSStackView {
+final class LabPanelView: NSStackView, NSTextFieldDelegate {
+    func controlTextDidChange(_ obj: Notification) {
+        guard let field = obj.object as? NSTextField, let id = field.identifier else { return }
+        perform?(.edit(id.rawValue,field.stringValue))
+    }
     var perform: ((LabPanelAction) -> Void)?
     private var structure: [String] = []
     private var itemViews: [String: NSView] = [:]
@@ -56,6 +60,12 @@ final class LabPanelView: NSStackView {
 
     private func make(_ item: LabPanelItem) -> NSView {
         switch item {
+        case .expression(let id,let label,let value):
+            let field = NSTextField(string:value)
+            field.delegate = self; field.identifier = .init(id)
+            field.setAccessibilityIdentifier(id); field.setAccessibilityLabel(label)
+            field.placeholderString = label
+            return field
         case .diagram:
             let view = OperatorView()
             view.setAccessibilityIdentifier(item.id)
@@ -111,6 +121,8 @@ final class LabPanelView: NSStackView {
     private func update(_ item: LabPanelItem) {
         guard let view = itemViews[item.id] else { return }
         switch item {
+        case .expression(_,_,let value):
+            if let field = view as? NSTextField, field.stringValue != value { field.stringValue = value }
         case .diagram(let diagram): (view as? OperatorView)?.diagram = diagram
         case .heading(_, let text):
             (view as? NSTextField)?.stringValue = text
@@ -132,7 +144,11 @@ final class LabPanelView: NSStackView {
             }
         case .buttons(_, let specs):
             guard let row = view as? NSStackView else { return }
-            for (child, spec) in zip(row.arrangedSubviews, specs) { (child as? NSButton)?.isEnabled = spec.enabled }
+            for (child, spec) in zip(row.arrangedSubviews, specs) {
+                guard let button = child as? NSButton else { continue }
+                button.isEnabled = spec.enabled
+                if button.title != spec.title { button.title = spec.title }
+            }
         case .plot(_, let title, let xLabels, let series, let summary):
             (view as? LabPlotView)?.show(title: title, xLabels: xLabels, series: series, summary: summary)
         }

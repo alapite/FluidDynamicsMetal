@@ -71,4 +71,47 @@ final class PrescribedCanvas {
         },deliver:deliver)
         if !ok { deliver(nil) }
     }
+
+    func draw(_ command: MTLCommandBuffer, target: MTLTexture, viewport: MTLViewport,
+              geometry: FluidSimulation, run: PrescribedSession2D, lab: PrescribedLab, reduceMotion: Bool) {
+        let observer = run.observer
+        let selected = lab.follow ? run.points[observer] : run.initial[observer]
+        func uv(_ p: WorldPoint) -> SIMD2<Float> { SIMD2<Float>((p-field.origin)/field.size) }
+        let offset = lab.follow && !reduceMotion ? uv(selected)-0.5 : .zero
+        var settings = SIMD4<Float>(offset.x,offset.y,Float(lab.layer),lab.contours && field.stream(selected,run.time) != nil ? 1 : 0)
+        let e = FieldVisualization.encoder(command:command,destination:target,viewport:viewport,load:.clear)
+        e.setRenderPipelineState(display)
+        e.setVertexBuffer(geometry.vertices,offset:0,index:0)
+        e.setFragmentTexture(grid,index:0); e.setFragmentTexture(dye,index:1)
+        e.setFragmentBytes(&settings,length:16,index:0)
+        e.drawIndexedPrimitives(type:.triangle,indexCount:6,indexType:.uint16,indexBuffer:geometry.indices,indexBufferOffset:0)
+        e.setRenderPipelineState(dots)
+        var pixels = SIMD2<Float>(Float(viewport.width),Float(viewport.height))
+        e.setVertexBytes(&pixels,length:8,index:1)
+        var points: [SIMD4<Float>] = []
+        func mark(_ p: WorldPoint, _ diameter: Float, _ kind: Float) {
+            let q = uv(p)-offset
+            points.append(.init(q.x,q.y,diameter,kind))
+        }
+        for sample in lab.samples { mark(sample.point,2,2) }
+        for i in run.points.indices where !run.exited.contains(i) { mark(run.points[i],5,0) }
+        if !lab.running { for root in lab.roots { mark(root.position,9,1) } }
+        if !lab.follow || !run.exited.contains(observer) {
+            let centre = uv(selected)-offset
+            for k in -5...5 {
+                for d in [SIMD2<Float>(2,0),SIMD2<Float>(0,2)] {
+                    let q = centre+Float(k)*d/pixels
+                    points.append([q.x,q.y,2,2])
+                }
+            }
+        }
+        points.withUnsafeBytes { bytes in
+            for i in stride(from:0,to:points.count,by:240) {
+                let count = min(240,points.count-i)
+                e.setVertexBytes(bytes.baseAddress!+i*16,length:count*16,index:0)
+                e.drawPrimitives(type:.triangleStrip,vertexStart:0,vertexCount:4,instanceCount:count)
+            }
+        }
+        e.endEncoding()
+    }
 }
