@@ -139,7 +139,9 @@ The grid moves exactly like the passive markers. In an ideal incompressible flui
 
 - **Plain** is the default.
 - **Ink** recolours the dye view only.
-- **Engraved** smears noise along the velocity frozen at the current step, as line integral convolution. It is drawn while paused and shows plain colours while running. It is never used for any reading.
+- **Engraved** stretches noise along the flow. Compare the grain with the arrows: the lines reveal orientation but cannot tell you which way the fluid travels. Running uses half resolution on every accepted step; pause for a cached, longer trace. Reduce Motion or a failed moving allocation keeps this effect paused-only.
+
+**Do brighter ribbons mean more mixing?** Reset Free Play, pause, turn on **Two inks** and choose **Paired ribbons**. Predict the overlap, then compare **A only** and **B only**. Initially the ribbons are separate (overlap 0). Return to **Together**, double exposure and enable **Half** bloom. The light spreads but the measured overlap stays fixed. Choose **¼×**, resume and stir across both ribbons. Pause and use **Step** to compare one advance at a time. Unequal amounts can keep the score below 1 even where the colours coincide. **Clear inks** leaves the original dye and its history intact.
 
 **Can a loop contain two strong vortices and have almost no net circulation?** (Two interacting vortices)
 
