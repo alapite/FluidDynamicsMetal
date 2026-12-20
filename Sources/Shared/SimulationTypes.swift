@@ -16,6 +16,7 @@ struct FluidContact {
 }
 
 struct MouseInputState {
+    var isDown: Bool { position != nil }
     private var position: SIMD2<Float>?
     private var previousFramePosition: SIMD2<Float>?
 

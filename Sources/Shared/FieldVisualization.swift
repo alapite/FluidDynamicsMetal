@@ -2,6 +2,36 @@ import Metal
 import simd
 import Foundation
 
+/// Bright-pass and horizontal blur share a dispatch. Both intermediate
+/// surfaces are linear light and never bound as solver inputs.
+@MainActor
+final class InkBloom {
+    let horizontal, vertical: MTLTexture
+    let pipeline: MTLComputePipelineState
+    init?(metal: MetalDevice, width: Int, height: Int, divisor: Int) {
+        guard divisor == 2 || divisor == 4 else { return nil }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba16Float,
+            width:(width+divisor-1)/divisor,height:(height+divisor-1)/divisor,mipmapped:false)
+        d.usage = [.shaderRead,.shaderWrite]; d.storageMode = .private
+        guard let h = metal.device.makeTexture(descriptor:d), let v = metal.device.makeTexture(descriptor:d),
+              let pipeline = try? metal.createComputePipeline(computeFunctionName:"blurInks") else { return nil }
+        horizontal = h; vertical = v; self.pipeline = pipeline
+    }
+    func encode(_ command: MTLCommandBuffer, source: MTLTexture, exposure: Float) -> MTLTexture {
+        for axis in 0...1 {
+            let e = command.makeComputeCommandEncoder()!
+            var cfg = SIMD2(Float(axis),exposure)
+            e.setComputePipelineState(pipeline)
+            e.setTexture(axis == 0 ? source : horizontal,index:0)
+            e.setTexture(axis == 0 ? horizontal : vertical,index:1)
+            e.setBytes(&cfg,length:8,index:0)
+            e.dispatchThreads(.init(width:vertical.width,height:vertical.height,depth:1),threadsPerThreadgroup:.init(width:16,height:16,depth:1))
+            e.endEncoding()
+        }
+        return vertical
+    }
+}
+
 struct ContourSample: Sendable {
     let peak: Float
     let truncated: Bool

@@ -116,6 +116,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Point-space rectangle available to a lesson; iOS reserves controls outside this area.
     var lessonAvailableRect: CGRect? { didSet { updateComparisonLayout(); redrawIfPaused() } }
     private var mouseInput = MouseInputState()
+    private var unconsumedClick: SIMD2<Float>?
     private var touchContacts: [FluidContact] = []
     private var pendingTapContacts: [FluidContact] = []
     private var touchRadius: Float?
@@ -400,9 +401,17 @@ final class Renderer: NSObject, MTKViewDelegate {
             drawPresentationOnly(in: view)
         }
     }
-    func clearInput() { mouseInput.clear(); touchContacts.removeAll(); pendingTapContacts.removeAll(); touchRadius = nil }
+    func clearInput() {
+        unconsumedClick = nil; mouseInput.clear(); touchContacts.removeAll(); pendingTapContacts.removeAll(); touchRadius = nil
+    }
     func updateMouseInteraction(position: SIMD2<Float>?, in view: MTKView) {
         guard state.acceptsInput else { clearInput(); return }
+        if let position {
+            if !mouseInput.isDown { unconsumedClick = position }
+        } else if let click = unconsumedClick {
+            if pendingTapContacts.last?.position != click { pendingTapContacts.append(.init(position:click,impulse:.zero)) }
+            unconsumedClick = nil
+        }
         touchContacts = []; touchRadius = nil; mouseInput.update(position: position)
     }
     func updateTouchInteraction(contacts: [FluidContact], in view: MTKView) {
@@ -728,14 +737,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             && state.field != .velocity && !state.showsStartingOutline
         if state.displaysInks, let pair = inkPair {
             quantitative = { [self] in
-                let e = FieldVisualization.encoder(command:command,destination:destination,viewport:viewport,load:.clear)
-                var settings = SIMD2<Float>(Float(state.inks.view),1)
-                e.setRenderPipelineState(pair.display)
-                e.setVertexBuffer(simulation.vertices,offset:0,index:0)
-                e.setFragmentTexture(pair.ping,index:0)
-                e.setFragmentBytes(&settings,length:8,index:0)
-                e.drawIndexedPrimitives(type:.triangle,indexCount:6,indexType:.uint16,indexBuffer:simulation.indices,indexBufferOffset:0)
-                e.endEncoding()
+                pair.present(command,simulation:simulation,destination:destination,viewport:viewport,
+                             view:state.inks.view,exposure:state.inks.exposure)
             }
         } else if state.science.enabled, let scientific {
             let id = state.scienceID, index = state.scientificIndex, settings = state.science
@@ -1298,12 +1301,23 @@ final class Renderer: NSObject, MTKViewDelegate {
         guard let inkPair else { state.releaseInks(false,failed:true); return }
         scientific = nil; clearContourLabels()
         state.releaseInks(true)
+        if state.inks.bloom != 0 && inkPair.glow == nil { setBloom(state.inks.bloom) }
         let command = metal.newCommandBuffer()
         if ribbons { inkPair.ribbons(command,simulation:simulation) } else { inkPair.clear(command) }
         measureInks(command,pair:inkPair)
         command.commit()
     }
     func selectInk(_ index: Int) { state.selectInk(index); stateDidChange?() }
+    func setPlayback(_ divisor: Int) { state.setPlayback(divisor); stateDidChange?() }
+    func setExposure(_ exposure: Float) { state.setExposure(exposure); redrawIfPaused(); stateDidChange?() }
+    func setBloom(_ divisor: Int) {
+        guard let inkPair else { return }
+        let allowed = divisor == 0 || allocationPolicy.allow(.bloom)
+        let ok = allowed && inkPair.configureBloom(divisor,metal:metal)
+        if !ok { _ = inkPair.configureBloom(0,metal:metal) }
+        state.setBloom(ok ? divisor : 0,failed:!ok)
+        redrawIfPaused(); stateDidChange?()
+    }
     func viewInk(_ index: Int) {
         scientific = nil; clearContourLabels()
         state.viewInk(index); redrawIfPaused(); stateDidChange?()
@@ -1727,6 +1741,8 @@ final class Renderer: NSObject, MTKViewDelegate {
             drawPhysical(in: view)
             return
         }
+        // A skipped display tick consumes neither input nor a solver step.
+        if !presentationOnly && !state.playbackTick() { return }
         if interactive3D {
             let limit = presentationOnly ? 1 : Self.maximumRunning3DFramesInFlight
             guard interactive3DFramesInFlight < limit else {
@@ -1807,7 +1823,10 @@ final class Renderer: NSObject, MTKViewDelegate {
             }
         } else if state.consumeStep() {
             var contacts = touchContacts + pendingTapContacts; pendingTapContacts.removeAll()
-            if let mouse = mouseInput.contactForFrame() { contacts = [mouse] }
+            if let mouse = mouseInput.contactForFrame() {
+                if let click = unconsumedClick, contacts.last?.position == click { contacts.removeLast() }
+                contacts.append(mouse); unconsumedClick = nil
+            }
             let capturing = state.beginProjectionCapture(fromStep: step)
             var local: OperatorTrace?
             if state.measuresOperators, let cell = state.lab.selection {

@@ -789,16 +789,35 @@ kernel void inkTotals(texture2d<float,access::read> dye [[texture(0)]], device f
 inline float3 inkLight(float2 ab) {
     return ab.x*float3(0.015,0.85,0.72)+ab.y*float3(1,0.38,0.015);
 }
+kernel void blurInks(texture2d<float> source [[texture(0)]],texture2d<float,access::write> dest [[texture(1)]],
+                     constant float2 &cfg [[buffer(0)]],uint2 p [[thread_position_in_grid]]) {
+    constexpr sampler s(filter::linear,address::clamp_to_edge);
+    float2 size=float2(dest.get_width(),dest.get_height());
+    float2 axis=cfg.x==0 ? float2(1,0) : float2(0,1);
+    float3 sum=0;
+    for (int k=-3;k<=3;k++) {
+        float3 c=source.sample(s,(float2(p)+0.5f+axis*float(k))/size).rgb;
+        if (cfg.x==0) {
+            c=inkLight(max(c.xy,0.f))*cfg.y;
+            c*=smoothstep(0.35f,0.9f,max(c.x,max(c.y,c.z)));
+        }
+        int a=abs(k);
+        sum+=c*float(a==0 ? 20 : a==1 ? 15 : a==2 ? 6 : 1);
+    }
+    dest.write(float4(sum/64,1),p);
+}
 fragment float4 inkDisplay(VertexOut in [[stage_in]],texture2d<float> dye [[texture(0)]],
-                           constant float2 &settings [[buffer(0)]]) {
+                           texture2d<float> glow [[texture(1)]],constant float4 &settings [[buffer(0)]]) {
     constexpr sampler s(filter::nearest);
     float2 ab=max(0.f,dye.sample(s,in.textureCoorinates).xy);
     if (settings.x>0) {
         float v=settings.x==1 ? ab.x : ab.y;
         return float4(float3(saturate(v)),1);
     }
-    float3 linear=inkLight(ab);
-    return float4(pow(1-exp(-settings.y*linear),float3(1.f/2.2f)),1);
+    constexpr sampler smooth(filter::linear,address::clamp_to_edge);
+    float3 linear=inkLight(ab)*settings.y;
+    if (settings.z>0) linear+=0.42f*glow.sample(smooth,in.textureCoorinates).rgb;
+    return float4(pow(1-exp(-linear),float3(1.f/2.2f)),1);
 }
 
 // MARK: Fluid Lab probe

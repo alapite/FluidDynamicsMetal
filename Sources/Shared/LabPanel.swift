@@ -114,9 +114,12 @@ struct LabPanelModel: Equatable, Sendable {
     }
 
     private static func inks(_ state: SimulationState) -> [LabPanelItem] {
-        guard state.mode == .freePlay else { return [] }
+        guard state.labSession == .legacy2D else { return [] }
+        let playback = LabPanelItem.choice(id:"vision.playback.rate",label:"Playback · same step size",
+                                            titles:["1×","½×","¼×"],selected:[1,2,4].firstIndex(of:state.playback.divisor),compact:true)
+        guard state.mode == .freePlay else { return [playback] }
         let ink = state.inks
-        var items: [LabPanelItem] = [.toggle(id:"vision.ink.show",title:"Two inks",on:ink.release != nil,enabled:true)]
+        var items: [LabPanelItem] = [playback,.toggle(id:"vision.ink.show",title:"Two inks",on:ink.release != nil,enabled:true)]
         if ink.failed { items.append(.text(id:"vision.ink.failure",text:"Unavailable: ink allocation failed. Toggle to retry.",prominent:false)) }
         guard let start = ink.release else { return items }
         var result = ink.totals.unavailable ? "Unavailable: ink readback failed." : "Pending"
@@ -132,6 +135,13 @@ struct LabPanelModel: Equatable, Sendable {
             .text(id:"vision.ink.result",text:result,prominent:true),
             .text(id:"vision.ink.key",text:"Single channels: black 0 to white 1 dye, brighter values saturate. Overlap = 2Σmin(A,B)/Σ(A+B). A=1, B=3 gives 0.5 even together. Unequal amounts limit the score. The probe and history retain legacy dye. Resize or switching off clears both inks.",prominent:false)
         ]
+        if ink.view == 0 {
+            items += [
+                .choice(id:"vision.ink.exposure",label:"Exposure",titles:["½","1","2"],selected:[Float(0.5),1,2].firstIndex(of:ink.exposure),compact:true),
+                .choice(id:"vision.ink.bloom",label:"Bloom resolution",titles:["Off","Half","Quarter"],selected:[0,2,4].firstIndex(of:ink.bloom),compact:true),
+                .text(id:"vision.ink.glow",text:ink.bloomFailed ? "Unavailable: bloom allocation failed. Choose a resolution to retry." : "Does a brighter ribbon contain more ink? Pause, predict, then double exposure. Only colour changes, not overlap. Half and quarter refer to grid resolution.",prominent:false)
+            ]
+        }
         return items
     }
 
@@ -757,6 +767,9 @@ extension Renderer {
                 if let field = DisplayField(rawValue:index) { selectField(field) }
                 else { changeScience { s,_ in s.anatomy = true } }
             case "vision.ink.channel": selectInk(index)
+            case "vision.playback.rate": setPlayback([1,2,4][index])
+            case "vision.ink.exposure": setExposure([0.5,1,2][index])
+            case "vision.ink.bloom": setBloom([0,2,4][index])
             case "vision.ink.view": viewInk(index)
             case "vision.fields.range":
                 changeScience { s,i in

@@ -160,7 +160,23 @@ struct InkLab: Equatable, Sendable {
     var channel = 0
     var view = 0
     var failed = false
+    var exposure: Float = 1
+    var bloom = 0
+    var bloomFailed = false
     var totals = LabResultSlot<InkTotals>()
+}
+
+struct PlaybackClock: Equatable, Sendable {
+    private(set) var divisor = 1
+    private var phase = 0
+    mutating func set(_ divisor: Int) {
+        guard [1,2,4].contains(divisor) else { return }
+        self.divisor = divisor; phase = 0
+    }
+    mutating func tick() -> Bool {
+        phase = (phase+1)%divisor
+        return phase == 0
+    }
 }
 
 // MARK: - Display styles

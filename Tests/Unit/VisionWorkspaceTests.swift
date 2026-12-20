@@ -5,6 +5,23 @@ import simd
 /// Visual-mathematics plan V1: geometry, the allocation seam, the capability table, one input owner and
 /// release without reset. Pure state; the GPU side is checked by Tests/Integration/test_vision_workspace.py.
 final class VisionWorkspaceTests: XCTestCase {
+    func testPlaybackAndInkIdentity() {
+        var s = SimulationState()
+        s.setPlayback(4)
+        s.releaseInks(true)
+        let old = s.inkID
+        for _ in 0..<3 { XCTAssertFalse(s.playbackTick()) }
+        XCTAssertTrue(s.playbackTick()); XCTAssertTrue(s.consumeStep())
+        s.releaseInks(true)
+        XCTAssertEqual(s.inks.release,1)
+        XCTAssertFalse(s.acceptInks(.init(a:1,b:1,shared:1),id:old))
+        s.togglePause(); XCTAssertTrue(s.requestSingleStep())
+        XCTAssertTrue(s.playbackTick()); XCTAssertTrue(s.consumeStep())
+        XCTAssertEqual(s.stepCount,2)
+        s.setExposure(100); XCTAssertEqual(s.inks.exposure,4)
+        s.selectMode(.experiment(.advection))
+        XCTAssertNil(s.inks.release); XCTAssertEqual(s.playback.divisor,1)
+    }
     func testFieldSelectionRejectsStaleReadbackAndKeepsRanges() {
         var s = SimulationState()
         s.selectField(.pressure)

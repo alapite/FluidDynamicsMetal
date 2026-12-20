@@ -11,3 +11,6 @@ class VisionInkTests(LabHarnessTestCase):
 
     def test_transport(self):
         self.assertIn("passive transport", self.run_mode("transport"))
+
+    def test_playback(self):
+        self.assertIn("identical at 1x", self.run_mode("playback"))

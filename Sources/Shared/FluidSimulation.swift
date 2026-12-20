@@ -8,6 +8,23 @@ final class InkPair {
     private let moments: MTLComputePipelineState
     private let readback: LabReadback<InkTotals>
     let display: MTLRenderPipelineState
+    private(set) var glow: InkBloom?
+    func configureBloom(_ divisor: Int, metal: MetalDevice) -> Bool {
+        glow = divisor == 0 ? nil : InkBloom(metal:metal,width:ping.width,height:ping.height,divisor:divisor)
+        return divisor == 0 || glow != nil
+    }
+    func present(_ command: MTLCommandBuffer, simulation: FluidSimulation, destination: MTLTexture,
+                 viewport: MTLViewport, view: Int, exposure: Float) {
+        let blurred = view == 0 ? glow?.encode(command,source:ping,exposure:exposure) : nil
+        let e = FieldVisualization.encoder(command:command,destination:destination,viewport:viewport,load:.clear)
+        var settings = SIMD4<Float>(Float(view),exposure,blurred == nil ? 0 : 1,0)
+        e.setRenderPipelineState(display)
+        e.setVertexBuffer(simulation.vertices,offset:0,index:0)
+        e.setFragmentTexture(ping,index:0); e.setFragmentTexture(blurred ?? ping,index:1)
+        e.setFragmentBytes(&settings,length:16,index:0)
+        e.drawIndexedPrimitives(type:.triangle,indexCount:6,indexType:.uint16,indexBuffer:simulation.indices,indexBufferOffset:0)
+        e.endEncoding()
+    }
     private static let groups = 64
     init?(metal: MetalDevice, geometry: GridGeometry2D) {
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rg16Float,width:geometry.width,height:geometry.height,mipmapped:false)

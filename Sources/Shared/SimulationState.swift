@@ -231,6 +231,7 @@ struct SimulationState {
     var scientificIndex: Int { science.anatomy ? 4 : field.rawValue }
     var quantitativeDisplay: Bool { science.enabled && supports(.probe) && projectionCanvasStage == nil }
     var displayLegend: String {
+        if displaysInks { return inks.view == 0 ? "Turquoise A + amber B · linear light" : "Black 0 → white 1 dye" }
         guard quantitativeDisplay else { return field.legend + "\n" + field.scaleNote }
         let key = ["Dark → light: dye","Blue − / orange +: relative pressure","Dark → light: speed",
                    "Orange − / blue +: curl","Blue − rotation / orange + strain: W"][scientificIndex]
@@ -255,9 +256,17 @@ struct SimulationState {
     /// Presentation style; never an input to a reading.
     private(set) var style = DisplayStyle.plain
     private(set) var inks = InkLab()
+    private(set) var playback = PlaybackClock()
+    mutating func setPlayback(_ divisor: Int) { if labSession == .legacy2D { playback.set(divisor) } }
+    mutating func playbackTick() -> Bool { !shouldAdvance || labSession != .legacy2D || playback.tick() }
+    mutating func setBloom(_ divisor: Int, failed: Bool = false) {
+        inks.bloom = divisor; inks.bloomFailed = failed
+    }
+    mutating func setExposure(_ value: Float) { inks.exposure = min(4,max(0.25,value)) }
     var displaysInks: Bool { mode == .freePlay && !showsPhysical && inks.release != nil && field == .density && !science.enabled }
     mutating func releaseInks(_ on: Bool, failed: Bool = false) {
         inks.release = on ? stepCount : nil; inks.failed = failed
+        if !on { inks.bloom = 0; inks.bloomFailed = false }
         inks.totals.bumpSelection()
         if on { field = .density; science.enabled = false; science.preset = nil }
     }
@@ -648,6 +657,7 @@ struct SimulationState {
     }
     mutating func togglePause() {
         guard !complete else { return }
+        playback.set(playback.divisor)
         userPaused.toggle()
         if !userPaused { pendingSteps = 0; lab.clearPinned() }
     }
@@ -673,6 +683,7 @@ struct SimulationState {
         tuning = mode == .freePlay ? SimulationTuning() : .lesson
     }
     mutating func beginReset() {
+        playback.set(playback.divisor)
         science.invalidate()
         history.reset()
         resetting = true; pendingSteps = 0; stepCount = 0; if mode.isLesson { userPaused = true }
@@ -707,6 +718,7 @@ struct SimulationState {
         shape = ShapeLab(); loop = mode == .freePlay ? LoopLab(freePlay: grid) : LoopLab()
         science = ScientificFields()
         inks = InkLab()
+        playback = PlaybackClock()
         paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
         physical = PhysicalLab()

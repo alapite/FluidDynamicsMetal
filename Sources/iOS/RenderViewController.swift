@@ -405,7 +405,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     private func refreshLabPanel() {
         guard renderer != nil else { return }
         let s = renderer.state
-        colourLegend.isHidden = s.quantitativeDisplay
+        colourLegend.isHidden = s.quantitativeDisplay || s.displaysInks
         legend.text = s.displayLegend
         explanation.text = s.quantitativeDisplay && s.science.anatomy ? "Okubo–Weiss W · 1/step²" : s.field.explanation
         let options = [("Grid", "lab.grid.show", s.showsGrid), ("Streamline", "lab.paths.streamline", s.paths.showsStreamline),
@@ -789,6 +789,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        renderer.clearInput()
         removeTouches(touches)
     }
 
