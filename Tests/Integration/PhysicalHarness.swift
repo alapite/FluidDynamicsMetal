@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import simd
 
 /// Fluid Lab F1–F5: physical 2D solver checks (docs/physical-2d-contract.md).
 /// Usage: lab-physical <metallib> <mode>
@@ -398,6 +399,18 @@ import Metal
         let setting = lab.experiment.viscosityTitle(state.nu), grid = "\(state.setup.nx)×\(state.setup.ny)"
         var check = "", measured = "", criterion = ""
         switch lab.experiment {
+        case .cavity:
+            let plot = LabPanelModel.physicalPlot(state)
+            require(last.steps == 18040 && last.time == 22 && last.divergenceRMS < 1e-4,"cavity endpoint")
+            require(plot.series.count == 2 && plot.series[0].values.compactMap { $0 } == last.profile &&
+                    plot.series[1].values.compactMap { $0 } == last.verticalVelocity,"cavity profiles")
+            require(last.profile.count == 128 && last.verticalVelocity.count == 128,"centreline lengths")
+            let u = (last.profile[63]+last.profile[64])/2
+            let v = (last.verticalVelocity[63]+last.verticalVelocity[64])/2
+            check = "centre u,v"; measured = String(format:"%.6f, %.6f",u,v)
+            criterion = "CPU512 centre ±0.001"
+            require(abs(u+0.209119172)<0.001 && abs(v-0.057528701)<0.001,criterion)
+            require(last.vortexCentre.map { simd_length($0-SIMD2(0.615773,0.737330))<0.002 } == true,"primary vortex")
         case .shear, .couette, .oseen:
             let values = LabPanelModel.physicalPlot(state).series[0].values.compactMap { $0 }
             require(!values.isEmpty && values.allSatisfy(\.isFinite) && last.divergenceRMS<1e-4,"finite measured plot")

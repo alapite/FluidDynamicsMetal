@@ -192,8 +192,8 @@ final class PhysicalLabSession {
         let v = solver.v.contents().assumingMemoryBound(to:Float.self)
         sample.profile = (0..<n).map { Double(u[$0*(n+1)+n/2]) }
         sample.verticalVelocity = (0..<n).map { Double(v[n*n/2+$0]) }
-        // Integrate up each column. Only retain the minimum and its four
-        // neighbours for subcell interpolation; never modify solver buffers.
+        // Integrate up each column; recover the local 3×3 stencil only at
+        // the minimum, including the mixed derivative for a tilted vortex.
         var column = [Double](repeating:0,count:n+1)
         var minimum = 0.0, x = 0, y = 0
         for j in 1..<n {
@@ -206,12 +206,14 @@ final class PhysicalLabSession {
         func psi(_ i: Int, _ j: Int) -> Double {
             (0..<j).reduce(0.0) { $0+Double(u[$1*(n+1)+i])*setup.dy }
         }
-        func offset(_ a: Double, _ b: Double) -> Double {
-            let curvature = a+b-2*minimum
-            return curvature > 0 ? max(-0.5,min(0.5,(a-b)/(2*curvature))) : 0
-        }
-        let dx = offset(psi(x-1,y),psi(x+1,y))
-        let dy = offset(psi(x,y-1),psi(x,y+1))
+        let east = psi(x+1,y), west = psi(x-1,y), north = psi(x,y+1), south = psi(x,y-1)
+        let xx = east+west-2*minimum, yy = north+south-2*minimum
+        let xy = (psi(x+1,y+1)-psi(x-1,y+1)-psi(x+1,y-1)+psi(x-1,y-1))/4
+        let det = xx*yy-xy*xy
+        guard xx>0, det>0 else { return }
+        let dx = (xy*(north-south)-yy*(east-west))/(2*det)
+        let dy = (xy*(east-west)-xx*(north-south))/(2*det)
+        guard max(abs(dx),abs(dy))<1 else { return }
         sample.vortexCentre = SIMD2(Double(x)+dx,Double(y)+dy)/Double(n)
     }
 

@@ -1986,6 +1986,32 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 1")
     }
 
+    func testCavityJourney() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        let show = app.checkBoxes["lab.physical.show"]
+        show.click()
+        let before = app.staticTexts["stepCount"].value as? String
+        app.buttons["lab.physical.more.3"].click()
+        waitForText("lab.physical.units", containing: "Re = 100")
+        app.buttons["lab.physical.predict.0"].click()
+        app.buttons["lab.physical.step"].click()
+        waitForText("lab.physical.readout", containing: "1 step ·")
+        app.buttons["lab.physical.run"].click()
+        app.buttons["lab.physical.pause"].click()
+        XCTAssertTrue(app.buttons["lab.physical.run"].waitForExistence(timeout: 5))
+        app.buttons["lab.physical.run"].click()
+        waitForText("lab.physical.readout", containing: "t = 22.000 T · 18040 steps", timeout: 900)
+        waitForText("lab.physical.readout", containing: "Main vortex near (0.616, 0.737)")
+        waitForText("lab.physical.feedback", containing: "Consistent with the run")
+        XCTAssertTrue(app.descendants(matching:.any)["lab.physical.plot"].exists)
+        captureLab("cavity-finished")
+        app.buttons["lab.physical.restart"].click()
+        waitForText("lab.physical.readout", containing: "No resolved vortex yet")
+        show.click()
+        XCTAssertNotNil(before)
+        XCTAssertEqual(app.staticTexts["stepCount"].value as? String,before)
+    }
+
     func testPhysicalExperimentJourney() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         let show = app.checkBoxes["lab.physical.show"]

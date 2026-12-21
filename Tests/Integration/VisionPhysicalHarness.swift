@@ -39,7 +39,7 @@ final class PhysicalChecks: LabCheck {
             return fields.map { read($0).withUnsafeBytes { Array($0) } } + buffers.map { readBuffer($0,as:UInt8.self,count:$0.length) }
         }
         let before = snapshot()
-        for experiment in [PhysicalExperiment.shear,.couette,.oseen] {
+        for experiment in [PhysicalExperiment.shear,.couette,.oseen,.cavity] {
             renderer.setPhysicalShown(true)
             renderer.choosePhysicalExperiment(experiment)
             renderer.predictPhysical(experiment.supportedPrediction)
@@ -59,6 +59,22 @@ final class PhysicalChecks: LabCheck {
             let plot = LabPanelModel.physicalPlot(lab)
             let expected = experiment == .shear ? lab.trace.map(\.transverse) : last.profile
             require(!expected.isEmpty && plot.series.first?.values.compactMap { $0 } == expected,"trace")
+            if experiment == .cavity {
+                let session = renderer.physicalSession!
+                let fields = session.solver.faceValues()
+                require(last.steps == 18040 && last.time == 22 && last.divergenceRMS<1e-4,"qualified cavity endpoint")
+                require(last.profile == (0..<128).map { Double(fields.u[$0*129+64]) } &&
+                        last.verticalVelocity == (0..<128).map { Double(fields.v[64*128+$0]) } &&
+                        plot.series[1].values.compactMap { $0 } == last.verticalVelocity,"native cavity profiles")
+                require(last.vortexCentre.map { simd_length($0-SIMD2(0.615773,0.737330))<0.002 } == true,"vortex")
+                require(PhysicalCopy.feedback(lab).contains("Consistent with the run"),"prediction")
+                if let path = ProcessInfo.processInfo.environment["CAVITY_SESSION_OUTPUT"] {
+                    let data = (fields.u+fields.v).withUnsafeBytes { Data($0) }
+                    do { try data.write(to:URL(fileURLWithPath:path)) }
+                    catch { require(false,"cavity export \(error)") }
+                }
+                note("cavity GPU seconds \(last.wallSeconds) allocated \(session.solver.allocatedBytes) centre \(last.vortexCentre!)")
+            }
             note("\(experiment) t=\(last.time) steps=\(last.steps) peak=\(expected.max()!) seconds=\(Date().timeIntervalSince(start))")
             renderer.setPhysicalShown(false)
             require(renderer.physicalSession == nil && renderer.simulation === sim && snapshot() == before,"Free Play changed")
@@ -68,7 +84,7 @@ final class PhysicalChecks: LabCheck {
             weak var owner: PhysicalLabSession?
             autoreleasepool {
                 renderer.setPhysicalShown(true)
-                renderer.choosePhysicalExperiment(.oseen)
+                renderer.choosePhysicalExperiment(.cavity)
                 renderer.draw(in:view)
                 owner = renderer.physicalSession
                 require(owner != nil,"missing physical session")
