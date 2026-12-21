@@ -302,6 +302,19 @@ final class WorkspaceCheck: LabCheck {
         }
         let (off, _, _) = freePlayRun(tools: false), (on, _, _) = freePlayRun(tools: true)
         require(off.common == on.common, "Free Play fluid differs with tools on")
+        let (fork, view) = freePlay(320, 180)
+        showAll(fork)
+        fork.setInks(false)
+        fork.setInputOwner(.brush)
+        fork.setComparisonShown(true)
+        require(fork.swirlPair != nil, "Free Play pair missing")
+        if fork.state.userPaused { fork.togglePause() }
+        for target in [0,1,100,600] {
+            advanceFreePlay(fork, view, to: target)
+            require(common(fork) == off.common["\(target)"], "Mirroring changed A at \(target)")
+            require(tracers(fork) == on.tracers["\(target)"], "Mirroring changed active tracers at \(target)")
+        }
+        note("Mirrored A and active tracer hashes matched at 0/1/100/600")
         out["freePlay/320x180"] = ["off": off.common, "toolTracers": on.tracers]
         note("freePlay/320x180: fluid identical with tools off/on at steps 0, 1, 100, 600 (tool tracers are instrument-owned)")
         record("invariant", out)
