@@ -240,6 +240,18 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     func setInspection3D(_ inspection: InspectionState3D) {
+        var inspection = inspection
+        if let visualization3D {
+            if inspection.showCurlSurface {
+                if visualization3D.curlField == nil, allocationPolicy.allow(.curlSurface) {
+                    visualization3D.curlField = CurlField3D(metal: metal)
+                }
+                inspection.surfaceUnavailable = visualization3D.curlField == nil
+                inspection.showCurlSurface = !inspection.surfaceUnavailable
+            } else {
+                visualization3D.curlField = nil
+            }
+        }
         let previous = state.inspection3D
         state.setInspection3D(inspection)
         guard state.inspection3D != previous else { return }
@@ -591,6 +603,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                     candidateState.selectMode(mode)
                 case .restart:
                     candidateState.beginReset()
+                    candidateVisualization.curlField = visualization3D?.curlField
                 }
                 candidateState.finishReset()
                 simulation3D = candidate

@@ -82,6 +82,11 @@ struct InspectionState3D: Equatable {
     var display: InspectionDisplay3D = .slice
     var clip: VolumeClip3D = .off
     var showStreamtubes = false
+    var showCurlSurface = false
+    var lightDye = false
+    var surfaceUnavailable = false
+    /// Absolute curl in inverse simulation-time units, never normalized per frame.
+    var curlThreshold: Float = 1
 
     init() {}
 

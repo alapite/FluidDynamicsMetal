@@ -1,6 +1,38 @@
 import Foundation
 import Metal
 
+/// A single presentation-only scalar field, never a solver generation.
+@MainActor
+final class CurlField3D {
+    let texture: MTLTexture
+    private let pipeline: MTLComputePipelineState
+
+    init?(metal: MetalDevice) {
+        let descriptor = MTLTextureDescriptor()
+        descriptor.textureType = .type3D
+        descriptor.pixelFormat = .r32Float
+        descriptor.width = 64
+        descriptor.height = 64
+        descriptor.depth = 64
+        descriptor.storageMode = .private
+        descriptor.usage = [.shaderRead, .shaderWrite]
+        guard let texture = metal.device.makeTexture(descriptor: descriptor),
+              let pipeline = try? metal.createComputePipeline(computeFunctionName: "fluid3DCurlMagnitude") else { return nil }
+        texture.label = "3D centred curl magnitude"
+        self.texture = texture
+        self.pipeline = pipeline
+    }
+
+    func encode(_ command: MTLCommandBuffer, u: MTLTexture, v: MTLTexture, w: MTLTexture) throws {
+        guard let e = command.makeComputeCommandEncoder() else { throw VolumeField3DError.encoderUnavailable(operation: "curl") }
+        e.setComputePipelineState(pipeline)
+        for (index, field) in [u,v,w,texture].enumerated() { e.setTexture(field, index: index) }
+        e.dispatchThreads(.init(width: 64, height: 64, depth: 64),
+                          threadsPerThreadgroup: .init(width: 8, height: 8, depth: 4))
+        e.endEncoding()
+    }
+}
+
 enum VolumeField3DError: Error, LocalizedError {
     case textureAllocationFailed(resource: String)
     case stagingBufferAllocationFailed(resource: String, byteCount: Int)

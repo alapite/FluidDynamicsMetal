@@ -126,6 +126,7 @@ final class FieldVisualization3D {
     /// Volume and streamtube layers (docs/3d-volume-contract.md). They are created
     /// with the sheet pipelines but outside `SpatialResourceAllocator`.
     let volume: VolumeRenderer3D
+    var curlField: CurlField3D?
     let streamtubes: Streamtubes3D
 
     convenience init(metal: MetalDevice) throws {
@@ -330,6 +331,16 @@ final class FieldVisualization3D {
         }
         let depth = try depthAttachment(width: destination.width, height: destination.height)
         let showsVolume = inspection.display != .slice
+        var volumeSettings = volumeSettings
+        var scalar = simulation.dye.ping
+        if showsVolume && inspection.showCurlSurface {
+            guard let curlField else { throw VolumeRenderer3DError.invalidInput }
+            try curlField.encode(command, u: simulation.u.ping, v: simulation.v.ping, w: simulation.w.ping)
+            scalar = curlField.texture
+            volumeSettings.curlThreshold = inspection.curlThreshold
+        } else {
+            volumeSettings.lightDye = inspection.lightDye && volumeSettings.rayScale == 1
+        }
         if inspection.showStreamtubes {
             try streamtubes.encodeTrace(command: command, u: simulation.u.ping, v: simulation.v.ping, w: simulation.w.ping,
                                         plane: inspection.plane, depth: Float(inspection.depth))
@@ -434,7 +445,7 @@ final class FieldVisualization3D {
         if showsVolume {
             var reduced: MTLTexture?
             if volumeSettings.rayScale > 1 {
-                reduced = try volume.encodeReduced(command: command, dye: simulation.dye.ping, sceneDepth: depth,
+                reduced = try volume.encodeReduced(command: command, dye: scalar, sceneDepth: depth,
                                                    worldToClip: frame.worldToClip, viewport: viewport, plane: inspection.plane,
                                                    depth: Float(inspection.depth), clip: inspection.clip, settings: volumeSettings)
             }
@@ -461,7 +472,7 @@ final class FieldVisualization3D {
                 let retention = DepthAttachmentRetention(reduced)
                 command.addCompletedHandler { _ in withExtendedLifetime(retention) {} }
             } else {
-                try volume.encode(encoder: volumeEncoder, dye: simulation.dye.ping, sceneDepth: depth,
+                try volume.encode(encoder: volumeEncoder, dye: scalar, sceneDepth: depth,
                                   worldToClip: frame.worldToClip, viewport: viewport, plane: inspection.plane,
                                   depth: Float(inspection.depth), clip: inspection.clip, settings: volumeSettings)
             }

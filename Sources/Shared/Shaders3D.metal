@@ -1668,12 +1668,35 @@ kernel void fluid3DFinalizeReduction(
 
 // MARK: - Volume, clip plane and streamtubes (docs/3d-volume-contract.md)
 
-// Must match VolumeRenderer3D.Uniforms: clipToWorld@0, viewport@64, march@80, clip@96; stride 112.
+// Transverse derivatives use the average of the two bounding MAC faces.
+// Tangential velocity reflects evenly at a free-slip wall.
+inline float3 fluid3DCentre(texture3d<float, access::read> u, texture3d<float, access::read> v,
+                           texture3d<float, access::read> w, uint3 p) {
+    return 0.5f * float3(u.read(p).x + u.read(p+uint3(1,0,0)).x,
+                         v.read(p).x + v.read(p+uint3(0,1,0)).x,
+                         w.read(p).x + w.read(p+uint3(0,0,1)).x);
+}
+
+kernel void fluid3DCurlMagnitude(texture3d<float, access::read> u [[texture(0)]],
+                                 texture3d<float, access::read> v [[texture(1)]],
+                                 texture3d<float, access::read> w [[texture(2)]],
+                                 texture3d<float, access::write> result [[texture(3)]],
+                                 uint3 p [[thread_position_in_grid]]) {
+    uint n = result.get_width();
+    uint3 lo = max(p, uint3(1))-1, hi = min(p+1, uint3(n-1));
+    float3 dx = fluid3DCentre(u,v,w,uint3(hi.x,p.yz))-fluid3DCentre(u,v,w,uint3(lo.x,p.yz));
+    float3 dy = fluid3DCentre(u,v,w,uint3(p.x,hi.y,p.z))-fluid3DCentre(u,v,w,uint3(p.x,lo.y,p.z));
+    float3 dz = fluid3DCentre(u,v,w,uint3(p.xy,hi.z))-fluid3DCentre(u,v,w,uint3(p.xy,lo.z));
+    result.write(float4(0.5f*float(n)*length(float3(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x))),p);
+}
+
+// Must match VolumeRenderer3D.Uniforms: clipToWorld@0, viewport@64, march@80, clip@96, shading@112; stride 128.
 struct Fluid3DVolumeUniforms {
     float4x4 clipToWorld;
     float4 viewport;   // originX, originY, width, height (pixels)
     float4 march;      // absorption κ, step length Δs, termination transmittance, 0
     float4 clip;       // depth, normal axis (0 x, 1 y, 2 z), mode (0 off, 1 keep ≥, 2 keep ≤), 0
+    float4 shading;    // absolute curl threshold (0 for dye), light dye, report hit position, reserved
 };
 
 struct Fluid3DVolumeOutput {
@@ -1726,6 +1749,22 @@ inline float fluid3DSampleSpatialManual(texture3d<float> dye, float3 worldPositi
                mix(mix(c001, c101, f.x), mix(c011, c111, f.x), f.y), f.z);
 }
 
+inline float fluid3DScalar(texture3d<float> field, sampler s, float3 p, bool hardware) {
+    return hardware ? field.sample(s,p,level(0)).x : fluid3DSampleSpatialManual(field,p);
+}
+
+inline float fluid3DLight(texture3d<float> field, sampler s, float3 p, bool hardware) {
+    float3 gradient;
+    for (int axis=0; axis<3; ++axis) {
+        float3 offset = 0;
+        offset[axis] = 1.0f/float(field.get_width());
+        gradient[axis] = fluid3DScalar(field,s,p-offset,hardware)-fluid3DScalar(field,s,p+offset,hardware);
+    }
+    float norm = length(gradient);
+    if (!(norm > 1e-7f) || !isfinite(norm)) return 0.35f;
+    return 0.35f + 0.65f*max(0.0f,dot(gradient/norm,normalize(float3(-0.4f,0.8f,0.5f))));
+}
+
 inline float4 fluid3DMarchVolume(
     float2 pixel,
     texture3d<float> dye,
@@ -1773,6 +1812,23 @@ inline float4 fluid3DMarchVolume(
     float pathLength = t1 - t0;
     int count = clamp(int(ceil(pathLength / uniforms.march.y)), 1, 4096);
     float segment = pathLength / float(count);
+    float threshold = uniforms.shading.x;
+    if (threshold > 0) {
+        float previous = fluid3DScalar(dye,dyeSampler,nearPoint+direction*t0,hardwareFiltering);
+        for (int i=1; i<=count; ++i) {
+            float t = min(t1,t0+float(i)*segment);
+            float current = fluid3DScalar(dye,dyeSampler,nearPoint+direction*t,hardwareFiltering);
+            if ((previous < threshold) != (current < threshold)) {
+                float fraction = saturate((threshold-previous)/(current-previous));
+                float3 hit = nearPoint+direction*mix(t0+float(i-1)*segment,t,fraction);
+                if (!all(isfinite(hit))) return 0;
+                if (uniforms.shading.z > 0) return float4(hit,1);
+                return float4(float3(0.24f,0.80f,1.0f)*fluid3DLight(dye,dyeSampler,hit,hardwareFiltering),1);
+            }
+            previous = current;
+        }
+        return 0;
+    }
     float transmittance = 1.0f;
     float3 colour = float3(0.0f);
     for (int index = 0; index < count; ++index) {
@@ -1782,7 +1838,11 @@ inline float4 fluid3DMarchVolume(
             : fluid3DSampleSpatialManual(dye, position);
         float c = clamp(concentration, 0.0f, 1.0f);
         float alpha = 1.0f - exp(-uniforms.march.x * c * segment);
-        colour += transmittance * alpha * fluid3DEncodedPaletteColor(c, palette);
+        float3 sampleColour = fluid3DEncodedPaletteColor(c, palette);
+        if (uniforms.shading.y > 0 && alpha > 0) {
+            sampleColour *= fluid3DLight(dye,dyeSampler,position,hardwareFiltering);
+        }
+        colour += transmittance * alpha * sampleColour;
         transmittance *= 1.0f - alpha;
         if (transmittance <= uniforms.march.z) {
             break;

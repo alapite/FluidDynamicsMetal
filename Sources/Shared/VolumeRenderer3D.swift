@@ -13,6 +13,9 @@ struct VolumeSettings3D: Equatable {
     /// Rays are cast for one pixel in every `rayScale` × `rayScale` block and the
     /// result is upsampled; 1 casts a ray per pixel. Solver resolution never changes.
     var rayScale: Int = 1
+    var curlThreshold: Float = 0
+    var lightDye = false
+    var reportHitPosition = false
 
     static let production = VolumeSettings3D(absorption: 10, stepLength: 1.0 / 128, terminationTransmittance: 1.0 / 256)
     /// Used while the camera is being dragged: a quarter of the rays.
@@ -48,6 +51,7 @@ final class VolumeRenderer3D {
         var viewport: SIMD4<Float>
         var march: SIMD4<Float>
         var clip: SIMD4<Float>
+        var shading: SIMD4<Float>
     }
 
     private struct Palette: BitwiseCopyable {
@@ -132,7 +136,8 @@ final class VolumeRenderer3D {
             throw VolumeRenderer3DError.samplerUnavailable
         }
         self.sampler = sampler
-        precondition(MemoryLayout<Uniforms>.stride == 112 && MemoryLayout<Uniforms>.offset(of: \.viewport) == 64)
+        precondition(MemoryLayout<Uniforms>.stride == 128 && MemoryLayout<Uniforms>.offset(of: \.viewport) == 64
+                     && MemoryLayout<Uniforms>.offset(of: \.shading) == 112)
     }
 
     /// Encodes the volume over the current contents of `encoder`'s colour target,
@@ -226,7 +231,8 @@ final class VolumeRenderer3D {
             clipToWorld: clipToWorld,
             viewport: SIMD4(Float(viewport.originX), Float(viewport.originY), Float(viewport.width), Float(viewport.height)),
             march: SIMD4(settings.absorption, settings.stepLength, settings.terminationTransmittance, Float(rayScale)),
-            clip: SIMD4(min(1, max(0, depth)), Float(plane.normalAxis), Float(clip.rawValue), 0)
+            clip: SIMD4(min(1, max(0, depth)), Float(plane.normalAxis), Float(clip.rawValue), 0),
+            shading: SIMD4(settings.curlThreshold, settings.lightDye ? 1 : 0, settings.reportHitPosition ? 1 : 0, 0)
         )
         let stops = FieldVisualization3D.paletteStops
         var palette = Palette(black: SIMD4(stops[0].color, 1), amber: SIMD4(stops[1].color, 1), cream: SIMD4(stops[2].color, 1),

@@ -11,6 +11,7 @@ import UniformTypeIdentifiers
     static func main() throws {
         try runLabHarness(["volume": { try ($0 as! VolumeCheck).volume() },
                            "ring": { try ($0 as! VolumeCheck).ring() },
+                           "surface": { try ($0 as! VolumeCheck).surface() },
                            "tubes": { try ($0 as! VolumeCheck).tubes() },
                            "presentation": { try ($0 as! VolumeCheck).presentation() },
                            "timing": { try ($0 as! VolumeCheck).timing() },
@@ -258,6 +259,70 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
                             viewport: viewport, plane: plane, depth: Float(limits.clipDepth), clip: limits.clip, settings: settings)
         encoder.endEncoding(); finish(command)
         return halfPixels(target)
+    }
+
+    func surface() throws {
+        let field = CurlField3D(metal: metal)!
+        // Ω=(1,2,3), sampled independently at each normal face.
+        let u = faceTexture(width:65,height:64,depth:64) { _,j,k in (2*Float(k)-3*Float(j)-0.5)/64 }
+        let v = faceTexture(width:64,height:65,depth:64) { i,_,k in (3*Float(i)-Float(k)+1)/64 }
+        let w = faceTexture(width:64,height:64,depth:65) { i,j,_ in (Float(j)-2*Float(i)-0.5)/64 }
+        let command = metal.newCommandBuffer()
+        try field.encode(command,u:u,v:v,w:w)
+        let readback = try VolumeField3D(grid:.production,component:.cell,metal:metal)
+        let copy = command.makeBlitCommandEncoder()!
+        copy.copy(from: field.texture, to: readback.ping)
+        copy.endEncoding()
+        let buffer = try readback.encodeReadback(from:readback.ping,command:command)
+        finish(command)
+        let values = try readback.decodeReadback(buffer)
+        var error: Float = 0
+        for k in 1..<63 { for j in 1..<63 { for i in 1..<63 {
+            error = max(error,abs(values[k*4096+j*64+i]-2*sqrt(Float(14))))
+        } } }
+        require(values.allSatisfy(\.isFinite) && error < 1e-5, "rigid curl \(error)")
+        let sphere = dyeTexture { i,j,k in
+            1 - simd_length(SIMD3(Float(i),Float(j),Float(k))-31.5)/64
+        }
+        let camera = HarnessCamera(eye:[0.5,0.5,-1],forward:[0,0,1],aspect:1)
+        for hardware in [true,false] {
+            let renderer = try VolumeRenderer3D(metal:metal,pixelFormat:.rgba16Float,hardwareFiltering:hardware)
+            var settings = VolumeSettings3D.production
+            settings.curlThreshold = 0.75
+            settings.reportHitPosition = true
+            func image(_ limits: RayLimits) throws -> [SIMD4<Float>] {
+                try renderVolume(renderer,dye:sphere,camera:camera,width:65,height:65,settings:settings,limits:limits)
+            }
+            let pixels = try image(.init())
+            var worst = 0.0, hits = 0
+            for y in 0..<65 { for x in 0..<65 {
+                let (o,d) = camera.ray(Double(x)+0.5,Double(y)+0.5,width:65,height:65)
+                let b = simd_dot(o-0.5,d), discriminant = b*b-simd_length_squared(o-0.5)+0.0625
+                if discriminant < 0.001 { continue }
+                let expected = o + d*(-b-sqrt(discriminant))
+                let pixel = pixels[y*65+x]
+                require(pixel.w == 1, "sphere miss")
+                worst = max(worst,abs(Double(pixel.z)-expected.z))
+                hits += 1
+            } }
+            require(hits > 100 && worst <= 1.0/64, "sphere depth \(worst)")
+            let mid = 32*65+32
+            let front = try image(.init(occluderZ:0.2)), back = try image(.init(occluderZ:0.4))
+            require(front[mid].w == 0 && back[mid] == pixels[mid], "opaque depth")
+            for axis in 0...2 {
+                for clip in [VolumeClip3D.keepAbove,.keepBelow] {
+                    let clipped = try image(.init(clipAxis:axis,clipDepth:0.5,clip:clip))
+                    let visible = clipped.filter { $0.w > 0 }
+                    require(!visible.isEmpty && visible.allSatisfy { clip == .keepAbove ? $0[axis] >= 0.499 : $0[axis] <= 0.501 }, "clip \(axis) \(clip)")
+                }
+            }
+            settings = .production
+            let plain = try image(.init())
+            settings.lightDye = true
+            let lit = try image(.init())
+            require(lit != plain && zip(lit,plain).allSatisfy { $0.w == $1.w && $0.x.isFinite }, "lit opacity")
+            note("hardware \(hardware) rigid error \(error), sphere \(hits) hits worst depth \(worst), six clips and opacity passed")
+        }
     }
 
     // MARK: H1 — volume reference
