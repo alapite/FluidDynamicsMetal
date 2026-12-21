@@ -97,6 +97,7 @@ final class PhysicalFluid2D {
     private let pipelines: [String: MTLComputePipelineState]
     let cells: Int, uCount: Int, vCount: Int
     #if VISION_TESTING
+    var projectionInputs: (rhs: MTLBuffer, potential: MTLBuffer) { (rhs, warm) }
     var captureProjection: ((MTLComputeCommandEncoder,Int,MTLBuffer,MTLBuffer) -> Void)?
     #endif
 
