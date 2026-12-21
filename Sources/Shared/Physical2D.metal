@@ -381,7 +381,10 @@ kernel void physicalTimeStep(device PhysicalParams &P [[buffer(0)]], uint id [[t
     if (P.dt > 0) P.previousDt = P.dt;
     float advective = P.rate > 0 ? P.courant / P.rate : INFINITY;
     float viscous = P.nu > 0 ? P.diffusion / (P.nu * (1.0f / (P.dx * P.dx) + 1.0f / (P.dy * P.dy))) : INFINITY;
-    float dt = min(min(advective, viscous), P.endTime - P.time);
+    // Reproduce the cavity qualification's unit-time checkpoints even
+    // when an interactive command buffer spans several output intervals.
+    float target = P.bcx == 2 ? min(P.endTime, floor(P.time)+1.f) : P.endTime;
+    float dt = min(min(advective, viscous), target - P.time);
     if (!isfinite(P.rate)) { P.halted = 1; P.haltReason = 1; P.dt = 0; return; }
     if (P.initialDt == 0) P.initialDt = min(advective, viscous);
     if (P.endTime - P.time > 1e-6f * P.initialDt && min(advective, viscous) < 1e-7f * P.initialDt) { P.halted = 1; P.haltReason = 2; P.dt = 0; return; }

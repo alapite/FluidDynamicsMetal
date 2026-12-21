@@ -156,6 +156,7 @@ final class PhysicalLabSession {
         case .shear: return SIMD4(0,30,1,1)
         case .couette: return SIMD4(1,1,1,1)
         case .oseen: return SIMD4(0,1.6,1,1)
+        case .cavity: return SIMD4(0,6,1,1)
         }
     }
     nonisolated static func scaleDescription(_ experiment: PhysicalExperiment) -> String {
@@ -165,6 +166,7 @@ final class PhysicalLabSession {
         case .cylinder: return "Colour: vorticity ω, blue clockwise to orange anticlockwise, full colour at ±40 T⁻¹; the cylinder is grey. Inflow on the left."
         case .shear, .oseen: return "Vorticity: blue clockwise, orange anticlockwise, full colour at ±\(experiment == .shear ? "30" : "1.6") T⁻¹."
         case .couette: return "Speed: dark at rest to yellow at 1 L/T."
+        case .cavity: return "Signed vorticity: blue clockwise, orange anticlockwise. Colour saturates at ±6 T⁻¹. Coordinates start at the bottom left."
         }
     }
 
@@ -182,6 +184,35 @@ final class PhysicalLabSession {
         }
         let south = setup.y == .periodic ? u[(setup.ny-1)*(nx+1)+i] : -u[i]
         return SIMD2(viscous(u, i, nx+1, south), viscous(v, nx+i, nx, v[i]))
+    }
+
+    private func sampleCavity(_ sample: inout PhysicalSample) {
+        let n = setup.nx
+        let u = solver.u.contents().assumingMemoryBound(to:Float.self)
+        let v = solver.v.contents().assumingMemoryBound(to:Float.self)
+        sample.profile = (0..<n).map { Double(u[$0*(n+1)+n/2]) }
+        sample.verticalVelocity = (0..<n).map { Double(v[n*n/2+$0]) }
+        // Integrate up each column. Only retain the minimum and its four
+        // neighbours for subcell interpolation; never modify solver buffers.
+        var column = [Double](repeating:0,count:n+1)
+        var minimum = 0.0, x = 0, y = 0
+        for j in 1..<n {
+            for i in 1..<n {
+                column[i] += Double(u[(j-1)*(n+1)+i])*setup.dy
+                if column[i] < minimum { minimum = column[i]; x = i; y = j }
+            }
+        }
+        guard minimum < -1e-8 else { return }
+        func psi(_ i: Int, _ j: Int) -> Double {
+            (0..<j).reduce(0.0) { $0+Double(u[$1*(n+1)+i])*setup.dy }
+        }
+        func offset(_ a: Double, _ b: Double) -> Double {
+            let curvature = a+b-2*minimum
+            return curvature > 0 ? max(-0.5,min(0.5,(a-b)/(2*curvature))) : 0
+        }
+        let dx = offset(psi(x-1,y),psi(x+1,y))
+        let dy = offset(psi(x,y-1),psi(x,y+1))
+        sample.vortexCentre = SIMD2(Double(x)+dx,Double(y)+dy)/Double(n)
     }
 
     /// Reads the latest record and the fields. Call only when no command buffer of this session is in flight.
@@ -216,6 +247,13 @@ final class PhysicalLabSession {
         }
         s.finished = state.finished != 0 || Double(state.time) >= endTime * (1 - 1e-6)
         s.halt = solver.haltDescription
+        if experiment == .cavity {
+            sampleCavity(&s)
+            s.finished = Double(state.time) >= endTime
+            if s.unconverged > 0 || !s.divergenceRMS.isFinite || s.divergenceRMS >= 1e-4 {
+                s.halt = "Stopped: cavity projection failed its accuracy check."
+            }
+        }
         s.wallSeconds = gpuSeconds
         // Scan every new step record (the history holds 32 768, more than any verified run) for trace times crossed.
         let initial = max(1e-30, Double(solver.record(step: 0).energy))

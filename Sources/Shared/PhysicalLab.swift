@@ -5,7 +5,7 @@ import Foundation
 // for Taylor–Green and the channel nothing else); every change restarts the experiment.
 
 enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
-    case taylorGreen, channel, cylinder, shear, couette, oseen
+    case taylorGreen, channel, cylinder, shear, couette, oseen, cavity
 
     var title: String {
         switch self {
@@ -15,6 +15,7 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         case .shear: return "Kelvin–Helmholtz shear"
         case .couette: return "Couette flow"
         case .oseen: return "Lamb–Oseen vortex"
+        case .cavity: return "Lid-driven cavity"
         }
     }
     var question: String {
@@ -25,6 +26,7 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         case .shear: return "Can sideways motion grow while total energy falls?"
         case .couette: return "How does a moving wall pull the fluid along?"
         case .oseen: return "What happens to the fastest ring as a vortex ages?"
+        case .cavity: return "The lid slides right. Which way will the main vortex turn?"
         }
     }
     /// The verified viscosities (L²/T) offered for this experiment.
@@ -35,6 +37,7 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         case .shear: return [0.001]
         case .couette: return [0.1]
         case .oseen: return [0.05]
+        case .cavity: return [0.01]
         case .cylinder: return [20.0, 100.0].map(CylinderExperiment.viscosity(reynolds:))
         }
     }
@@ -46,12 +49,13 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         case .cylinder: return [10, 20]
         case .shear, .oseen: return [256]
         case .couette: return [64]
+        case .cavity: return [128]
         }
     }
     var defaultResolution: Int { self == .taylorGreen ? 1 : self == .channel ? 1 : 0 }
     func resolutionTitle(_ cells: Int) -> String {
         switch self {
-        case .taylorGreen, .shear, .couette, .oseen: return "\(cells)²"
+        case .taylorGreen, .shear, .couette, .oseen, .cavity: return "\(cells)²"
         case .channel: return "\(cells) across"
         case .cylinder: return "\(cells) per D"
         }
@@ -64,6 +68,7 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         switch self {
         case .taylorGreen, .shear, .oseen: return 1
         case .channel, .couette: return 8
+        case .cavity: return 22
         case .cylinder: return CylinderExperiment.reynolds(viscosity: nu) < 40 ? 6 : 12
         }
     }
@@ -74,6 +79,7 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         case .shear: return PhysicalPresets.shear(cells,delta:0.05)
         case .couette: return PhysicalPresets.couette(cells)
         case .oseen: return PhysicalPresets.oseen(cells)
+        case .cavity: return PhysicalPresets.cavity(cells)
         case .cylinder: return CylinderExperiment.setup(reynolds: CylinderExperiment.reynolds(viscosity: nu), cellsPerDiameter: cells)
         }
     }
@@ -84,11 +90,12 @@ enum PhysicalExperiment: Int, CaseIterable, Equatable, Sendable {
         case .shear: return ["Sideways energy grows", "Sideways energy only falls"]
         case .couette: return ["The profile approaches a straight line", "The centre moves fastest"]
         case .oseen: return ["The fastest ring moves outward", "The fastest ring moves inward"]
+        case .cavity: return ["Clockwise", "Anticlockwise", "No main vortex forms"]
         case .cylinder: return ["Both wakes stay steady", "At Re 100 the wake swings from side to side; at Re 20 it stays steady", "Both wakes swing"]
         }
     }
     /// Index of the prediction the verified runs support.
-    var supportedPrediction: Int { switch self { case .taylorGreen, .shear, .couette, .oseen: return 0; case .channel, .cylinder: return 1 } }
+    var supportedPrediction: Int { switch self { case .taylorGreen, .shear, .couette, .oseen, .cavity: return 0; case .channel, .cylinder: return 1 } }
 }
 
 /// One point of a run's history, taken from the GPU's per-step records at the first step at or after each of
@@ -110,6 +117,8 @@ struct PhysicalSample: Equatable, Sendable {
     var maxVorticity = 0.0
     /// Cell-centred u along the vertical line x = 0 (channel profile), bottom to top.
     var profile: [Double] = []
+    var verticalVelocity: [Double] = []
+    var vortexCentre: SIMD2<Double>?
     var finished = false
     var halt: String?
     var wallSeconds = 0.0
@@ -197,6 +206,7 @@ enum PhysicalCopy {
         case .shear: return "Periodic unit square, δ = 0.05 L/T. \(grid). ν = 0.001 L²/T. Late roll-up is qualitative. Ends at 1 T."
         case .couette: return "Unit square, periodic x, top speed 1 L/T, bottom fixed. \(grid). ν = 0.1 L²/T. Ends at 8 T."
         case .oseen: return "Isolated vortex, initial age 1 T, Γ = 1 L²/T. Box [−4,4]² L. \(grid). ν = 0.05 L²/T. Ends at 1 T."
+        case .cavity: return "Closed unit square. The lid moves right at 1 L/T. \(grid). ν = 0.01 L²/T, Re = 100. Ends at 22 T."
         case .taylorGreen:
             return "Box 2π × 2π L, periodic. \(grid). ν = \(PhysicalFormat.number(lab.nu)) L²/T. Runs to t = 1 T."
         case .channel:
@@ -214,6 +224,10 @@ enum PhysicalCopy {
         switch lab.experiment {
         case .shear: parts.append("Eᵥ = \(PhysicalFormat.number(lab.trace.last?.transverse ?? 0)) L⁴/T²")
         case .couette, .oseen: parts.append("Profile maximum \(PhysicalFormat.number(s.profile.max() ?? 0)) L/T")
+        case .cavity:
+            if let centre = s.vortexCentre {
+                parts.append(String(format:"Main vortex near (%.3f, %.3f) L",centre.x,centre.y))
+            } else { parts.append("No resolved vortex yet") }
         case .taylorGreen:
             parts.append("E/E₀ = \(String(format: "%.4f", s.energy / max(1e-30, s.initialEnergy))), exp(−4νt) = \(String(format: "%.4f", exp(-4 * lab.nu * s.time)))")
         case .channel:
@@ -234,7 +248,7 @@ enum PhysicalCopy {
         let right = prediction == lab.experiment.supportedPrediction
         let evidence: String
         switch lab.experiment {
-        case .shear, .couette, .oseen: evidence = why(lab.experiment)
+        case .shear, .couette, .oseen, .cavity: evidence = why(lab.experiment)
         case .taylorGreen:
             evidence = "Energy decays as exp(−4νt): at t = 1 that is 0.961 for ν = 0.01 and 0.670 for ν = 0.1. Try the other ν and compare."
         case .channel:
@@ -250,6 +264,7 @@ enum PhysicalCopy {
         case .shear: return "The disturbance draws energy from the opposing currents. Sideways motion grows as the layers roll up."
         case .couette: return "Viscosity transfers momentum from the lid. With no pressure drive, the steady velocity rises linearly from bottom to top."
         case .oseen: return "Viscosity spreads the spinning core. The fastest ring moves outward as its speed falls."
+        case .cavity: return "The lid drags fluid right. The wall turns it downward, and the return flow moves left below the core. That clockwise loop gives negative circulation when measured anticlockwise."
         case .taylorGreen:
             return "Viscosity spreads momentum from fast to slow fluid. In this swirl, neighbouring cells move in opposite directions, so that spreading cancels the motion everywhere at once; the larger ν, the faster it goes."
         case .channel:
@@ -264,6 +279,7 @@ enum PhysicalCopy {
         case .shear: return "Eᵥ = ½ Δx Δy Σ v², counting each periodic face once."
         case .couette: return "ν u″ = 0 with u(0) = 0 and u(H) = U gives u = Uy/H."
         case .oseen: return "vθ = Γ[1 − exp(−r²/(4ν(t + 1)))]/(2πr). The peak radius grows as √(t + 1)."
+        case .cavity: return "Re = UL/ν = 1 × 1 / 0.01 = 100. Sum u Δy upward from the bottom to get streamfunction ψ. Its interior minimum locates the main vortex. Circulation Γ = ∮ u · dl equals the signed vorticity integrated over the enclosed area."
         case .taylorGreen:
             return "u = sin x cos y e^(−2νt), v = −cos x sin y e^(−2νt), so E(t)/E(0) = e^(−4νt). With ν = \(PhysicalFormat.number(lab.nu)): E(1)/E(0) = \(String(format: "%.4f", exp(-4 * lab.nu)))."
         case .channel:
@@ -281,6 +297,7 @@ enum PhysicalCopy {
         case .shear: return "Transverse kinetic energy Eᵥ (L⁴/T²) over time"
         case .couette: return "Speed (L/T) by height: measured and steady (dashed)"
         case .oseen: return "Mean tangential speed (L/T) in concentric rings"
+        case .cavity: return "Centreline velocities (L/T): u bottom to top, v left to right"
         case .cylinder: return "Wake signal: cross-stream speed v behind the cylinder against time"
         }
     }

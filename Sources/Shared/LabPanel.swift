@@ -669,9 +669,12 @@ extension LabPanelModel {
             return LabPanelSection(id: "lab.physical", items: items)
         }
         let experiment = lab.experiment
+        let split = PhysicalExperiment.shear.rawValue
         items += [
-            .choice(id: "lab.physical.experiment", label: "Experiment", titles: PhysicalExperiment.allCases.map(\.title),
-                    selected: experiment.rawValue, compact: true),
+            .choice(id: "lab.physical.experiment", label: "Experiment", titles: PhysicalExperiment.allCases.prefix(split).map(\.title),
+                    selected: experiment.rawValue < split ? experiment.rawValue : nil, compact: true),
+            .choice(id: "lab.physical.more", label: "More experiments", titles: PhysicalExperiment.allCases.dropFirst(split).map(\.title),
+                    selected: experiment.rawValue >= split ? experiment.rawValue-split : nil, compact: false),
             .text(id: "lab.physical.question", text: experiment.question, prominent: true),
             .choice(id: "lab.physical.viscosity", label: experiment == .cylinder ? "Reynolds number" : "Viscosity",
                     titles: experiment.viscosities.map(experiment.viscosityTitle), selected: lab.viscosityIndex, compact: true),
@@ -719,6 +722,15 @@ extension LabPanelModel {
         let trace = lab.trace
         let span = "t = \(String(format: "%.2f", trace.last?.time ?? 0)) T"
         switch lab.experiment {
+        case .cavity:
+            let u = lab.latest?.profile ?? [], v = lab.latest?.verticalVelocity ?? []
+            let series = [
+                LabPlotSeries(name:"u at x = 0.5",values:u.map { $0 },linear:true),
+                LabPlotSeries(name:"v at y = 0.5",values:v.map { $0 },dashed:true,linear:true)
+            ]
+            let summary = String(format:"Solid u minimum %.4f L/T. Dashed v ranges from %.4f to %.4f L/T.",
+                                 u.min() ?? 0,v.min() ?? 0,v.max() ?? 0)
+            return (["0 L","1 L"],series,summary)
         case .shear:
             let energy = LabPlotSeries(name:"Eᵥ",values:trace.map { $0.transverse },coordinates:trace.map(\.time))
             return (["0 T",span],[energy],PhysicalCopy.readout(lab))
@@ -912,6 +924,8 @@ extension Renderer {
                 if views.indices.contains(index) { setComparisonView(views[index]) }
             case "lab.compare.predict": if let value = ComparisonPrediction(rawValue: index) { predictComparison(value) }
             case "lab.physical.experiment": if let value = PhysicalExperiment(rawValue: index) { choosePhysicalExperiment(value) }
+            case "lab.physical.more":
+                if let value = PhysicalExperiment(rawValue: PhysicalExperiment.shear.rawValue+index) { choosePhysicalExperiment(value) }
             case "lab.physical.viscosity": choosePhysicalViscosity(index)
             case "lab.physical.resolution": choosePhysicalResolution(index)
             case "lab.physical.predict": predictPhysical(index)
