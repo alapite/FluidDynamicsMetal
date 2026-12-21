@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V8 in progress**, started clean at `ad5e2f7` (V7 complete under revision 2). Patch baseline: `V7-final`.
+- **Authorized endpoint:** **V8 complete**, started clean at `ad5e2f7`. Snapshot `$RUN/V8`, patch `$RUN/V8.patch` against `V7-final`. [V8 evidence and changed paths](V8.md).
 - **V6 → V7:** `$RUN/V7-final.patch` against V6, snapshot `$RUN/V7-final`; original `$RUN/V7.patch` and `$RUN/V7` retained. [V7 evidence](V7.md).
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
@@ -12,9 +12,10 @@
 
 | ID | depends | state | HEAD + snapshot ID | checks/results | evidence | next action |
 |---|---|---|---|---|---|---|
-| 8.1 Mirrored swirl | V7 | IN PROGRESS | ad5e2f7 | — | `.build/vision/V8/` | Clone and verify |
-| 8.2 Physical pairs | 8.1 | PENDING | — | — | — | Synchronize samples |
-| 8.3 Periodic spectrum | 8.2 | PENDING | — | — | — | Verify Parseval |
+| 8.1 Mirrored swirl | V7 | Focused PASS | d8f3d68 | Warm fork, refusal, drag, zero difference, confinement split | `.build/vision/V8/drag.log` | Gate regression |
+| 8.2 Physical pairs | 8.1 | Focused PASS | 9eee240 | Ten matched samples; at 1 T absolute E/E₀ error 2.16e−4 → 5.44e−5 | `.build/vision/V8/matched.log` | Gate regression |
+| 8.3 Periodic spectrum | 8.2 | Focused PASS | cef6b96, 39e5354 | Shell 1; Parseval 1.28e−14; 20 cycles 0 B growth after drawable pool correction | [V8](V8.md) | Gate regression |
+| V8 gate | 8.1–8.3 | PASS across runs | 39e5354 + `V8` | Both builds, 85 state, 3 journeys per platform, comparison 6/6 across runs, physical 6/6, frozen replay and invariance. Small-grid overlay 1.280× FAILED combined, 1.227× PASS isolated | [V8](V8.md), `.build/vision/V8/session/` | Stop at V8 |
 | 0.1 Inventory and freeze | — | PASS | 648a2fd + `start`, `V0` | Clean tree; tools and destinations recorded; whole matrix run (see V0 gate) | `V0.md`, `.build/vision/env/tools.txt`, `$RUN/start-*` | — |
 | 0.2 Reference kit | 0.1 | PASS | 648a2fd + `V0` | 4 kit tests OK on the frozen copy. The first scenarios run FAILED on a harness check (kept) and was fixed before freezing. | `.build/vision/V0/*.json`, `$RUN/V0-test/.build/vision/V0/` | — |
 | V0 gate | 0.1, 0.2 | PASS (2 Mac UI BLOCKED, environment) | 648a2fd + `V0` | Builds PASS; iPhone 22/22, iPad 22/22; Mac state 60/60; Mac UI 40/42 with 0 failed, 2 BLOCKED (other apps' windows overlap the alert; also see rerun); integration 95/95; diff-check clean | `.build/vision/V0/` | — |
