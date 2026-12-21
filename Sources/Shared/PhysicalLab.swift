@@ -109,6 +109,7 @@ struct PhysicalTracePoint: Equatable, Sendable {
 
 /// One measured sample, read back after a command buffer completed.
 struct PhysicalSample: Equatable, Sendable {
+    var comparison: String?
     var faceViscosity: SIMD2<Float>?
     var time = 0.0, dt = 0.0, steps = 0
     var energy = 0.0, initialEnergy = 0.0
@@ -128,6 +129,15 @@ struct PhysicalSample: Equatable, Sendable {
 
 struct PhysicalLab: Equatable, Sendable {
     var shows = false
+    var pairMode = 0
+    var companion: PhysicalLab? {
+        guard experiment == .taylorGreen, pairMode != 0 else { return nil }
+        var other = self
+        other.pairMode = 0
+        if pairMode == 1 { other.chooseResolution(resolutionIndex == 2 ? 1 : resolutionIndex + 1) }
+        else { other.chooseViscosity(1 - viscosityIndex) }
+        return other
+    }
     private(set) var experiment = PhysicalExperiment.taylorGreen
     private(set) var resolutionIndex = PhysicalExperiment.taylorGreen.defaultResolution
     private(set) var viscosityIndex = 1
@@ -152,6 +162,7 @@ struct PhysicalLab: Equatable, Sendable {
 
     mutating func choose(_ value: PhysicalExperiment) {
         guard value != experiment else { return }
+        pairMode = 0
         experiment = value; resolutionIndex = value.defaultResolution; viscosityIndex = value.viscosities.count - 1
         prediction = nil; restart()
     }

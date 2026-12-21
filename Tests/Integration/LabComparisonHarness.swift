@@ -10,6 +10,7 @@ import simd
 struct LabComparisonHarness {
     static func main() throws {
         try runLabHarness(["paired": { try ($0 as! ComparisonCheck).paired() },
+                           "matched": { ($0 as! ComparisonCheck).matched() },
                            "difference": { try ($0 as! ComparisonCheck).differenceAndHistories() },
                            "lifecycle": { try ($0 as! ComparisonCheck).lifecycle() },
                            "causal": { try ($0 as! ComparisonCheck).causal() },
@@ -20,6 +21,59 @@ struct LabComparisonHarness {
 
 @MainActor
 final class ComparisonCheck: LabCheck {
+    func matched() {
+        for location in [MatchedGrid.Location.cell, .u, .v] {
+            func linear(_ n: Int) -> [Float] {
+                var data = [Float]()
+                for j in 0..<(n + (location == .v ? 1 : 0)) {
+                    for i in 0..<(n + (location == .u ? 1 : 0)) {
+                        let x = Float(i) + (location == .u ? 0 : 0.5)
+                        let y = Float(j) + (location == .v ? 0 : 0.5)
+                        data.append(3 + (x-2*y)/Float(n))
+                    }
+                }
+                return data
+            }
+            let fine = linear(8)
+            require(MatchedGrid.restrict(fine, from: 8, to: 4, at: location) == linear(4).map(Double.init), "Linear restriction")
+            require(MatchedGrid.restrict(fine.map { _ in 7 }, from: 8, to: 4, at: location).allSatisfy { $0 == 7 }, "Constant restriction")
+        }
+        var lab = PhysicalLab()
+        var wrong = lab.setup
+        wrong.lx *= 2
+        require(!MatchedGrid.compatible(lab.setup, wrong), "Domain mismatch")
+        for mode in [0,1,2] {
+            lab.pairMode = mode
+            let a = PhysicalLabSession(metal: metal, lab: lab)!
+            let pair = PhysicalPair(metal: metal, a: a, other: lab.companion ?? lab)!
+            let reset = metal.newCommandBuffer()
+            a.encodeReset(command: reset)
+            pair.b.encodeReset(command: reset)
+            finish(reset)
+            for k in 1...10 {
+                let command = metal.newCommandBuffer()
+                pair.advance(command)
+                finish(command)
+                let s = pair.sample()
+                require(s.halt == nil && s.comparison != nil && s.finished == (k == 10), "Matched sample \(k): \(String(describing:s.halt))")
+                note(s.comparison ?? "missing")
+                let b = pair.b.sample()
+                let error = abs(s.energy/s.initialEnergy - exp(-4*a.setup.nu*s.time))
+                let other = abs(b.energy/b.initialEnergy - exp(-4*pair.b.setup.nu*b.time))
+                require(max(error,other) < 0.001, "Exact decay")
+                if mode == 0 { require(a.solver.faceValues() == pair.b.solver.faceValues(), "Identical grids") }
+                if mode == 1 && k == 10 { require(other < error && s.steps < b.steps, "Refinement") }
+            }
+            let extra = metal.newCommandBuffer()
+            var p = a.solver.state
+            p.finished = 0
+            p.endTime = 1.1
+            a.solver.params.contents().storeBytes(of: p, as: PhysicalParams.self)
+            a.encodeSteps(command: extra, count: 1)
+            finish(extra)
+            require(pair.sample().halt != nil, "Unequal times rejected")
+        }
+    }
     func fields(_ s: FluidSimulation) -> [[UInt8]] {
         var out = [s.velocity.ping, s.density.ping, s.pressure.ping, s.finalCurl.ping].map { t -> [UInt8] in read(t).withUnsafeBytes { Array($0) } }
         out.append(readBuffer(s.particles.positions, as: UInt8.self, count: s.particles.positions.length))

@@ -164,6 +164,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Fluid Lab F5: the open physical experiment. At most one of its command buffers is in flight, so resets (CPU
     /// writes) and samples (CPU reads) only touch idle buffers.
     private(set) var physicalSession: PhysicalLabSession?
+    private var physicalPair: PhysicalPair?
     private var physicalInFlight = false
     private var physicalNeedsReset = true
     private var physicalStepRequested = false
@@ -837,6 +838,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         } else {
             guard state.showsPhysical else { return }
             state.setPhysicalShown(false)
+            physicalPair = nil
             if !physicalInFlight { physicalSession = nil }
             redrawIfPaused()
         }
@@ -886,6 +888,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
     }
     func restartPhysical() { state.restartPhysical(); stateDidChange?() }
+    func choosePhysicalPair(_ index: Int) { state.choosePhysicalPair(index); stateDidChange?() }
     func predictPhysical(_ index: Int) { state.predictPhysical(index); stateDidChange?() }
     func setPhysicalWhy(_ value: Bool) { state.setPhysicalWhy(value); stateDidChange?() }
     func setPhysicalCalculation(_ value: Bool) { state.setPhysicalCalculation(value); stateDidChange?() }
@@ -914,8 +917,21 @@ final class Renderer: NSObject, MTKViewDelegate {
         let generation = lab.generation
         var advanced = true
         if physicalNeedsReset {
+            physicalPair = nil
+            if let other = lab.companion {
+                guard let pair = PhysicalPair(metal: metal, a: session, other: other) else {
+                    state.failPhysical(PhysicalCopy.allocationFailure)
+                    updateScheduling()
+                    stateDidChange?()
+                    return
+                }
+                physicalPair = pair
+                pair.b.encodeReset(command: command)
+            }
             session.encodeReset(command: command)
             physicalNeedsReset = false; physicalGeneration = generation
+        } else if let physicalPair, (lab.running || physicalStepRequested), !lab.finished {
+            physicalPair.advance(command)
         } else if lab.running, !lab.finished {
             session.encodeSteps(command: command, count: physicalSubsteps)
         } else if physicalStepRequested, !lab.finished {
@@ -943,7 +959,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                     if running, substeps == self.physicalSubsteps {
                         if gpu < 0.004 { self.physicalSubsteps = min(32, substeps * 2) } else if gpu > 0.012 { self.physicalSubsteps = max(1, substeps / 2) }
                     }
-                    let sample = session.sample()
+                    let sample = self.physicalPair?.sample() ?? session.sample()
                     guard self.state.acceptPhysical(sample, generation: generation) else { return }
                     // Readouts refresh at about 10 Hz while running; immediately for a step, a reset or the end.
                     let now = CACurrentMediaTime()

@@ -16,6 +16,9 @@ class LabComparisonTests(LabHarnessTestCase):
     HARNESS = "LabComparisonHarness.swift"
     TOPIC = "comparison"
 
+    def test_matched_physical(self):
+        self.run_mode("matched", timeout=900)
+
     def test_e1_identical_runs_agree_and_share_nothing(self):
         self.run_mode("paired", timeout=900)
 

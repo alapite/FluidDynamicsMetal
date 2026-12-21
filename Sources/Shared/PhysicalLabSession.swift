@@ -1,4 +1,93 @@
 import Metal
+
+/// Uniform MAC restriction: average cells over area and normal velocities only
+/// along coincident faces. The two periodic seam copies remain explicit.
+enum MatchedGrid {
+    enum Location { case cell, u, v }
+
+    static func restrict(_ values: [Float], from n: Int, to m: Int, at location: Location) -> [Double] {
+        let x = location == .u ? 1 : 0, y = location == .v ? 1 : 0
+        precondition(m > 0 && n % m == 0 && values.count == (n+x)*(n+y))
+        let ratio = n/m
+        let width = x == 1 ? 1 : ratio, height = y == 1 ? 1 : ratio
+        var result = [Double]()
+        for j in 0..<(m+y) {
+            for i in 0..<(m+x) {
+                var sum = 0.0
+                for dy in 0..<height {
+                    for dx in 0..<width { sum += Double(values[(j*ratio+dy)*(n+x)+i*ratio+dx]) }
+                }
+                result.append(sum / Double(width*height))
+            }
+        }
+        return result
+    }
+
+    static func compatible(_ a: PhysicalSetup, _ b: PhysicalSetup) -> Bool {
+        let preset = PhysicalExperiment.taylorGreen
+        for s in [a,b] {
+            guard preset.resolutions.contains(s.nx), preset.viscosities.contains(s.nu),
+                  s == preset.setup(nu: s.nu, resolution: s.nx) else { return false }
+        }
+        return a.nu == b.nu || a.nx == b.nx
+    }
+}
+
+@MainActor
+final class PhysicalPair {
+    let a, b: PhysicalLabSession
+    private(set) var index = 0
+
+    init?(metal: MetalDevice, a: PhysicalLabSession, other: PhysicalLab) {
+        guard MatchedGrid.compatible(a.setup, other.setup), a.endTime == other.endTime,
+              let b = PhysicalLabSession(metal: metal, lab: other) else { return nil }
+        self.a = a
+        self.b = b
+    }
+
+    /// Called only between completed submissions. The GPU shortens the last
+    /// step and ignores surplus dispatches independently for each branch.
+    func advance(_ command: MTLCommandBuffer) {
+        index += 1
+        for session in [a,b] {
+            var p = session.solver.state
+            p.endTime = Float(index)/10
+            p.finished = 0
+            session.solver.params.contents().storeBytes(of: p, as: PhysicalParams.self)
+            // Worst verified preset: 128², ν=0.1, diffusion limit 0.00482 T.
+            session.encodeSteps(command: command, count: 32)
+        }
+    }
+
+    func sample() -> PhysicalSample {
+        var first = a.sample()
+        let second = b.sample()
+        guard first.time == second.time, first.time == Double(Float(index)/10),
+              first.halt == nil, second.halt == nil, first.unconverged == 0, second.unconverged == 0 else {
+            first.halt = first.halt ?? second.halt ?? "Comparison stopped: no converged common time."
+            return first
+        }
+        first.finished = index == 10
+        let n = min(a.setup.nx, b.setup.nx)
+        func restricted(_ session: PhysicalLabSession) -> [Double] {
+            let faces = session.solver.faceValues(), side = session.setup.nx
+            return MatchedGrid.restrict(faces.u, from: side, to: n, at: .u)
+                + MatchedGrid.restrict(faces.v, from: side, to: n, at: .v)
+        }
+        let delta = zip(restricted(a), restricted(b)).map(-)
+        let rms = sqrt(delta.reduce(0) { $0 + $1*$1 } / Double(delta.count))
+        func line(_ session: PhysicalLabSession, _ sample: PhysicalSample) -> String {
+            let s = session.setup
+            let exact = exp(-4*s.nu*sample.time)
+            let ratio = sample.energy/sample.initialEnergy
+            return "\(s.nx)² ν \(s.nu), \(sample.steps) steps, " +
+                String(format: "E/E₀ %.7f, exact %.7f, error %+.3g", ratio, exact, ratio-exact)
+        }
+        first.comparison = String(format: "%.1f T · A − B face RMS %.5g L/T", first.time, rms)
+            + "\nA: " + line(a, first) + "\nB: " + line(b, second)
+        return first
+    }
+}
 import QuartzCore
 
 /// Periodic MAC grid: ψ and ω live at vertices; forward differences

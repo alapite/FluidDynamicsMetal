@@ -694,6 +694,11 @@ extension LabPanelModel {
         ]))
         items.append(.text(id: "lab.physical.readout", text: PhysicalCopy.readout(lab), prominent: false))
         if experiment == .taylorGreen {
+            items.append(.choice(id: "vision.physical.pair", label: "Compare every 0.1 T",
+                                 titles: ["Off", "Resolution", "Viscosity"], selected: lab.pairMode, compact: true))
+            if let summary = lab.latest?.comparison {
+                items.append(.text(id: "vision.physical.pair.summary", text: summary, prominent: true))
+            }
             items.append(.toggle(id:"vision.stream.show",title:"Paused streamfunction ψ",on:lab.wantsStream,enabled:!lab.running && lab.latest != nil))
             if lab.wantsStream {
                 items.append(.text(id:"vision.stream.error",text:(lab.streamMessage ?? "Pending")+" For periodic zero-mean flow, ∇²ψ = −ω. Velocity (ψᵧ, −ψₓ) follows level lines because its dot product with ∇ψ is zero. Step or Run clears the overlay.",prominent:true))
@@ -937,6 +942,7 @@ extension Renderer {
                 if let value = PhysicalExperiment(rawValue: PhysicalExperiment.shear.rawValue+index) { choosePhysicalExperiment(value) }
             case "lab.physical.viscosity": choosePhysicalViscosity(index)
             case "lab.physical.resolution": choosePhysicalResolution(index)
+            case "vision.physical.pair": choosePhysicalPair(index)
             case "lab.physical.predict": predictPhysical(index)
             default: break
             }

@@ -792,6 +792,11 @@ struct SimulationState {
         physical.wantsStream = on; physical.streamMessage = message
     }
     mutating func restartPhysical() { guard showsPhysical else { return }; physical.restart() }
+    mutating func choosePhysicalPair(_ index: Int) {
+        guard showsPhysical, physical.experiment == .taylorGreen, (0...2).contains(index) else { return }
+        physical.pairMode = index
+        physical.restart()
+    }
     mutating func predictPhysical(_ index: Int) {
         guard showsPhysical, physical.experiment.predictions.indices.contains(index) else { return }
         physical.prediction = index
