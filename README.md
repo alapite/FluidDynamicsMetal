@@ -143,6 +143,12 @@ The grid moves exactly like the passive markers. In an ideal incompressible flui
 
 **Do brighter ribbons mean more mixing?** Reset Free Play, pause, turn on **Two inks** and choose **Paired ribbons**. Predict the overlap, then compare **A only** and **B only**. Initially the ribbons are separate (overlap 0). Return to **Together**, double exposure and enable **Half** bloom. The light spreads but the measured overlap stays fixed. Choose **¼×**, resume and stir across both ribbons. Pause and use **Step** to compare one advance at a time. Unequal amounts can keep the score below 1 even where the colours coincide. **Clear inks** leaves the original dye and its history intact.
 
+### Compare a cause, a grid and a scale
+
+1. In Free Play with Two inks off, stir once. Predict whether turning off swirl enhancement will change the next velocity field. Choose **Compare A and B**. The current state pauses. Choose **Velocity**, resume and drag, then pause and switch between **A**, **B** and **A − B**. Only A applies the current swirl setting. **Reset** restores the starting state of the pair. Try setting swirl to zero and stepping: the difference stays zero. Closing comparison keeps A; resizing the grid ends the comparison.
+2. Open the physical **Decaying swirl** at 64², ν = 0.1 L²/T. Which grid will be closer to the exact energy? Choose **Compare every 0.1 T → Resolution** and press **Step**. Both runs reach 0.1 T, using different numbers of native steps. At 1 T compare both reported errors against exp(−0.4) ≈ 0.67032. The canvas and original trace show A.
+3. While paused, predict where a wave with one oscillation along each axis will appear. Turn on **Paused energy spectrum (A)**. Its diagonal modes have radius √2, which rounds to shell 1. The graph reports mean fluctuation energy, not domain-integrated energy. Resume or step to clear it.
+
 ### Prescribed velocity: can you undo stirring?
 
 1. In Free Play choose **Prescribed velocity**. The original fluid waits, paused. **P** measures the time in the velocity formula. There is no pressure solve or brush force.

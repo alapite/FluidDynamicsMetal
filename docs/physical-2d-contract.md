@@ -2,6 +2,12 @@
 
 This contract defines a **separate** dimensionless solver, `PhysicalFluid2D`. It does not change the legacy 256² lesson solver (`FluidSimulation`), whose step counts, swirl enhancement and motion damping are numerical choices with no physical units. Every quantity below has explicit units: lengths in L, times in T, velocities in L/T, kinematic viscosity ν in L²/T and density 1.
 
+### Matched Taylor–Green samples and paused spectra
+
+The paired path accepts only the verified periodic Taylor–Green presets. Either grid size or viscosity may change. Both solvers clip their last native step to the same Float representation of k/10 T, k = 1…10. Halted, unconverged or unequal-time results do not yield a comparison. Each energy ratio uses its own reset energy and exact exp(−4νt). The reported A − B RMS uses stored MAC faces including both seam copies. Restrict to the coarser grid first: average r coincident normal faces along their length, or r² cells for a scalar, where r is the grid ratio. No physical time is assigned to Free Play.
+
+For a paused periodic square, average adjacent faces to each cell centre and subtract each component's spatial mean. Normalize the full complex 2D FFT by N². Count both frequency signs once, including a single Nyquist representative per axis, and sum ½(|û|² + |v̂|²) in nearest-integer radius shells. Their sum must match the mean of ½|u′|² on those same centres within 10⁻⁵ relative (zero for constant input). This is a mean in L²/T², not the solver's integrated energy. One frame does not measure energy transfer.
+
 ## Equations
 
 Incompressible Navier–Stokes with constant density 1:
