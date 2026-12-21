@@ -285,6 +285,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         state.tuning.setPosition(position, for: control)
     }
     func selectMode(_ mode: SimulationMode) {
+        if state.showsPhysical { setPhysicalShown(false) }
         if state.prescribed.shows { closePrescribed() }
         volumeInteractionActive = false   // a new mode never inherits a drag in progress
         if mode.is3D {
@@ -851,6 +852,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     func stepPhysical() {
         guard state.showsPhysical, !state.physical.running, !state.physical.finished else { return }
         setStreamShown(false)
+        state.setSpectrum(false)
         physicalStepRequested = true
     }
     private var streamTask: Task<Void,Never>?
@@ -889,6 +891,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     func restartPhysical() { state.restartPhysical(); stateDidChange?() }
     func choosePhysicalPair(_ index: Int) { state.choosePhysicalPair(index); stateDidChange?() }
+    func setSpectrumShown(_ on: Bool) { state.setSpectrum(on); stateDidChange?() }
     func predictPhysical(_ index: Int) { state.predictPhysical(index); stateDidChange?() }
     func setPhysicalWhy(_ value: Bool) { state.setPhysicalWhy(value); stateDidChange?() }
     func setPhysicalCalculation(_ value: Bool) { state.setPhysicalCalculation(value); stateDidChange?() }
@@ -911,6 +914,12 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         if physicalGeneration != lab.generation { physicalNeedsReset = true }
         guard let session = physicalSession, let drawable = view.currentDrawable else { return }
+        if lab.wantsSpectrum, !lab.running, !physicalNeedsReset, !physicalStepRequested,
+           lab.latest?.steps == Int(session.solver.state.step), lab.spectrum == nil, !lab.spectrumFailed {
+            let result = allocationPolicy.allow(.spectrum) ? EnergySpectrum.snapshot(session.solver) : nil
+            state.setSpectrum(true, result: result, failed: result == nil)
+            stateDidChange?()
+        }
         prepareStream(session,lab:lab)
         let command = metal.newCommandBuffer()
         command.label = "Physical experiment"
@@ -919,14 +928,13 @@ final class Renderer: NSObject, MTKViewDelegate {
         if physicalNeedsReset {
             physicalPair = nil
             if let other = lab.companion {
-                guard let pair = PhysicalPair(metal: metal, a: session, other: other) else {
-                    state.failPhysical(PhysicalCopy.allocationFailure)
-                    updateScheduling()
+                if allocationPolicy.allow(.physicalPair), let pair = PhysicalPair(metal: metal, a: session, other: other) {
+                    physicalPair = pair
+                    pair.b.encodeReset(command: command)
+                } else {
+                    state.refusePhysicalPair()
                     stateDidChange?()
-                    return
                 }
-                physicalPair = pair
-                pair.b.encodeReset(command: command)
             }
             session.encodeReset(command: command)
             physicalNeedsReset = false; physicalGeneration = generation
@@ -1159,11 +1167,11 @@ final class Renderer: NSObject, MTKViewDelegate {
             comparison = nil; swirlPair = nil; state.setComparisonShown(false)
             redrawIfPaused(); stateDidChange?(); return
         }
-        guard state.offersComparison, !state.comparing else { return }
+        guard state.offersComparison || state.offersSwirl, !state.comparing else { return }
         if state.mode == .freePlay, let simulation {
-            let pair = withAllBuffersDrained {
-                SwirlPair(metal: metal, a: simulation, step: state.stepCount, tuning: state.tuning)
-            }
+            let pair = allocationPolicy.allow(.swirlPair) ? withAllBuffersDrained {
+                SwirlPair(metal: metal, a: simulation, source: visualization, step: state.stepCount, tuning: state.tuning)
+            } : nil
             guard let pair else {
                 state.failComparison(ComparisonCopy.allocationFailure)
                 stateDidChange?()

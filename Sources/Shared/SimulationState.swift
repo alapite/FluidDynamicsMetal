@@ -513,7 +513,7 @@ struct SimulationState {
     }
     /// Starting turns the other lesson tools off; the Renderer restarts both runs afterwards.
     mutating func setComparisonShown(_ value: Bool) {
-        guard offersComparison || !value else { return }
+        guard offersComparison || offersSwirl || !value else { return }
         let wide = comparison.wide
         if value {
             if let lesson = mode.experiment, !ComparisonVariable.offered(for: lesson).contains(comparison.variable) {
@@ -784,7 +784,7 @@ struct SimulationState {
     mutating func choosePhysicalResolution(_ index: Int) { guard showsPhysical else { return }; physical.chooseResolution(index) }
     mutating func setPhysicalRunning(_ value: Bool) {
         guard showsPhysical, !physical.finished || !value else { return }
-        if value { setStream(false) }
+        if value { setStream(false); setSpectrum(false) }
         physical.running = value
     }
     mutating func setStream(_ on: Bool, message: String? = nil) {
@@ -792,10 +792,20 @@ struct SimulationState {
         physical.wantsStream = on; physical.streamMessage = message
     }
     mutating func restartPhysical() { guard showsPhysical else { return }; physical.restart() }
+    mutating func setSpectrum(_ on: Bool, result: EnergySpectrum? = nil, failed: Bool = false) {
+        guard !on || (showsPhysical && !physical.running && physical.experiment == .taylorGreen) else { return }
+        physical.wantsSpectrum = on
+        physical.spectrum = result
+        physical.spectrumFailed = failed
+    }
     mutating func choosePhysicalPair(_ index: Int) {
         guard showsPhysical, physical.experiment == .taylorGreen, (0...2).contains(index) else { return }
         physical.pairMode = index
         physical.restart()
+    }
+    mutating func refusePhysicalPair() {
+        physical.pairMode = 0
+        physical.failure = ComparisonCopy.allocationFailure
     }
     mutating func predictPhysical(_ index: Int) {
         guard showsPhysical, physical.experiment.predictions.indices.contains(index) else { return }

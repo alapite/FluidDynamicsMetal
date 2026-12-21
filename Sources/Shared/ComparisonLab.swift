@@ -125,10 +125,9 @@ struct ComparisonLab: Equatable, Sendable {
 }
 
 extension SimulationState {
-    var offersComparison: Bool {
-        mode.experiment != nil || (mode == .freePlay && !showsPhysical && !prescribed.shows && inks.release == nil)
-    }
-    var comparing: Bool { offersComparison && comparison.shows }
+    var offersComparison: Bool { mode.experiment != nil }
+    var offersSwirl: Bool { mode == .freePlay && !showsPhysical && !prescribed.shows && inks.release == nil }
+    var comparing: Bool { (offersComparison || offersSwirl) && comparison.shows }
     var comparisonSetup: ComparisonSetup? {
         guard comparing, let lesson = mode.experiment, let adjustment else { return nil }
         return ComparisonSetup.make(lesson: lesson, adjustment: adjustment, variable: comparison.variable)

@@ -1,11 +1,14 @@
+import Accelerate
 import Metal
+import QuartzCore
 
 /// Uniform MAC restriction: average cells over area and normal velocities only
 /// along coincident faces. The two periodic seam copies remain explicit.
 enum MatchedGrid {
     enum Location { case cell, u, v }
 
-    static func restrict(_ values: [Float], from n: Int, to m: Int, at location: Location) -> [Double] {
+    static func restrict<C: RandomAccessCollection>(_ values: C, from n: Int, to m: Int, at location: Location) -> [Double]
+        where C.Element == Float, C.Index == Int {
         let x = location == .u ? 1 : 0, y = location == .v ? 1 : 0
         precondition(m > 0 && n % m == 0 && values.count == (n+x)*(n+y))
         let ratio = n/m
@@ -70,9 +73,12 @@ final class PhysicalPair {
         first.finished = index == 10
         let n = min(a.setup.nx, b.setup.nx)
         func restricted(_ session: PhysicalLabSession) -> [Double] {
-            let faces = session.solver.faceValues(), side = session.setup.nx
-            return MatchedGrid.restrict(faces.u, from: side, to: n, at: .u)
-                + MatchedGrid.restrict(faces.v, from: side, to: n, at: .v)
+            let side = session.setup.nx
+            func faces(_ buffer: MTLBuffer) -> UnsafeBufferPointer<Float> {
+                UnsafeBufferPointer(start: buffer.contents().assumingMemoryBound(to: Float.self), count: side*(side+1))
+            }
+            return MatchedGrid.restrict(faces(session.solver.u), from: side, to: n, at: .u)
+                + MatchedGrid.restrict(faces(session.solver.v), from: side, to: n, at: .v)
         }
         let delta = zip(restricted(a), restricted(b)).map(-)
         let rms = sqrt(delta.reduce(0) { $0 + $1*$1 } / Double(delta.count))
@@ -88,7 +94,66 @@ final class PhysicalPair {
         return first
     }
 }
-import QuartzCore
+
+struct EnergySpectrum: Equatable, Sendable {
+    let shells: [Double]
+    let meanEnergy: Double
+    let relativeError: Double
+
+    var summary: String {
+        let peak = shells.indices.max { shells[$0] < shells[$1] } ?? 0
+        let label = meanEnergy == 0 ? "No fluctuations" :
+            String(format: "Peak shell %d: %.7g L²/T²", peak, shells[peak])
+        return label + String(format: ". Mean fluctuation energy %.7g L²/T². Parseval relative error %.3g.",
+                              meanEnergy, relativeError) +
+            " Which scale dominates? Subtract the mean, then sum ½(|û|² + |v̂|²) by nearest integer radius. Modes (±1, ±1) have radius √2, in shell 1. One snapshot cannot establish a cascade."
+    }
+
+    @MainActor static func snapshot(_ solver: PhysicalFluid2D) -> Self? {
+        let faces = solver.faceValues()
+        return measure(solver.setup, u: faces.u, v: faces.v)
+    }
+
+    static func measure(_ setup: PhysicalSetup, u: [Float], v: [Float]) -> Self? {
+        let n = setup.nx, count = n*n
+        guard setup.x == .periodic, setup.y == .periodic, setup.body == nil, setup.ny == n,
+              setup.lx == setup.ly, (2...256).contains(n), n.nonzeroBitCount == 1,
+              u.count == count+n, v.count == count+n else { return nil }
+        let logN = vDSP_Length(n.trailingZeroBitCount)
+        guard let fft = vDSP_create_fftsetupD(logN, FFTRadix(kFFTRadix2)) else { return nil }
+        defer { vDSP_destroy_fftsetupD(fft) }
+        var bins = [Double](repeating: 0, count: Int((Double(n)/sqrt(2)).rounded())+1)
+        var energy = 0.0
+        for horizontal in [true, false] {
+            var real = [Double](repeating: 0, count: count), imaginary = real
+            for k in 0..<count {
+                let face = k + k/n
+                real[k] = horizontal ? (Double(u[face])+Double(u[face+1]))/2 : (Double(v[k])+Double(v[k+n]))/2
+            }
+            let mean = real.reduce(0,+)/Double(count)
+            for k in real.indices {
+                real[k] -= mean
+                energy += real[k]*real[k]/(2*Double(count))
+            }
+            // Full complex transform includes both signs and each Nyquist bin exactly once.
+            real.withUnsafeMutableBufferPointer { r in
+                imaginary.withUnsafeMutableBufferPointer { i in
+                    var split = DSPDoubleSplitComplex(realp: r.baseAddress!, imagp: i.baseAddress!)
+                    vDSP_fft2d_zipD(fft, &split, 1, vDSP_Stride(n), logN, logN, FFTDirection(FFT_FORWARD))
+                }
+            }
+            for k in 0..<count {
+                let x = k%n, y = k/n
+                let shell = Int(hypot(Double(min(x,n-x)), Double(min(y,n-y))).rounded())
+                bins[shell] += (real[k]*real[k]+imaginary[k]*imaginary[k]) / (2*Double(count*count))
+            }
+        }
+        let sum = bins.reduce(0,+)
+        let error = energy == 0 ? abs(sum) : abs(sum-energy)/energy
+        guard energy.isFinite, error <= 1e-5 else { return nil }
+        return Self(shells: bins, meanEnergy: energy, relativeError: error)
+    }
+}
 
 /// Periodic MAC grid: ψ and ω live at vertices; forward differences
 /// reconstruct the original normal face velocities without interpolation.

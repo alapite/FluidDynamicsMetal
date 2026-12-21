@@ -123,7 +123,7 @@ struct MaterialLatticeLayout: Equatable, Sendable {
 /// failable path for a refusal as for a nil allocation.
 enum VisionResourceID: String, CaseIterable, Sendable {
     case labTools, materialGrid, seedTracer, probeSampler, operatorTrace, streakline, histories, scientific, stream
-    case inks, bloom, movingLIC, prescribed
+    case inks, bloom, movingLIC, prescribed, swirlPair, physicalPair, spectrum
 }
 
 /// Session-owned allocation policy. It allows everything except a matching one-shot test refusal; it never touches

@@ -147,6 +147,9 @@ struct PhysicalLab: Equatable, Sendable {
     /// Restart counter: samples from an older generation are ignored.
     private(set) var generation: UInt64 = 0
     var wantsStream = false
+    var wantsSpectrum = false
+    var spectrum: EnergySpectrum?
+    var spectrumFailed = false
     var streamMessage: String?
     private(set) var latest: PhysicalSample?
     /// Energy ratio and probe v at evenly spaced times, at most `historyLimit` + 1 points.
@@ -178,6 +181,7 @@ struct PhysicalLab: Equatable, Sendable {
     mutating func restart() {
         generation &+= 1; latest = nil; trace = []; running = false; failure = nil
         wantsStream = false; streamMessage = nil
+        wantsSpectrum = false; spectrum = nil; spectrumFailed = false
     }
     @discardableResult mutating func accept(_ sample: PhysicalSample, generation: UInt64) -> Bool {
         guard shows, generation == self.generation else { return false }

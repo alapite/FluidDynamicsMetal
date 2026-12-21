@@ -664,6 +664,9 @@ extension LabPanelModel {
         }
         if let failure = lab.failure { items.append(.text(id: "lab.physical.failure", text: failure, prominent: false)) }
         guard lab.shows else {
+            if state.offersSwirl {
+                items += comparison(state, enabled: !state.resetting && !state.inactive).items
+            }
             items.append(.toggle(id: "lab.physical.legacy", title: PhysicalCopy.legacyHeading, on: lab.showsLegacy, enabled: true))
             if lab.showsLegacy { items.append(.text(id: "lab.physical.legacyText", text: PhysicalCopy.legacy, prominent: false)) }
             return LabPanelSection(id: "lab.physical", items: items)
@@ -700,6 +703,20 @@ extension LabPanelModel {
                 items.append(.text(id: "vision.physical.pair.summary", text: summary, prominent: true))
             }
             items.append(.toggle(id:"vision.stream.show",title:"Paused streamfunction ψ",on:lab.wantsStream,enabled:!lab.running && lab.latest != nil))
+            items.append(.toggle(id: "vision.spectrum.show", title: "Paused energy spectrum (A)",
+                                 on: lab.wantsSpectrum, enabled: !lab.running && lab.latest != nil))
+            if lab.wantsSpectrum {
+                if let spectrum = lab.spectrum {
+                    items.append(.plot(id: "vision.spectrum.plot", title: "Mean fluctuation energy by shell · L²/T²",
+                        xLabels: ["0", "\(spectrum.shells.count - 1)"], series: [
+                            LabPlotSeries(name: "Shell energy", values: spectrum.shells.map(Optional.some), linear: true)
+                        ], summary: spectrum.summary))
+                    items.append(.text(id: "vision.spectrum.summary", text: spectrum.summary, prominent: true))
+                } else {
+                    items.append(.text(id: "vision.spectrum.status", text: lab.spectrumFailed ?
+                        "Unavailable: snapshot allocation or energy check failed. Toggle to retry." : "Pending", prominent: false))
+                }
+            }
             if lab.wantsStream {
                 items.append(.text(id:"vision.stream.error",text:(lab.streamMessage ?? "Pending")+" For periodic zero-mean flow, ∇²ψ = −ω. Velocity (ψᵧ, −ψₓ) follows level lines because its dot product with ∇ψ is zero. Step or Run clears the overlay.",prominent:true))
             }
@@ -881,6 +898,7 @@ extension Renderer {
             case "lab.compare.calculation": setComparisonCalculation(on)
             case "lab.physical.show": setPhysicalShown(on)
             case "vision.stream.show": setStreamShown(on)
+            case "vision.spectrum.show": setSpectrumShown(on)
             case "lab.physical.why": setPhysicalWhy(on)
             case "lab.physical.calculation": setPhysicalCalculation(on)
             case "lab.physical.legacy": setPhysicalLegacy(on)

@@ -15,19 +15,20 @@ final class SwirlPair {
     let diagnostics: FlowDiagnostics
     let visualization: FieldVisualization
 
-    init?(metal: MetalDevice, a: FluidSimulation, step: Int, tuning: SimulationTuning) {
+    init?(metal: MetalDevice, a: FluidSimulation, source: FieldVisualization, step: Int, tuning: SimulationTuning) {
         if ComparisonSession.failNextAllocationForTesting {
             ComparisonSession.failNextAllocationForTesting = false
             return nil
         }
         guard let diagnostics = FlowDiagnostics(metal: metal, width: a.width, height: a.height),
+              let visualization = FieldVisualization(sharing: source, cells: a.width*a.height),
               let snapshot = FluidSimulation(replicating: a), let b = FluidSimulation(replicating: a) else { return nil }
         self.diagnostics = diagnostics
         self.snapshot = snapshot
         self.b = b
         self.tuning = tuning
         start = step
-        visualization = FieldVisualization(metal: metal)
+        self.visualization = visualization
         let command = metal.newCommandBuffer()
         guard let blit = command.makeBlitCommandEncoder() else { return nil }
         snapshot.copyState(from: a, blit: blit)

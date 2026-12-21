@@ -172,6 +172,21 @@ final class FieldVisualization {
     private let outlinePipeline: MTLRenderPipelineState
     private let arrowPipeline: MTLRenderPipelineState
     private let probePipeline: MTLRenderPipelineState
+    init?(sharing source: FieldVisualization, cells: Int) {
+        let capacity = (cells + 255) / 256
+        guard let statistics = source.metal.device.makeBuffer(length: 32, options: .storageModePrivate),
+              let partials = source.metal.device.makeBuffer(length: capacity * 32, options: .storageModePrivate) else { return nil }
+        self.statistics = statistics
+        self.partials = partials
+        partialCapacity = capacity
+        metal = source.metal
+        reduceFields = source.reduceFields
+        reduceStatistics = source.reduceStatistics
+        fieldPipeline = source.fieldPipeline
+        outlinePipeline = source.outlinePipeline
+        arrowPipeline = source.arrowPipeline
+        probePipeline = source.probePipeline
+    }
     init(metal: MetalDevice = .sharedInstance) {
         self.metal = metal
         // First float4 is unchanged for probes/comparison. The second holds
