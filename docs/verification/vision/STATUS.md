@@ -43,8 +43,9 @@
 | 7.1 Boundaries | V0 | PASS | `e113224` | Matrices and 12 byte-identical V0 fixtures | `.build/vision/V7/71/` | — |
 | 7.2 Shear | 7.1 | PASS | `458e8a4` | 256² errors below 0.38% | V7.md | — |
 | 7.3 Couette | 7.1 | PASS | `f0e8a4f` | 64² final L2 0.0306% | V7.md | — |
-| 7.4 Cavity | 7.3 | FAIL | `11b21e1` | Ghia RMS increases; all 17 GPU256 values closer to independent CPU512 than Ghia | V7.md | Harness only; review qualification contract |
+| 7.4 Cavity (revision 1) | 7.3 | FAIL | `11b21e1` | Ghia RMS increases; all 17 GPU256 values closer to independent CPU512 than Ghia | V7.md | Historical result retained |
+| 7.4 Cavity (revision 2) | 7.3 | PASS | `4eddf34` | Fresh 128² numerical gate; interior order 2.113, maximum profile RMS 0.000207 | V7.md | Harness only pending 7.7 |
 | 7.5 Edge velocities | 7.4 | PASS | `ef58e03` | Both schemes, incompatible flux, F1–F5 | `.build/vision/V7/75/` | — |
 | 7.6 Lamb–Oseen | 7.5 | PASS | `e15ab16` | 256² peak error ≤0.547% | V7.md | — |
-| 7.7 Qualification | 7.1–7.6 | PARTIAL | `21f87dc` | 4/5 slow; 6/6 F1–F5; three settings promoted | V7.md | Cavity failed refinement |
+| 7.7 Qualification | 7.1–7.6 | PARTIAL | `21f87dc` | Original 4/5 slow; 6/6 F1–F5; three settings promoted | V7.md | Verify cavity session, plot, prediction, restoration and regressions |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
