@@ -53,6 +53,38 @@ on reselection. Restart keeps them.
 - **Concentration versus opacity.** The volume shows accumulated opacity along a line of sight. The sheet shows the local concentration on a plane. The two are not the same quantity.
 - **Guides.** The cube guides are drawn last, over the volume.
 
+## V9 — ring and optional shading
+
+The Mac ring uses the same 64³ solver and reset projection, with a separate
+120-step qualitative recipe. Coordinates below are translated by −½ in each
+axis. Sample `exp(−((r−0.22)²+(z+0.15)²)/0.055²)` at centres for dye, and
+independently at x and y edges for the azimuthal vorticity source. Solve
+`−ΔA = ω` with the seven-point stencil in Double, zero tangential values
+and even reflection of the normal component. Symmetry gives
+`Ay(i,j,k) = −Ax(j,i,k)`; Az is zero. Check the recomputed relative
+residual ≤ 10⁻⁸ and Double divergence ≤ 10⁻¹⁰ after oriented face
+circulation and rescaling to peak reconstructed speed 0.234375. The
+cached seed is immutable. No post-reset forcing or velocity replacement.
+
+The default Slice pass is unchanged. In Volume and Combined, Curl surface
+replaces the dye march with a read-only `r32Float` field. Average the two
+bounding faces for each centred velocity component; take central transverse
+differences with even wall reflection and spacing 1/64, then the Euclidean
+norm of the curl. The threshold is absolute (0.5, 1, 2 or 4 per simulation-time
+unit). March between the clipped endpoints, stopping at the first threshold
+crossing in either direction. Interpolate linearly between the two bracketing
+values. The sheet, tubes and tracers limit the interval through opaque depth.
+The hit is opaque blue. A miss is transparent; a clip cut is not a surface.
+
+Surface normals point down the gradient, evaluated one voxel either side
+of the hit. Shading uses 0.35 ambient plus 0.65 times the positive cosine
+with direction (−0.4, 0.8, 0.5), normalized. A flat gradient gets ambient
+alone. Optional dye lighting applies the same factor to colour at segment
+midpoints, leaving absorption, transmittance and termination unchanged.
+Camera interaction retains quarter ray count, skips dye lighting and
+restores full quality on release. A refused curl allocation leaves the
+underlying 3D session and dye view available for retry.
+
 ## Streamtubes (H2)
 
 - **Seeds.** There are 32 seeds on the selected sheet: the sheet-local lattice s, t = (i + ½)/6 for i, j = 0…5, without its four corners. The order is t outer, s inner.
