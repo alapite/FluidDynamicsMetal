@@ -19,6 +19,7 @@ class InspectionState3DChecks(unittest.TestCase):
             ROOT / "Sources/Shared/Prescribed.swift",
             ROOT / "Sources/Shared/VelocityExpression.swift",
             ROOT / "Sources/Shared/PhysicalLab.swift",
+            ROOT / "Sources/Shared/PhysicalLabSession.swift",
             ROOT / "Sources/Shared/PhysicalFluid2D.swift",
             ROOT / "Sources/Shared/PhysicalBoundaries.swift",
             ROOT / "Sources/Shared/CylinderExperiment.swift",
