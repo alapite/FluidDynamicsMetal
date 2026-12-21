@@ -125,6 +125,67 @@ At 256² three early Oseen projections reached 200 iterations. Retain the
 
 The F4 geometry follows the Schäfer–Turek 2D benchmark (1996). With mean speed 1 and ν = 0.1/Re it is dynamically similar to their 2D-1 (Re = 20) and 2D-2 (Re = 100) cases, whose reference Strouhal number for 2D-2 is about 0.30. Any comparison with that number is reported for context only: the staircase body here is first order.
 
+## V7.4 cavity acceptance, revision 2 (2026-12-21)
+
+**Scope.** Only the 128² Re=100 velocity experiment is a candidate for
+promotion. On the unit square use the discontinuous rightward lid U=1,
+ν=0.01, rest start, RK2, C=D=0.4 and the pressure settings above.
+No smoothing, corner exclusions from the solver, or changed physics.
+The [original test and investigations](verification/vision/V7.md) remain
+historical evidence. Revision 1 failed because it required decreasing
+error against a finite-grid table. Two independent formulations converge
+toward one another while moving away from that table. Revision 2 retains
+the historical absolute bound and measures refinement against a separate
+solution verified by spectral data. These thresholds were informed by the
+investigation; only a fresh run after freezing this revision counts.
+
+**All of the following must pass:**
+
+1. Run the short operator, rest, wall and stage checks first. Generate
+   fresh 32², 64², 128² and 256² MAC fields at the common endpoint 22 T,
+   clipping steps at each integer T. Require the relative full-vector L2
+   change over each of the last three unit intervals to be <10⁻⁵, dividing
+   by max(current norm,10⁻¹²). A later steady state cannot substitute.
+   Require finite fields, no halt, zero unconverged solves, maximum
+   completed-step RMS divergence <10⁻⁴ T⁻¹ and absolute normal speed
+   <10⁻⁵ U on all walls at each integer T. Retain the original 100 T
+   capped steady-state diagnostic, independent of the common-time run.
+2. **Ghia:** retain the exact [plan coordinates and pairings](plans/2026-12-19-visual-fluid-gap-closure.md#v7--expand-physical-experiments-one-benchmark-at-a-time).
+   Linearly interpolate native MAC faces. Report every measured value,
+   reference, signed and absolute error, maximum and component RMS.
+   Each 128² RMS must be <0.03 U. Report the original 32→128 trend;
+   improvement against Ghia is no longer a pass condition.
+3. **Reference:** regenerate the independent Double steady streamfunction–
+   vorticity solutions at 32, 64, 128, 256 and 512 intervals per side.
+   Require scaled Newton residual <2e−14, last update <1e−9 and physical
+   Poisson/transport max residuals <1e−9 / 2e−5. Against the reflected
+   Botella & Peyret Re=100 data (Tables 2, 3, 5), all five absolute
+   errors must decrease on each doubling. At 512 require errors <1e−4
+   for each velocity extremum, <1e−3 for centre curl and <1e−2 for
+   mid-lid curl. CPU wall checks do not qualify GPU wall shear.
+4. **Profiles:** for each component compare both the Ghia stations and
+   every native centreline sample to the cubic-spline CPU512 profile
+   and separately to CPU512 + (CPU512 − CPU256)/3 at the same coordinates.
+   Each of the eight RMS sequences must decrease strictly on every GPU
+   doubling and each 128² error must be <0.001 U. Report agreement with
+   Ghia without requiring a solver to disagree with any given station.
+5. **Spectral and vortex checks at 128²:** fit three-point parabolas on
+   native centrelines. Absolute error <0.001 U for each of u minimum,
+   v maximum and v minimum against −0.2140424, 0.1795728 and −0.2538030.
+   Compare bicubic primary ψ minima against CPU512 with zero wall gauge:
+   Euclidean position error <0.002 L and relative strength error <0.005.
+6. **Spatial order:** restrict pairs of fine normal faces by averaging.
+   Use dual-volume-weighted RMS differences over both components at
+   distances ≥1/8 L from every wall. Require log₂(D64,128/D128,256) ≥1.8.
+   Report whole-domain, wall, lid-corner and bottom-corner rates separately.
+   Report secondary vortices and wall curl; quantitative wall shear and
+   singular-corner accuracy are outside the supported claims.
+
+Numerical acceptance alone does not authorize UI exposure. V7.7 still
+requires the 128² actual-session endpoint, plot, prediction, restoration
+and regression checks before promotion. The failed 512² **GPU** pilot
+is not a required field or a substitute for the **CPU** reference.
+
 ## Results (verified, December 2026)
 
 V7 offers exactly these additional settings. All three finished with zero
@@ -144,8 +205,8 @@ python3 -m unittest discover -s Tests/Integration -p 'slow_vision_physical.py' -
 python3 -m unittest discover -s Tests/Integration -p 'test_lab_physical.py' -v
 ```
 
-The first command also tests the unqualified cavity and currently returns
-failure for its Ghia refinement criterion. See [V7](verification/vision/V7.md).
+Use the [V7 reference environment](verification/vision/V7.md) with NumPy
+and SciPy for the slow suite. See V7 for separate historical and revised results.
 
 Logs are in `docs/verification/fluid-lab/logs/lab-physical-*.log`.
 
