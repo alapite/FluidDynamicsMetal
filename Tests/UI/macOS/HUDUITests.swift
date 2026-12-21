@@ -341,8 +341,9 @@ final class HUDUITests: XCTestCase {
             (4, selectorItems["Stretching dye by stirring"]),
             (6, threeDHeading),
             (7, selectorItems["3D Dye Advection"]),
+            (8, selectorItems["3D Vortex Ring"]),
         ]
-        XCTAssertEqual(rows.count, 8, "The selector must contain two groups and one native separator")
+        XCTAssertEqual(rows.count, 9, "The selector must contain two groups and one native separator")
         for (index, expected) in expectedRows {
             XCTAssertEqual(rows[index].frame, expected.frame, "Unexpected selector row at index \(index)")
         }
@@ -1231,6 +1232,32 @@ final class HUDUITests: XCTestCase {
     private static let sliceHelp = "Clip applies to the Volume and Combined views."
     private static let volumeHelp = "Brightness is dye added up along each line of sight, not the concentration at one point."
     private static let combinedHelp = "The opaque slice hides dye behind it; dye in front of it glows over it."
+
+    func testVortexRingSurfaceJourney() {
+        let (selector, _, scroll) = enterThreeDVolumePanel()
+        selector.click()
+        selector.menuItems["3D Vortex Ring"].click()
+        waitForText("lesson3d.heading", containing: "Vortex Ring")
+        let display = app.radioGroups["lab.volume.display"]
+        reveal(display, in: scroll)
+        display.radioButtons["Combined"].click()
+        let light = app.checkBoxes["vision.surface.light"], surface = app.checkBoxes["vision.surface.show"]
+        reveal(light, in: scroll)
+        light.click()
+        surface.click()
+        XCTAssertFalse(light.isEnabled)
+        let levels = app.radioGroups["vision.surface.threshold"]
+        reveal(levels, in: scroll)
+        levels.radioButtons["2"].click()
+        waitForText("vision.surface.legend", containing: "2.0 per simulation-time unit")
+        app.buttons["transport.step"].click()
+        waitForText("stepCount", containing: "Step 1")
+        command("r")
+        waitForText("stepCount", containing: "Step 0")
+        XCTAssertEqual(selector.value as? String, "3D Vortex Ring")
+        XCTAssertEqual(levels.value as? String, "2.0 per simulation-time unit")
+        waitForText("vision.surface.legend", containing: "2.0 per simulation-time unit")
+    }
 
     func testVolumeViewPredictionComparesWithoutStepping() throws {
         let (_, _, scrollView) = enterThreeDVolumePanel()

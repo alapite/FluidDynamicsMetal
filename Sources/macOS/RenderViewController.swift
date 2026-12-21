@@ -109,6 +109,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     )
     private let volumeClipPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     private let volumeTubesButton = NSButton(checkboxWithTitle: "Show Streamtubes", target: nil, action: nil)
+    private let curlSurfaceButton = NSButton(checkboxWithTitle: "Curl surface", target: nil, action: nil)
+    private let dyeLightButton = NSButton(checkboxWithTitle: "Light dye", target: nil, action: nil)
+    private let curlLevels = NSSegmentedControl(labels: ["0.5", "1", "2", "4"], trackingMode: .selectOne, target: nil, action: nil)
+    private let curlLegend = NSTextField(wrappingLabelWithString: "")
     private let volumeViewHelp = NSTextField(wrappingLabelWithString: "")
     private let volumeQuestion = NSTextField(
         wrappingLabelWithString: "Dye can drift out of the slice. When it does, has it disappeared?"
@@ -785,6 +789,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         ringNote.setAccessibilityLabel(ringNote.stringValue)
         ringNote.isHidden = true
         threeDBodyStack.addArrangedSubview(ringNote)
+        ringNote.widthAnchor.constraint(equalTo: threeDBodyStack.widthAnchor).isActive = true
         colourLegend.setAccessibilityElement(false)
         threeDColourLegend.setAccessibilityElement(false)
         question.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
@@ -1243,6 +1248,18 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         )
         volumeViewHelp.font = .systemFont(ofSize: 11, weight: .regular)
         volumeViewHelp.setAccessibilityIdentifier("lab.volume.help")
+        let shading = NSStackView(views: [curlSurfaceButton, dyeLightButton])
+        shading.spacing = 8
+        curlSurfaceButton.setAccessibilityIdentifier("vision.surface.show")
+        dyeLightButton.setAccessibilityIdentifier("vision.surface.light")
+        curlLevels.setAccessibilityIdentifier("vision.surface.threshold")
+        curlLevels.setAccessibilityLabel("Locked curl magnitude per simulation-time unit")
+        curlLegend.setAccessibilityIdentifier("vision.surface.legend")
+        curlLegend.font = .preferredFont(forTextStyle: .caption1)
+        for control in [curlSurfaceButton, dyeLightButton, curlLevels] as [NSControl] {
+            control.target = self
+            control.action = #selector(changeVolumeShading(_:))
+        }
 
         volumeQuestion.font = .systemFont(ofSize: 13, weight: .regular)
         volumeQuestion.setAccessibilityIdentifier("lab.volume.question")
@@ -1260,20 +1277,37 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         volumeExplanation.setAccessibilityIdentifier("lab.volume.explanation")
         volumeExplanation.isHidden = true
 
-        for view in [heading, volumeDisplayControl, clipRow, volumeTubesButton, volumeViewHelp,
+        for view in [heading, volumeDisplayControl, clipRow, volumeTubesButton, shading, curlLevels, curlLegend, volumeViewHelp,
                      volumeQuestion, volumePredictGone, volumePredictMoved, volumeCompareButton, volumeExplanation] as [NSView] {
             inspectionViewStack.addArrangedSubview(view)
         }
-        for wrapped in [volumeViewHelp, volumeQuestion, volumeExplanation] {
+        for wrapped in [volumeViewHelp, volumeQuestion, volumeExplanation, curlLegend] {
             wrapped.widthAnchor.constraint(equalTo: inspectionViewStack.widthAnchor).isActive = true
         }
 
         volumeDisplayControl.nextKeyView = volumeClipPopUp
         volumeClipPopUp.nextKeyView = volumeTubesButton
-        volumeTubesButton.nextKeyView = volumePredictGone
+        volumeTubesButton.nextKeyView = curlSurfaceButton
+        curlSurfaceButton.nextKeyView = dyeLightButton
+        dyeLightButton.nextKeyView = curlLevels
+        curlLevels.nextKeyView = volumePredictGone
         volumePredictGone.nextKeyView = volumePredictMoved
         volumePredictMoved.nextKeyView = volumeCompareButton
         volumeCompareButton.nextKeyView = experimentSelector
+    }
+
+    private static let thresholds: [Float] = [0.5, 1, 2, 4]
+
+    @objc private func changeVolumeShading(_ sender: NSControl) {
+        guard !modeTransitionInProgress, renderer.state.mode.is3D else { return }
+        var inspection = renderer.state.inspection3D
+        inspection.showCurlSurface = curlSurfaceButton.state == .on
+        inspection.lightDye = dyeLightButton.state == .on
+        if Self.thresholds.indices.contains(curlLevels.selectedSegment) {
+            inspection.curlThreshold = Self.thresholds[curlLevels.selectedSegment]
+        }
+        renderer.setInspection3D(inspection)
+        refreshVolumeControls(renderer.state.inspection3D)
     }
 
     @objc private func changeVolumeDisplay(_ sender: NSSegmentedControl) {
@@ -1352,6 +1386,20 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         volumeClipPopUp.isEnabled = inspection.display != .slice
         volumeTubesButton.state = inspection.showStreamtubes ? .on : .off
         volumeTubesButton.setAccessibilityValue(inspection.showStreamtubes ? "Selected" : "Not selected")
+        let visible = inspection.display != .slice
+        let surface = visible && inspection.showCurlSurface
+        curlSurfaceButton.isEnabled = visible
+        curlSurfaceButton.state = inspection.showCurlSurface ? .on : .off
+        dyeLightButton.isEnabled = visible && !surface
+        dyeLightButton.state = inspection.lightDye ? .on : .off
+        curlLevels.selectedSegment = Self.thresholds.firstIndex(of: inspection.curlThreshold) ?? 1
+        curlLevels.setAccessibilityValue("\(inspection.curlThreshold) per simulation-time unit")
+        curlLevels.isHidden = !surface
+        curlLegend.isHidden = !visible || (!surface && !inspection.surfaceUnavailable)
+        curlLegend.stringValue = inspection.surfaceUnavailable ?
+            "Curl field unavailable. Dye is still visible. Select Curl surface to retry." :
+            "Blue: |curl u| = \(inspection.curlThreshold) per simulation-time unit. Predict what raising this fixed level reveals. Only the first crossing is visible. For rigid spin at 1 radian per unit, curl magnitude is 2."
+        curlLegend.setAccessibilityLabel(curlLegend.stringValue)
         switch inspection.display {
         case .slice:
             volumeViewHelp.stringValue = "Clip applies to the Volume and Combined views."
@@ -1359,6 +1407,11 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             volumeViewHelp.stringValue = "Brightness is dye added up along each line of sight, not the concentration at one point."
         case .combined:
             volumeViewHelp.stringValue = "The opaque slice hides dye behind it; dye in front of it glows over it."
+        }
+        if surface {
+            volumeViewHelp.stringValue = "The blue surface shows rotation, not dye. A slice or tube in front hides it."
+        } else if visible && inspection.lightDye {
+            volumeViewHelp.stringValue = "Lighting changes colour, not opacity. Dragging temporarily turns lighting off."
         }
         volumeViewHelp.setAccessibilityLabel(volumeViewHelp.stringValue)
     }

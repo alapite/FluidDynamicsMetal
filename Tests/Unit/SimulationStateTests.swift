@@ -213,6 +213,32 @@ final class SimulationStateTests: XCTestCase {
         state.togglePause(); state.requestSingleStep(); state.beginReset(); state.finishReset()
         XCTAssertTrue(state.userPaused); XCTAssertEqual(state.pendingSteps, 0); XCTAssertEqual(state.tuning, saved)
     }
+    func testRingInspectionAndCompletion() {
+        XCTAssertFalse(SimulationMode.twoDimensionalModes.contains(.vortexRing3D))
+        XCTAssertTrue(SimulationMode.macModes.contains(.vortexRing3D))
+        var state = SimulationState()
+        state.selectMode(.vortexRing3D)
+        state.finishReset()
+        XCTAssertEqual(state.inspection3D.plane, .xz)
+        XCTAssertEqual(state.inspection3D.display, .slice)
+        XCTAssertFalse(state.inspection3D.lightDye || state.inspection3D.showCurlSurface)
+        var inspection = state.inspection3D
+        inspection.display = .combined
+        inspection.showCurlSurface = true
+        inspection.curlThreshold = 2
+        state.setInspection3D(inspection)
+        state.togglePause()
+        for _ in 0..<120 { XCTAssertTrue(state.consumeStep()) }
+        XCTAssertTrue(state.complete)
+        XCTAssertFalse(state.consumeStep())
+        state.beginReset()
+        state.finishReset()
+        XCTAssertEqual(state.inspection3D, inspection)
+        state.selectMode(.dyeAdvection3D)
+        XCTAssertEqual(state.inspection3D, InspectionState3D())
+        XCTAssertEqual(state.mode.lessonStepLimit, 1200)
+    }
+
     func testThreeDEntryAndExactQueuedSteps() {
         var state = SimulationState()
         state.selectMode(.experiment(.advection)); state.finishReset()
