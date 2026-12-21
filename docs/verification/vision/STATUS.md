@@ -43,7 +43,7 @@
 | 7.1 Boundaries | V0 | PASS | `e113224` | Matrices and 12 byte-identical V0 fixtures | `.build/vision/V7/71/` | — |
 | 7.2 Shear | 7.1 | PASS | `458e8a4` | 256² errors below 0.38% | V7.md | — |
 | 7.3 Couette | 7.1 | PASS | `f0e8a4f` | 64² final L2 0.0306% | V7.md | — |
-| 7.4 Cavity | 7.3 | FAIL | `6edd4c7` | Both Ghia RMS errors increase | V7.md | Harness only; investigate refinement |
+| 7.4 Cavity | 7.3 | FAIL | `051689f` | Both Ghia RMS errors increase across all 24 sensitivity runs | V7.md | Harness only; independent spatial/reference checks next |
 | 7.5 Edge velocities | 7.4 | PASS | `ef58e03` | Both schemes, incompatible flux, F1–F5 | `.build/vision/V7/75/` | — |
 | 7.6 Lamb–Oseen | 7.5 | PASS | `e15ab16` | 256² peak error ≤0.547% | V7.md | — |
 | 7.7 Qualification | 7.1–7.6 | PARTIAL | `21f87dc` | 4/5 slow; 6/6 F1–F5; three settings promoted | V7.md | Cavity failed refinement |
