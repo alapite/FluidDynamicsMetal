@@ -6,6 +6,10 @@ struct CavitySensitivity {
     static func main() throws {
         let modes = ["baseline","half","quarter","rk3","loose","tight","strict","cold"]
         var runs: [String:(LabCheck) throws -> Void] = [:]
+        for n in [32,64,128,256,512] {
+            runs["grid\(n)"] = { ($0 as! CavityCheck).study("grid",n) }
+            runs["pilot\(n)"] = { ($0 as! CavityCheck).study("pilot",n) }
+        }
         for mode in modes {
             runs[mode] = { check in
                 for n in [32,64,128] { (check as! CavityCheck).study(mode,n) }
@@ -26,12 +30,19 @@ final class CavityCheck: LabCheck {
         case "loose": s.tolerance = 1e-5
         case "tight": s.tolerance = 5e-7
         case "strict": s.tolerance = 1e-7
-        case "baseline","cold": break
+        case "baseline","cold","grid","pilot": break
         default: preconditionFailure()
         }
         let sim = PhysicalFluid2D(metal:metal,setup:s)!
         let start = Date(), reset = metal.newCommandBuffer()
         sim.encodeReset(command:reset,endTime:100); finish(reset)
+        if mode == "pilot" {
+            let cmd = metal.newCommandBuffer()
+            sim.encodeStep(command:cmd,count:32); finish(cmd)
+            note("pilot \(n) elapsed \(Date().timeIntervalSince(start)) time \(sim.state.time) peak \(sim.solver.peak) failed \(sim.solver.unconverged) div \(sim.latest.divergenceRMS)")
+            return
+        }
+        var previous = [Float](), consecutive = 0
         let inputs = sim.projectionInputs
         var peakDiv: Float = 0
         for t in 1...(mode == "baseline" ? 60 : 22) {
@@ -56,6 +67,28 @@ final class CavityCheck: LabCheck {
                     let record = sim.record(step:k+1)
                     require(record.energy.isFinite && record.divergenceRMS.isFinite,"nonfinite")
                     peakDiv = max(peakDiv,record.divergenceRMS)
+                }
+            }
+            if mode == "grid" {
+                let faces = sim.faceValues()
+                let current = faces.u+faces.v
+                if !previous.isEmpty {
+                    var diff = 0.0, norm = 0.0
+                    for k in current.indices {
+                        let x = Double(current[k]), d = x-Double(previous[k])
+                        diff += d*d; norm += x*x
+                    }
+                    let change = sqrt(diff/norm)
+                    consecutive = change<1e-5 ? consecutive+1 : 0
+                    note("grid \(n) t \(t) change \(change) steps \(sim.state.step) seconds \(Date().timeIntervalSince(start))")
+                }
+                previous = current
+                if t == 22 {
+                    require(consecutive>=3 && peakDiv<1e-4,"not qualified at common time")
+                    let root = URL(fileURLWithPath:ProcessInfo.processInfo.environment["CAVITY_OUTPUT"]!)
+                    let bytes = current.withUnsafeBytes { Data($0) }
+                    do { try bytes.write(to:root.appendingPathComponent("\(n).bin"),options:.atomic) }
+                    catch { require(false,"field export \(error)") }
                 }
             }
             guard [22,30,40,60].contains(t) else { continue }
