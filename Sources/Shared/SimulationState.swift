@@ -53,9 +53,9 @@ struct DisplayOptions: Equatable {
 }
 
 enum SimulationMode: Equatable {
-    case freePlay, experiment(ExperimentID), dyeAdvection3D
+    case freePlay, experiment(ExperimentID), dyeAdvection3D, vortexRing3D
     var experiment: ExperimentID? { if case let .experiment(id) = self { return id }; return nil }
-    var is3D: Bool { self == .dyeAdvection3D }
+    var is3D: Bool { self == .dyeAdvection3D || self == .vortexRing3D }
     var isLesson: Bool { self != .freePlay }
     /// The step at which this mode's lesson completes; nil for Free Play, which never completes.
     var lessonStepLimit: Int? {
@@ -63,10 +63,11 @@ enum SimulationMode: Equatable {
         case .freePlay: return nil
         case .experiment: return SimulationState.lessonSteps
         case .dyeAdvection3D: return SimulationState.threeDLessonSteps
+        case .vortexRing3D: return 120
         }
     }
     static var twoDimensionalModes: [SimulationMode] { [.freePlay] + ExperimentID.allCases.map { .experiment($0) } }
-    static var macModes: [SimulationMode] { twoDimensionalModes + [.dyeAdvection3D] }
+    static var macModes: [SimulationMode] { twoDimensionalModes + [.dyeAdvection3D, .vortexRing3D] }
     // Compatibility list for existing positional 2D selectors. Platform UI should use an explicit list.
     static var allCases: [SimulationMode] { twoDimensionalModes }
     var title: String {
@@ -74,6 +75,7 @@ enum SimulationMode: Equatable {
         case .freePlay: return "Free Play"
         case let .experiment(id): return id.title
         case .dyeAdvection3D: return "3D Dye Advection"
+        case .vortexRing3D: return "3D Vortex Ring"
         }
     }
 }
@@ -755,6 +757,7 @@ struct SimulationState {
             field = lesson.defaultField; displayOptions = lesson.defaultDisplayOptions; userPaused = true
         } else if mode.is3D {
             adjustment = nil; userPaused = true; inspection3D = InspectionState3D()
+            if mode == .vortexRing3D { inspection3D.plane = .xz }
         } else {
             adjustment = nil; tuning = freePlayTuning; field = freePlayField; displayOptions = freePlayOptions; userPaused = false
         }

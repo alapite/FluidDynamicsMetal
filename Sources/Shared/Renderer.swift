@@ -333,7 +333,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         }
         if state.prescribed.shows { prescribedAction("reset"); return }
         if state.mode.is3D {
-            transitionTo3D(.dyeAdvection3D, intent: .restart)
+            transitionTo3D(state.mode, intent: .restart)
             return
         }
         cancelStepDrain()
@@ -545,7 +545,16 @@ final class Renderer: NSObject, MTKViewDelegate {
 
                 let command = metal.newCommandBuffer()
                 let status: PressureProjection3D.StatusSlot
-                do { status = try threeDFactory.encodeReset(candidate, command) }
+                do {
+                    if mode == .vortexRing3D {
+                        guard let seed = RingRecipe3D.cached else {
+                            throw FluidSimulation3DError.invalidConfiguration("Ring potential failed validation")
+                        }
+                        status = try candidate.encodeReset(command: command, initialState: seed.fields)
+                    } else {
+                        status = try threeDFactory.encodeReset(candidate, command)
+                    }
+                }
                 catch { throw RendererModeFailure(stage: "3D initial reset encoding", reason: Self.message(for: error)) }
                 do { try threeDFactory.encodeTracerReset(candidateTracers, command) }
                 catch {

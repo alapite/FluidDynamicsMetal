@@ -48,6 +48,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         ("interactingVortices", .experiment(.interactingVortices)),
         ("dyeStretching", .experiment(.dyeStretching)),
         ("dyeAdvection3D", .dyeAdvection3D),
+        ("vortexRing3D", .vortexRing3D),
     ]
 
     var renderer: Renderer!
@@ -81,6 +82,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
     private let threeDIntroStack = NSStackView()
     private let threeDLegendStack = NSStackView()
     private let threeDHeading = NSTextField(wrappingLabelWithString: "3D Dye Advection")
+    private let ringNote = NSTextField(wrappingLabelWithString: "Qualitative · Predict which way the ring will travel along Z. The XZ slice cuts the ring twice. Step to follow both cores, or choose Volume. Circulation carries the ring without a continuing push. One cell is 1/64 of the cube. Numerical smoothing widens the core and loses dye over 120 steps.")
     private let threeDSlice = NSTextField(wrappingLabelWithString: "XY slice · Z depth: 50%")
     private let threeDConcentration = NSTextField(labelWithString: "Dye concentration")
     private let threeDLegend = NSTextField(wrappingLabelWithString: "Less dye → More dye · square-root scale")
@@ -220,6 +222,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        Task.detached(priority: .utility) { _ = RingRecipe3D.cached }
 
         renderer = Renderer(metalView: metalView, threeDFactory: makeThreeDSessionFactory())
         metalView.delegate = renderer
@@ -471,7 +474,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         appendModeGroup("2D", modes: SimulationMode.twoDimensionalModes, to: simulationMenu,
                         menuActions: true)
         simulationMenu.addItem(.separator())
-        appendModeGroup("3D", modes: [.dyeAdvection3D], to: simulationMenu, menuActions: true)
+        appendModeGroup("3D", modes: [.dyeAdvection3D, .vortexRing3D], to: simulationMenu, menuActions: true)
         self.simulationMenu = simulationMenu
         refreshModeSelection()
 
@@ -544,7 +547,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         case .experiment(.advection): return "2"
         case .experiment(.interactingVortices): return "3"
         case .experiment(.dyeStretching): return "4"
-        case .dyeAdvection3D: return ""
+        case .dyeAdvection3D, .vortexRing3D: return ""
         }
     }
 
@@ -663,7 +666,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         appendModeGroup("2D", modes: SimulationMode.twoDimensionalModes, to: experimentMenu,
                         menuActions: false)
         experimentMenu.addItem(.separator())
-        appendModeGroup("3D", modes: [.dyeAdvection3D], to: experimentMenu, menuActions: false)
+        appendModeGroup("3D", modes: [.dyeAdvection3D, .vortexRing3D], to: experimentMenu, menuActions: false)
         experimentMenu.delegate = self
         experimentSelector.menu = experimentMenu
         experimentSelector.target = self; experimentSelector.action = #selector(selectExperiment(_:))
@@ -778,6 +781,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         threeDBodyStack.addArrangedSubview(inspectionCameraStack)
         threeDBodyStack.addArrangedSubview(inspectionViewStack)
         threeDBodyStack.addArrangedSubview(threeDNote)
+        ringNote.setAccessibilityIdentifier("vision.ring.note")
+        ringNote.setAccessibilityLabel(ringNote.stringValue)
+        ringNote.isHidden = true
+        threeDBodyStack.addArrangedSubview(ringNote)
         colourLegend.setAccessibilityElement(false)
         threeDColourLegend.setAccessibilityElement(false)
         question.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
@@ -1439,6 +1446,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
             return
         }
         let inspection = renderer.state.inspection3D
+        threeDHeading.stringValue = renderer.state.mode.title
+        threeDHeading.setAccessibilityLabel(threeDHeading.stringValue)
+        ringNote.isHidden = renderer.state.mode != .vortexRing3D
+        threeDNote.isHidden = !ringNote.isHidden
         let previous = displayedInspection
         guard previous != inspection else { return }
         displayedInspection = inspection

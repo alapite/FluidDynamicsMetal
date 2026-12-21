@@ -86,7 +86,7 @@ extension SimulationMode {
         case .experiment(.advection): return "ExperimentAdvection"
         case .experiment(.interactingVortices): return "ExperimentVortices"
         case .experiment(.dyeStretching): return "ExperimentStretching"
-        case .dyeAdvection3D: return "ExperimentDye3D"
+        case .dyeAdvection3D, .vortexRing3D: return "ExperimentDye3D"
         }
     }
 }
