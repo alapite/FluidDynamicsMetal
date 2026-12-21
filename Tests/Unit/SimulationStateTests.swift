@@ -1123,6 +1123,31 @@ final class SimulationStateTests: XCTestCase {
         XCTAssertEqual(panes.map(\.originX), [150, 450, 750]); XCTAssertEqual(panes.map(\.width), [300, 300, 300])
     }
 
+    func testForkAndMatchedSampleLifecycle() {
+        var state = SimulationState()
+        XCTAssertTrue(state.offersSwirl)
+        state.setComparisonShown(true)
+        XCTAssertTrue(state.comparing)
+        XCTAssertNil(state.comparisonSetup)
+        state.setComparisonShown(false)
+        state.setPhysicalShown(true)
+        XCTAssertFalse(state.offersSwirl)
+        let old = state.physical.generation
+        state.choosePhysicalPair(1)
+        XCTAssertEqual(state.physical.companion?.cells, 128)
+        XCTAssertEqual(state.physical.companion?.nu, state.physical.nu)
+        XCTAssertFalse(state.acceptPhysical(PhysicalSample(), generation: old))
+        state.setSpectrum(true)
+        XCTAssertTrue(state.physical.wantsSpectrum)
+        state.setPhysicalRunning(true)
+        XCTAssertFalse(state.physical.wantsSpectrum)
+        state.choosePhysicalPair(2)
+        XCTAssertEqual(state.physical.companion?.cells, state.physical.cells)
+        XCTAssertNotEqual(state.physical.companion?.nu, state.physical.nu)
+        state.choosePhysicalExperiment(.channel)
+        XCTAssertNil(state.physical.companion)
+    }
+
     func testComparisonStateHidesOtherToolsAndKeepsHistoryContiguous() {
         var state = SimulationState()
         XCTAssertFalse(state.offersComparison)

@@ -527,6 +527,24 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].label,before)
     }
 
+    func testMatchedScalesJourney() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        tap(app.switches["lab.compare.show"])
+        waitForLabel("lab.compare.swirl", containing: "B: zero swirl")
+        let canvas = app.segmentedControls["lab.compare.view"]
+        reveal(canvas); canvas.buttons["A − B"].tap()
+        tap(app.switches["lab.compare.show"])
+        tap(app.switches["lab.physical.show"])
+        waitForLabel("lab.physical.readout", containing: "0 steps")
+        let pair = app.segmentedControls["vision.physical.pair"]
+        reveal(pair); pair.buttons["Resolution"].tap()
+        waitForLabel("vision.physical.pair.summary", containing: "128²")
+        tap(app.buttons["lab.physical.step"])
+        waitForLabel("vision.physical.pair.summary", containing: "0.1 T")
+        tap(app.switches["vision.spectrum.show"])
+        waitForLabel("vision.spectrum.summary", containing: "Peak shell 1:")
+    }
+
     func testPhysicalExperimentJourney() {
         XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
         tap(app.switches["lab.physical.show"])

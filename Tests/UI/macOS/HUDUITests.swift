@@ -2019,6 +2019,23 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].value as? String,before)
     }
 
+    func testMatchedScalesJourney() {
+        let fork = app.checkBoxes["lab.compare.show"]
+        XCTAssertTrue(fork.waitForExistence(timeout: 10))
+        fork.click()
+        waitForText("lab.compare.swirl", containing: "B: zero swirl")
+        app.radioButtons["A − B"].click()
+        fork.click()
+        app.checkBoxes["lab.physical.show"].click()
+        waitForText("lab.physical.readout", containing: "0 steps")
+        app.radioButtons["Resolution"].click()
+        waitForText("vision.physical.pair.summary", containing: "128²")
+        app.buttons["lab.physical.step"].click()
+        waitForText("vision.physical.pair.summary", containing: "0.1 T")
+        app.checkBoxes["vision.spectrum.show"].click()
+        waitForText("vision.spectrum.summary", containing: "Peak shell 1:")
+    }
+
     func testPhysicalExperimentJourney() {
         XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
         let show = app.checkBoxes["lab.physical.show"]
