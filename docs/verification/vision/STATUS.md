@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V7 complete** under revision 2. Started clean at `52354c8`.
+- **Authorized endpoint:** **V8 in progress**, started clean at `ad5e2f7` (V7 complete under revision 2). Patch baseline: `V7-final`.
 - **V6 → V7:** `$RUN/V7-final.patch` against V6, snapshot `$RUN/V7-final`; original `$RUN/V7.patch` and `$RUN/V7` retained. [V7 evidence](V7.md).
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
@@ -12,6 +12,9 @@
 
 | ID | depends | state | HEAD + snapshot ID | checks/results | evidence | next action |
 |---|---|---|---|---|---|---|
+| 8.1 Mirrored swirl | V7 | IN PROGRESS | ad5e2f7 | — | `.build/vision/V8/` | Clone and verify |
+| 8.2 Physical pairs | 8.1 | PENDING | — | — | — | Synchronize samples |
+| 8.3 Periodic spectrum | 8.2 | PENDING | — | — | — | Verify Parseval |
 | 0.1 Inventory and freeze | — | PASS | 648a2fd + `start`, `V0` | Clean tree; tools and destinations recorded; whole matrix run (see V0 gate) | `V0.md`, `.build/vision/env/tools.txt`, `$RUN/start-*` | — |
 | 0.2 Reference kit | 0.1 | PASS | 648a2fd + `V0` | 4 kit tests OK on the frozen copy. The first scenarios run FAILED on a harness check (kept) and was fixed before freezing. | `.build/vision/V0/*.json`, `$RUN/V0-test/.build/vision/V0/` | — |
 | V0 gate | 0.1, 0.2 | PASS (2 Mac UI BLOCKED, environment) | 648a2fd + `V0` | Builds PASS; iPhone 22/22, iPad 22/22; Mac state 60/60; Mac UI 40/42 with 0 failed, 2 BLOCKED (other apps' windows overlap the alert; also see rerun); integration 95/95; diff-check clean | `.build/vision/V0/` | — |

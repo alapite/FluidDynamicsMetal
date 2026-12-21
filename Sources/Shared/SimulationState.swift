@@ -504,6 +504,13 @@ struct SimulationState {
         return loop.result.accept(value, id: id, generation: lab.snapshotGeneration)
     }
     // Matched comparison
+    mutating func restoreFork(step: Int, tuning: SimulationTuning) {
+        stepCount = step
+        self.tuning = tuning
+        pendingSteps = 0
+        userPaused = true
+        invalidateLabSnapshots(grid: SIMD2(Int32(grid.width), Int32(grid.height)))
+    }
     /// Starting turns the other lesson tools off; the Renderer restarts both runs afterwards.
     mutating func setComparisonShown(_ value: Bool) {
         guard offersComparison || !value else { return }

@@ -1,6 +1,55 @@
 import Metal
 import simd
 
+struct BrushBatch {
+    let step: Int
+    let contacts: [FluidContact]
+    let radius: Float?
+}
+
+@MainActor
+final class SwirlPair {
+    let snapshot, b: FluidSimulation
+    let start: Int
+    let tuning: SimulationTuning
+    let diagnostics: FlowDiagnostics
+    let visualization: FieldVisualization
+
+    init?(metal: MetalDevice, a: FluidSimulation, step: Int, tuning: SimulationTuning) {
+        if ComparisonSession.failNextAllocationForTesting {
+            ComparisonSession.failNextAllocationForTesting = false
+            return nil
+        }
+        guard let diagnostics = FlowDiagnostics(metal: metal, width: a.width, height: a.height),
+              let snapshot = FluidSimulation(replicating: a), let b = FluidSimulation(replicating: a) else { return nil }
+        self.diagnostics = diagnostics
+        self.snapshot = snapshot
+        self.b = b
+        self.tuning = tuning
+        start = step
+        visualization = FieldVisualization(metal: metal)
+        let command = metal.newCommandBuffer()
+        guard let blit = command.makeBlitCommandEncoder() else { return nil }
+        snapshot.copyState(from: a, blit: blit)
+        b.copyState(from: a, blit: blit)
+        blit.endEncoding()
+        command.commit()
+        command.waitUntilCompleted()
+        if command.status != .completed { return nil }
+    }
+
+    func restart(_ a: FluidSimulation, blit: MTLBlitCommandEncoder) {
+        a.copyState(from: snapshot, blit: blit)
+        b.copyState(from: snapshot, blit: blit)
+    }
+
+    func advance(_ batch: BrushBatch, command: MTLCommandBuffer, tuning: SimulationTuning) {
+        var zero = tuning
+        zero.swirl = 0
+        b.encodeStep(command: command, tuning: zero, contacts: batch.contacts, radius: batch.radius, step: batch.step)
+    }
+}
+
 // Fluid Lab E1–E2: two independent 256² lesson runs from one recipe that differ in exactly one parameter, advanced
 // by one transport clock, with GPU energy and enstrophy histories and a matched A, B and A − B presentation.
 // Run A is the Renderer's own simulation; this object owns run B and every comparison resource. Nothing here

@@ -98,9 +98,8 @@ final class FlowDiagnostics {
     private let differencePipeline: MTLRenderPipelineState
     private let fieldPipeline: MTLRenderPipelineState
 
-    init?(metal: MetalDevice) {
-        let n = ExperimentRecipes.gridSize
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg16Float, width: n, height: n, mipmapped: false)
+    init?(metal: MetalDevice, width: Int = ExperimentRecipes.gridSize, height: Int = ExperimentRecipes.gridSize) {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg16Float, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderRead, .renderTarget]; descriptor.storageMode = .private
         guard let difference = metal.device.makeTexture(descriptor: descriptor),
               let history = metal.device.makeBuffer(length: Self.historyCapacity * Self.bytesPerSample, options: .storageModeShared),

@@ -116,6 +116,46 @@ final class FluidSimulation {
     var slabs: [Slab] { [velocity, density, divergence, confinementCurl, finalCurl, pressure] }
     var allTextures: [MTLTexture] { slabs.flatMap { [$0.ping!, $0.pong!] } }
 
+    init?(replicating a: FluidSimulation) {
+        metal = a.metal
+        width = a.width
+        height = a.height
+        vertices = a.vertices
+        indices = a.indices
+        shaders = a.shaders
+        guard let velocity = Slab(replicating: a.velocity), let density = Slab(replicating: a.density),
+              let pressure = Slab(replicating: a.pressure), let divergence = Slab(replicating: a.divergence),
+              let confinement = Slab(replicating: a.confinementCurl), let final = Slab(replicating: a.finalCurl),
+              let particles = ParticleSystem(replicating: a.particles) else { return nil }
+        self.velocity = velocity
+        self.density = density
+        self.pressure = pressure
+        self.divergence = divergence
+        confinementCurl = confinement
+        finalCurl = final
+        self.particles = particles
+        if a.materialGrid != nil && ensureMaterialGrid(policy: nil) == nil { return nil }
+        if a.seedTracer != nil && ensureSeedTracer(policy: nil) == nil { return nil }
+    }
+
+    func copyState(from a: FluidSimulation, blit: MTLBlitCommandEncoder) {
+        for (source, target) in zip(a.allTextures, allTextures) { blit.copy(from: source, to: target) }
+        func copy(_ source: MTLBuffer, _ target: MTLBuffer) {
+            blit.copy(from: source, sourceOffset: 0, to: target, destinationOffset: 0, size: source.length)
+        }
+        particles.copyCursor(from: a.particles)
+        copy(a.particles.positions, particles.positions)
+        copy(a.particles.history, particles.history)
+        if let source = a.materialGrid, let materialGrid {
+            materialGrid.copyLayout(from: source)
+            copy(source.nodes, materialGrid.nodes)
+        }
+        if let source = a.seedTracer, let seedTracer {
+            copy(source.state, seedTracer.state)
+            copy(source.history, seedTracer.history)
+        }
+    }
+
     init(width: Int, height: Int, metal: MetalDevice = .sharedInstance) {
         self.metal = metal; self.width = width; self.height = height
         particles = ParticleSystem(metal: metal)

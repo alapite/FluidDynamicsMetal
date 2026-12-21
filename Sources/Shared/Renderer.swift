@@ -160,6 +160,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     private(set) var projectionTrace: ProjectionTrace?
     /// Fluid Lab E1: run B and the comparison resources, only while comparing.
     private(set) var comparison: ComparisonSession?
+    private(set) var swirlPair: SwirlPair?
     /// Fluid Lab F5: the open physical experiment. At most one of its command buffers is in flight, so resets (CPU
     /// writes) and samples (CPU reads) only touch idle buffers.
     private(set) var physicalSession: PhysicalLabSession?
@@ -314,6 +315,20 @@ final class Renderer: NSObject, MTKViewDelegate {
         replaceSimulation(reset: true); stateDidChange?()
     }
     func restartCurrentSimulation() {
+        if let swirlPair {
+            cancelStepDrain()
+            clearInput()
+            let command = metal.newCommandBuffer()
+            guard let blit = command.makeBlitCommandEncoder() else { return }
+            swirlPair.restart(simulation, blit: blit)
+            blit.endEncoding()
+            command.commit()
+            state.restoreFork(step: swirlPair.start, tuning: swirlPair.tuning)
+            updateScheduling()
+            redrawIfPaused()
+            stateDidChange?()
+            return
+        }
         if state.prescribed.shows { prescribedAction("reset"); return }
         if state.mode.is3D {
             transitionTo3D(.dyeAdvection3D, intent: .restart)
@@ -451,6 +466,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         let height = state.mode.experiment == nil ? max(1, Int(view.bounds.height)) : ExperimentRecipes.gridSize
         // A display-only change (same grid in points) keeps everything, including tracer positions and histories.
         if !reset, simulation?.width == width, simulation?.height == height { return }
+        if swirlPair != nil {
+            swirlPair = nil
+            if state.mode == .freePlay { state.setComparisonShown(false) }
+        }
         movingLIC = nil; motionRefused = false
         resetProbeTransientState()
         let geometry = GridGeometry2D(width: width, height: height)!
@@ -485,7 +504,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     private func transitionTo3D(_ mode: SimulationMode, intent: Renderer3DTransitionIntent) {
         let wasAlready3D = state.mode.is3D
-        projectionTrace = nil; comparison = nil
+        projectionTrace = nil; comparison = nil; swirlPair = nil
         cancelStepDrain()
         clearInput()
         state.cancelPendingSteps()
@@ -711,6 +730,12 @@ final class Renderer: NSObject, MTKViewDelegate {
         if state.shouldAdvance || state.comparing || state.projectionCanvasStage != nil || labelID != state.scienceID {
             clearContourLabels()
         }
+        if let pair = swirlPair, state.comparing {
+            pair.diagnostics.encodePresentation(command: command, a: simulation, visualizationA: visualization,
+                b: pair.b, visualizationB: pair.visualization, destination: drawable.texture,
+                panes: [(state.comparison.effectiveView.panes[0], viewport)], field: state.field)
+            return
+        }
         if let comparison, state.comparing {
             let panes = state.comparison.effectiveView.panes
             comparison.encodePresentation(command: command, a: simulation, visualizationA: visualization, destination: drawable.texture,
@@ -801,6 +826,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 
     /// Opening pauses Free Play; the session is created on the next frame. Closing releases it once idle.
     func setPhysicalShown(_ value: Bool) {
+        if value && swirlPair != nil { setComparisonShown(false) }
         clearContourLabels()
         streamTask?.cancel(); streamTask = nil
         if value {
@@ -946,6 +972,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         if id == "vision.prescribed.v" { state.prescribed.v = value }
     }
     func openPrescribed(_ field: PrescribedField, half: Bool = false, fine: Bool = false) {
+        if swirlPair != nil { setComparisonShown(false) }
         guard state.mode == .freePlay, !state.showsPhysical else { return }
         guard allocationPolicy.allow(.prescribed), let canvas = PrescribedCanvas(metal:metal,field:field,refined:fine) else {
             state.prescribed.message = "Unavailable: prescribed allocation failed. Retry to open."
@@ -1113,10 +1140,34 @@ final class Renderer: NSObject, MTKViewDelegate {
     /// Creates run B before touching A, so a refused allocation leaves A exactly as it was.
     func setComparisonShown(_ value: Bool) {
         guard value else {
-            comparison = nil; state.setComparisonShown(false)
+            comparison = nil; swirlPair = nil; state.setComparisonShown(false)
             redrawIfPaused(); stateDidChange?(); return
         }
-        guard state.offersComparison, !state.comparing, let lesson = state.mode.experiment, let adjustment = state.adjustment else { return }
+        guard state.offersComparison, !state.comparing else { return }
+        if state.mode == .freePlay, let simulation {
+            let pair = withAllBuffersDrained {
+                SwirlPair(metal: metal, a: simulation, step: state.stepCount, tuning: state.tuning)
+            }
+            guard let pair else {
+                state.failComparison(ComparisonCopy.allocationFailure)
+                stateDidChange?()
+                return
+            }
+            cancelStepDrain()
+            clearInput()
+            state.cancelPendingSteps()
+            if !state.userPaused { state.togglePause() }
+            swirlPair = pair
+            historySampler = nil
+            state.setComparisonShown(true)
+            state.setComparisonWide(false)
+            state.setComparisonView(.a)
+            updateScheduling()
+            redrawIfPaused()
+            stateDidChange?()
+            return
+        }
+        guard let lesson = state.mode.experiment, let adjustment = state.adjustment else { return }
         var variable = state.comparison.variable
         if !ComparisonVariable.offered(for: lesson).contains(variable) { variable = ComparisonVariable.offered(for: lesson)[0] }
         guard let setup = ComparisonSetup.make(lesson: lesson, adjustment: adjustment, variable: variable),
@@ -1155,6 +1206,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     /// Side by side needs a free canvas area at least 1.2 times as wide as tall.
     private func updateComparisonLayout() {
+        if swirlPair != nil { return }
         guard let view = metalView else { return }
         let available = lessonAvailableRect ?? view.bounds
         guard available.width > 0, available.height > 0 else { return }
@@ -1502,6 +1554,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         stateDidChange?()
     }
     func setInks(_ on: Bool, ribbons: Bool = false, restoring: Bool = false) {
+        if on && swirlPair != nil { setComparisonShown(false) }
         guard state.mode == .freePlay, let simulation else { return }
         defer { redrawIfPaused(); stateDidChange?() }
         if !on { inkPair = nil; state.releaseInks(false); return }
@@ -2047,10 +2100,12 @@ final class Renderer: NSObject, MTKViewDelegate {
                 local = operatorTrace
                 local?.begin(id: state.lab.snapshotID(step: state.stepCount), cell: cell)
             } else { operatorTrace = nil }
-            simulation.encodeStep(command: command, tuning: state.tuning, contacts: contacts, radius: touchRadius,
-                                  mode: state.mode, adjustment: state.adjustment, step: step,
+            let batch = BrushBatch(step: step, contacts: contacts, radius: touchRadius)
+            simulation.encodeStep(command: command, tuning: state.tuning, contacts: batch.contacts, radius: batch.radius,
+                                  mode: state.mode, adjustment: state.adjustment, step: batch.step,
                                   pressurePasses: comparison?.setup.pressurePassesA ?? FluidSimulation.pressurePasses,
                                   trace: capturing ? projectionTrace : nil, local: local, inks: inkPair, channel:state.inks.channel)
+            swirlPair?.advance(batch, command: command, tuning: state.tuning)
             if let inkPair { measureInks(command,pair:inkPair) }
             if state.style == .engraved || movingLIC != nil { advanceLIC(command,in:view) }
             if historySampler != nil {

@@ -771,6 +771,15 @@ extension LabPanelModel {
             .toggle(id: "lab.compare.show", title: "Compare A and B", on: comparison.shows, enabled: enabled)
         ]
         if let failure = comparison.failure { items.append(.text(id: "lab.compare.failure", text: failure, prominent: false)) }
+        if state.mode == .freePlay {
+            items.append(.text(id: "lab.compare.swirl", text: "A: current swirl \(ComparisonCopy.fixed(Double(state.tuning.swirl), 2)). B: zero swirl. Run and drag to stir both. Reset restores the fork. Grid comparisons require physical time.", prominent: false))
+            if state.comparing {
+                let views: [ComparisonView] = [.a, .b, .difference]
+                items.append(.choice(id: "lab.compare.view", label: "Canvas", titles: views.map(\.title),
+                                     selected: views.firstIndex(of: comparison.effectiveView), compact: true))
+            }
+            return LabPanelSection(id: "lab.compare", items: items)
+        }
         guard state.comparing, let lesson = state.mode.experiment else { return LabPanelSection(id: "lab.compare", items: items) }
         let offered = ComparisonVariable.offered(for: lesson)
         items += [

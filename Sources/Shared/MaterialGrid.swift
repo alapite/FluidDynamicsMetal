@@ -44,6 +44,7 @@ final class MaterialGrid {
     private let metal: MetalDevice
     /// Where the current nodes were released, in grid units.
     private(set) var layout = MaterialLatticeLayout.lesson
+    func copyLayout(from source: MaterialGrid) { layout = source.layout }
 
     /// Nil when the node buffer cannot be allocated; the simulation is unaffected.
     init?(metal: MetalDevice) {

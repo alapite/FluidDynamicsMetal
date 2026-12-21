@@ -14,6 +14,17 @@ class Slab {
     var ping: MTLTexture!
     var pong: MTLTexture!
 
+    init?(replicating source: Slab) {
+        let texture = source.ping!
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: texture.pixelFormat, width: texture.width,
+                                                        height: texture.height, mipmapped: false)
+        d.usage = texture.usage
+        guard let first = texture.device.makeTexture(descriptor: d),
+              let second = texture.device.makeTexture(descriptor: d) else { return nil }
+        ping = first
+        pong = second
+    }
+
     init(width: Int, height: Int, format: MTLPixelFormat = .rgba16Float, usage: MTLTextureUsage = .unknown, name: String? = nil, metalDevice: MetalDevice = .sharedInstance) {
         let textureDescriptor = MTLTextureDescriptor()
         textureDescriptor.pixelFormat = format

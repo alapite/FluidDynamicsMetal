@@ -70,6 +70,7 @@ final class ComparisonCheck: LabCheck {
     // MARK: E1 — identical cases agree; independence
 
     func paired() throws {
+        mirroredDrag()
         for (id, adjustment) in [(ExperimentID.advection, ExperimentAdjustment.speed(.normal)), (.interactingVortices, .rotation(.opposite)),
                                  (.dyeStretching, .strength(.strong))] {
             let a = lesson(id, adjustment)
@@ -97,6 +98,53 @@ final class ComparisonCheck: LabCheck {
     }
 
     // MARK: E2 — difference sign, constant field, history rules
+
+    func mirroredDrag() {
+        let view = MTKView(frame: CGRect(x: 0, y: 0, width: 256, height: 192), device: device)
+        let r = Renderer(metalView: view, metal: metal)
+        r.selectMode(.freePlay)
+        r.setTuningPosition(0, for: .swirl)
+        if r.state.userPaused { r.togglePause() }
+        func drag(_ x: Float) {
+            r.updateTouchInteraction(contacts: [.init(position: [x, 94], impulse: [4, -2])], in: view)
+            r.draw(in: view)
+            drainGPU()
+        }
+        drag(100)
+        let before = fields(r.simulation)
+        require(read(r.simulation.pressure.ping).contains { $0.x != 0 }, "Warm pressure")
+        ComparisonSession.failNextAllocationForTesting = true
+        r.setComparisonShown(true)
+        require(r.swirlPair == nil && fields(r.simulation) == before, "Failed fork preserves A")
+        r.setComparisonShown(true)
+        let pair = r.swirlPair!
+        require(r.state.userPaused && fields(pair.b) == before, "Fork at pause")
+        r.togglePause()
+        for x in 101...108 { drag(Float(x)) }
+        require(fields(r.simulation) == fields(pair.b) && fields(pair.b) != before, "Mirrored drag")
+        let c = metal.newCommandBuffer()
+        pair.diagnostics.encodePresentation(command: c, a: r.simulation, visualizationA: FieldVisualization(metal: metal),
+            b: pair.b, visualizationB: pair.visualization, destination: renderTarget(),
+            panes: [(.difference, MTLViewport(originX: 0, originY: 0, width: 256, height: 192, znear: 0, zfar: 1))], field: .velocity)
+        finish(c)
+        require(read(pair.diagnostics.difference).allSatisfy { $0 == .zero }, "Zero velocity difference")
+        r.restartCurrentSimulation()
+        drainGPU()
+        require(fields(r.simulation) == before && fields(pair.b) == before, "Restart at warm fork")
+        let a = ProjectionTrace(metal: metal, width: 256, height: 192)!
+        let b = ProjectionTrace(metal: metal, width: 256, height: 192)!
+        let command = metal.newCommandBuffer()
+        var tuning = pair.tuning
+        tuning.swirl = 1
+        r.simulation.encodeStep(command: command, tuning: tuning, step: pair.start, trace: a)
+        pair.b.encodeStep(command: command, tuning: pair.tuning, step: pair.start, trace: b)
+        finish(command)
+        for stage in [ProjectionStage.startVelocity, .transportedVelocity, .forcedVelocity, .confinedVelocity] {
+            let same = read(a.texture(for: stage, iteration: 0)!) == read(b.texture(for: stage, iteration: 0)!)
+            require(same == (stage != .confinedVelocity), "Swirl isolation \(stage)")
+        }
+        note("256×192: warm fork, eight mirrored drag steps, zero A−B, restart, first change at confinement")
+    }
 
     func differenceAndHistories() throws {
         // Swapping A and B negates the difference.

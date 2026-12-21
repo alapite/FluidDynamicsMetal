@@ -9,10 +9,25 @@ final class ParticleSystem {
     let history: MTLBuffer
     private(set) var head: UInt32 = 0
     private(set) var sampleCount: UInt32 = 1
+    func copyCursor(from source: ParticleSystem) {
+        head = source.head
+        sampleCount = source.sampleCount
+    }
     private let resetPipeline: MTLComputePipelineState
     private let advancePipeline: MTLComputePipelineState
     private let markerPipeline: MTLRenderPipelineState
     private let trailPipeline: MTLRenderPipelineState
+    init?(replicating source: ParticleSystem) {
+        let device = source.positions.device
+        guard let positions = device.makeBuffer(length: source.positions.length, options: .storageModePrivate),
+              let history = device.makeBuffer(length: source.history.length, options: .storageModePrivate) else { return nil }
+        self.positions = positions
+        self.history = history
+        resetPipeline = source.resetPipeline
+        advancePipeline = source.advancePipeline
+        markerPipeline = source.markerPipeline
+        trailPipeline = source.trailPipeline
+    }
     init(metal: MetalDevice) {
         positions = metal.device.makeBuffer(length: Self.count * 8, options: .storageModePrivate)!
         history = metal.device.makeBuffer(length: Self.count * Self.historyLength * 8, options: .storageModePrivate)!
