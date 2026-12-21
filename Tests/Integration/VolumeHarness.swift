@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
         try runLabHarness(["volume": { try ($0 as! VolumeCheck).volume() },
                            "ring": { try ($0 as! VolumeCheck).ring() },
                            "surface": { try ($0 as! VolumeCheck).surface() },
+                           "lightingCost": { try ($0 as! VolumeCheck).performance(lighting: true) },
                            "tubes": { try ($0 as! VolumeCheck).tubes() },
                            "presentation": { try ($0 as! VolumeCheck).presentation() },
                            "timing": { try ($0 as! VolumeCheck).timing() },
@@ -623,6 +624,7 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
         func run(present: Bool) throws -> ([[UInt32]], [SIMD4<Float>], [SIMD4<Float>]) {
             let simulation = try FluidSimulation3D(metal: metal), tracers = try TracerSystem3D(metal: metal)
             let visualization = try FieldVisualization3D(metal: metal)
+            if present { visualization.curlField = CurlField3D(metal: metal) }
             var command = metal.newCommandBuffer()
             try simulation.encodeReset(command: command); try tracers.encodeReset(command: command); finish(command)
             let seeds = try readEvolution(simulation, tracers).1
@@ -636,6 +638,13 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
                                                            viewport: viewport, inspection: states[(step * 13 + repeatIndex * 41) % states.count],
                                                            pointScale: 2, increaseContrast: false)
                     }
+                    var extra = InspectionState3D()
+                    extra.display = .combined
+                    extra.showStreamtubes = true
+                    extra.showCurlSurface = step.isMultiple(of: 2)
+                    extra.lightDye = !extra.showCurlSurface
+                    try visualization.encodeInspection(command: command, simulation: simulation, tracers: tracers,
+                        destination: target, viewport: viewport, inspection: extra, pointScale: 2, increaseContrast: false)
                 }
                 finish(command)
             }
@@ -666,6 +675,11 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
         }
         var base = InspectionState3D(); base.showTracers = false
         let slice = try image(base)
+        var hidden = base
+        hidden.lightDye = true
+        hidden.showCurlSurface = true
+        let hiddenSlice = try image(hidden)
+        require(hiddenSlice == slice, "Slice must be bit-identical with volume options armed")
         var volumeState = base; volumeState.display = .volume
         var combinedState = base; combinedState.display = .combined
         let volumeImage = try image(volumeState), combinedImage = try image(combinedState)
@@ -1029,6 +1043,21 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
         let view = MTKView(frame: CGRect(x: 0, y: 0, width: 320, height: 240), device: device)
         let renderer = Renderer(metalView: view, metal: metal)
         let twoD: [SimulationMode] = [.freePlay, .experiment(.advection), .experiment(.interactingVortices), .experiment(.dyeStretching)]
+        renderer.selectMode(.vortexRing3D)
+        var ring = renderer.state.inspection3D
+        ring.display = .combined
+        ring.showCurlSurface = true
+        renderer.allocationPolicy.failNextAllocationForTesting(.curlSurface)
+        renderer.setInspection3D(ring)
+        require(renderer.state.inspection3D.surfaceUnavailable && !renderer.state.inspection3D.showCurlSurface &&
+                renderer.state.stepCount == 0 && renderer.simulation3D != nil, "Surface refusal preserves the ring")
+        renderer.setInspection3D(ring)
+        require(renderer.state.inspection3D == ring, "Retry curl")
+        step(renderer,view,120)
+        require(renderer.state.complete && renderer.state.stepCount == 120, "Ring completes at 120")
+        renderer.restartCurrentSimulation()
+        require(renderer.state.mode == .vortexRing3D && renderer.state.stepCount == 0 &&
+                renderer.state.inspection3D == ring, "Ring restart")
         renderer.selectMode(.dyeAdvection3D); renderer.selectMode(.freePlay); drainGPU()
         let baseline = device.currentAllocatedSize
         var peak = baseline
@@ -1041,6 +1070,8 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
                     "Cycle \(cycle): 3D entry restores inspection defaults and full quality")
             var s = renderer.state.inspection3D
             s.display = InspectionDisplay3D(rawValue: cycle % 3)!; s.showStreamtubes = cycle % 2 == 0
+            s.showCurlSurface = cycle.isMultiple(of: 2)
+            s.lightDye = !s.showCurlSurface
             s.clip = VolumeClip3D(rawValue: cycle % 3)!; s.plane = InspectionPlane3D(rawValue: (cycle / 3) % 3)!
             renderer.setInspection3D(s)
             renderer.setVolumeInteraction(cycle % 2 == 1)
@@ -1064,7 +1095,7 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
     }
 
     /// §4 performance: one warm-up then three matched 600-step runs per display, p95 GPU time per frame (step + present).
-    func performance() throws {
+    func performance(lighting: Bool = false) throws {
         let large = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 2560, height: 1600, mipmapped: false)
         large.usage = [.renderTarget]; large.storageMode = .private
         let target = device.makeTexture(descriptor: large)!
@@ -1075,6 +1106,18 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
         s = InspectionState3D(); s.display = .volume; configurations.append(("Volume", s))
         s.display = .combined; configurations.append(("Combined", s))
         s.showStreamtubes = true; s.clip = .keepAbove; configurations.append(("Combined + clip + tubes", s))
+        if lighting {
+            s = InspectionState3D()
+            configurations = [("Slice (baseline)", s)]
+            s.display = .volume
+            s.lightDye = true
+            configurations.append(("Lit dye", s))
+            s.lightDye = false
+            s.showCurlSurface = true
+            s.display = .combined
+            s.showStreamtubes = true
+            configurations.append(("Combined curl + tubes", s))
+        }
         print("| display | median of run p95 GPU ms | median of run medians | ratio to Slice | peak allocation MiB |")
         print("|---|---|---|---|---|")
         var sliceP95 = 0.0
@@ -1083,6 +1126,7 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
             for run in 0..<4 {
                 let simulation = try FluidSimulation3D(metal: metal), tracers = try TracerSystem3D(metal: metal)
                 let visualization = try FieldVisualization3D(metal: metal)
+                if state?.showCurlSurface == true { visualization.curlField = CurlField3D(metal: metal) }
                 var command = metal.newCommandBuffer()
                 try simulation.encodeReset(command: command); try tracers.encodeReset(command: command); finish(command)
                 var times: [Double] = []
