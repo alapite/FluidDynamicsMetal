@@ -2,7 +2,8 @@
 import os
 import unittest
 from unittest.mock import patch
-from lab_harness import LabHarnessTestCase, ROOT
+from lab_harness import LabHarnessTestCase
+from cavity_paths import RUN
 
 
 class Fields(LabHarnessTestCase):
@@ -10,7 +11,7 @@ class Fields(LabHarnessTestCase):
     TOPIC = "cavity-fields"
 
     def test_fields(self):
-        root = ROOT / ".build/vision/V7/grids"
+        root = RUN / "grids"
         root.mkdir(parents=True, exist_ok=True)
         with patch.dict(os.environ, CAVITY_OUTPUT=str(root)):
             for n in os.getenv("GRID_SIZES", "32 64 128 256").split():

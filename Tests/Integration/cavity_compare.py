@@ -56,7 +56,7 @@ def rms(values):
     return float(np.sqrt(np.mean(np.square(values))))
 
 
-def compare():
+def compare(qualify=False):
     from cavity_analysis import Grid
     stations = ([.0625,.1719,.2813,.4531,.5,.6172,.7344,.8516,.9766],
                 [.0625,.1563,.2266,.5,.8047,.8594,.9063,.9531])
@@ -65,15 +65,33 @@ def compare():
     # Fixed second-order extrapolation evaluated at common physical coordinates.
     coarse = profiles(256)
     fine = profiles(512)
+    cpu_core = vortices(fine[2])[0]
+    differences = []
+    last = None
     previous = np.full((2,4),np.inf)
     for n in (128,256,512):
         print("CPU cores",n,vortices(profiles(n)[2]))
     for n in (32,64,128,256):
         g = Grid(n)
+        if last is not None:
+            differences.append(last.difference(g))
+            print("regional differences",last.n,n,differences[-1])
+        last = g
         u = np.array(g.u).reshape(n,n+1).astype(float)
         psi = np.vstack((np.zeros(n+1),u.cumsum(axis=0)/n))
         psi[-1,:] = 0
-        print("GPU cores",n,vortices(psi))
+        cores = vortices(psi)
+        print("GPU cores",n,cores)
+        if qualify and n == 128:
+            if cores[0] is None or cpu_core is None:
+                raise ArithmeticError("unresolved primary vortex")
+            position = np.linalg.norm(np.subtract(cores[0][:2],cpu_core[:2]))
+            strength = abs(cores[0][2]/cpu_core[2]-1)
+            extrema = np.array(g.spectral_observables()[:6:2])
+            spectral = abs(extrema-[-.2140424,.1795728,-.2538030])
+            print("primary position, strength, spectral errors",position,strength,spectral)
+            if not (position<.002 and strength<.005 and np.all(spectral<.001)):
+                raise ArithmeticError("primary or spectral gate")
         for k,component in enumerate("uv"):
             q = stations[k]
             ref = fine[k](q)
@@ -90,12 +108,18 @@ def compare():
             if not np.all(errors < previous[k]):
                 raise ArithmeticError(f"nondecreasing profile error {n} {component}")
             previous[k] = errors
+            if qualify:
+                for x,target,value in zip(q,ghia[k],gpu,strict=True):
+                    print("Ghia",n,component,x,target,value,value-target,abs(value-target))
+                print("maximum",max(abs(gpu-ghia[k])))
+                if n == 128 and not (np.all(errors<.001) and rms(gpu-ghia[k])<.03):
+                    raise ArithmeticError(f"128 profile limits {component}")
             if n == 256:
                 print("CPU vs Ghia, correction RMS",rms(ref-ghia[k]),rms(correction))
                 for row in zip(q,ghia[k],gpu,ref,extrap,gpu-extrap,ghia[k]-extrap):
                     print(component,*(f"{value:.9f}" for value in row))
                 # Reproduce the investigation, not a replacement qualification rule.
-                if not (np.all(abs(gpu-ref)<abs(gpu-ghia[k])) and
+                if not qualify and not (np.all(abs(gpu-ref)<abs(gpu-ghia[k])) and
                         np.all((gpu-ghia[k])*(ref-ghia[k])>0)):
                     raise ArithmeticError(f"station comparison changed for {component}")
         # Wall curl from one-sided quadratic derivative through imposed speed.
@@ -108,8 +132,16 @@ def compare():
         print("wall curl RMS central 75% top bottom left right",n,
               *(rms(w[indices]-target[indices*(512//n)]) for w,target in zip(walls,targets)))
         print("mid-lid",n,walls[0][n//2],curl[-1,256])
+    orders = {name:np.log2(differences[-2][name]/value)
+              for name,value in differences[-1].items()}
+    print("finest orders",orders)
+    if qualify and not orders["interior"]>=1.8:
+        raise ArithmeticError("interior order")
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--qualify",action="store_true")
     validate()
-    compare()
+    compare(parser.parse_args().qualify)

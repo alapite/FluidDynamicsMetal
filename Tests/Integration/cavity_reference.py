@@ -1,5 +1,5 @@
 """Offline Re=100 steady reference. Requires NumPy and SciPy. No GPU inputs."""
-from pathlib import Path
+from cavity_paths import RUN
 import sys
 import time
 
@@ -8,7 +8,7 @@ import scipy
 from scipy import sparse as sp
 from scipy.sparse.linalg import spsolve
 
-OUTPUT = Path(__file__).resolve().parents[2] / ".build/vision/V7/reference"
+OUTPUT = RUN / "reference"
 
 
 def solve(n):

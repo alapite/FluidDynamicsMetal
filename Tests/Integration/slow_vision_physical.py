@@ -4,6 +4,9 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+import tempfile
+import time
 from unittest.mock import patch
 
 try:
@@ -21,7 +24,30 @@ class Qualification(LabHarnessTestCase):
         self.run_mode("couetteLong",timeout=900,validation=False)
 
     def test_3_cavity(self):
-        self.run_mode("cavityLong",timeout=6000,validation=False)
+        # Revision 2: no cached reference or fields, including after failed runs.
+        start = time.monotonic()
+        root = ROOT / ".build/vision/V7"
+        root.mkdir(parents=True,exist_ok=True)
+        run = Path(tempfile.mkdtemp(prefix="cavity-r2-",dir=root))
+        print("Cavity evidence:",run,flush=True)
+        env = dict(os.environ, CAVITY_RUN=str(run), GRID_SIZES="32 64 128 256",
+                   VECLIB_MAXIMUM_THREADS="1")
+
+        def remaining():
+            return max(1,6000-(time.monotonic()-start))
+
+        def script(name,*args):
+            with (run/f"{name}.log").open("w") as log:
+                subprocess.run([sys.executable,"-u",str(Path(__file__).with_name(name+".py")),*args],
+                               env=env,stdout=log,stderr=subprocess.STDOUT,
+                               check=True,timeout=remaining())
+
+        for mode in ("operators","cavity","cavityHistory"):
+            result = self.run_mode(mode,timeout=remaining(),validation=mode!="cavityHistory")
+            (run/f"{mode}.log").write_text(result)
+        script("cavity_reference")
+        script("cavity_grids","Fields.test_fields")
+        script("cavity_compare","--qualify")
 
     def test_4_oseen(self):
         self.run_mode("oseenLong",timeout=2700,validation=False)

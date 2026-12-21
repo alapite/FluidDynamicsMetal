@@ -1,9 +1,9 @@
 """Read native MAC fields saved by cavity_grids.py on Apple Silicon."""
 from array import array
 import math
-from pathlib import Path
+from cavity_paths import RUN
 
-ROOT = Path(__file__).resolve().parents[2] / ".build/vision/V7/grids"
+ROOT = RUN / "grids"
 
 
 class Grid:

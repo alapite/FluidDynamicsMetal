@@ -72,13 +72,19 @@ final class CavityCheck: LabCheck {
             if mode == "grid" {
                 let faces = sim.faceValues()
                 let current = faces.u+faces.v
+                require(current.allSatisfy(\.isFinite),"nonfinite field")
+                for i in 0..<n {
+                    let row = i*(n+1)
+                    require(abs(faces.u[row])<1e-5 && abs(faces.u[row+n])<1e-5 &&
+                            abs(faces.v[i])<1e-5 && abs(faces.v[n*n+i])<1e-5,"wall normal")
+                }
                 if !previous.isEmpty {
                     var diff = 0.0, norm = 0.0
                     for k in current.indices {
                         let x = Double(current[k]), d = x-Double(previous[k])
                         diff += d*d; norm += x*x
                     }
-                    let change = sqrt(diff/norm)
+                    let change = sqrt(diff)/max(sqrt(norm),1e-12)
                     consecutive = change<1e-5 ? consecutive+1 : 0
                     note("grid \(n) t \(t) change \(change) steps \(sim.state.step) seconds \(Date().timeIntervalSince(start))")
                 }

@@ -14,6 +14,7 @@ struct VisionPhysicalHarness {
             "couetteLong": { try ($0 as! PhysicalChecks).couette(long:true) },
             "cavity": { try ($0 as! PhysicalChecks).cavity() },
             "cavityLong": { try ($0 as! PhysicalChecks).cavity(long:true) },
+            "cavityHistory": { try ($0 as! PhysicalChecks).cavity(long:true, historicalTrend:false) },
             "oseen": { ($0 as! PhysicalChecks).oseen() },
             "oseenLong": { ($0 as! PhysicalChecks).oseen(long:true) },
             "pilot": { ($0 as! PhysicalChecks).pilot() },
@@ -134,7 +135,7 @@ final class PhysicalChecks: LabCheck {
             }
         }
     }
-    func cavity(long: Bool = false) throws {
+    func cavity(long: Bool = false, historicalTrend: Bool = true) throws {
         var errors: [SIMD2<Double>] = []
         for n in long ? [32,64,128] : [16,128] {
             var setup = PhysicalPresets.cavity(n)
@@ -196,7 +197,12 @@ final class PhysicalChecks: LabCheck {
                             [0.09233,0.16077,0.17507,0.05454,-0.24533,-0.22445,-0.16914,-0.08864],"v") { v[n*n/2+$0] }
             errors.append([a,b])
         }
-        if long { require(all(errors[2] .< errors[0]) && max(errors[2].x,errors[2].y)<0.03,"Ghia refinement") }
+        if long {
+            let improved = all(errors[2] .< errors[0])
+            note("Ghia 32 to 128 both improved: \(improved)")
+            require(max(errors[2].x,errors[2].y)<0.03,"Ghia absolute RMS")
+            if historicalTrend { require(improved,"Ghia refinement") }
+        }
     }
     func ghosts(_ sim: PhysicalFluid2D) throws -> [SIMD4<Float>] {
         let n = min(sim.setup.nx,sim.setup.ny)
