@@ -44,8 +44,9 @@ class Grid:
         """Restrict by averaging the two fine normal velocities on each coarse face."""
         n = self.n
         assert fine.n == 2*n
-        sums = {name:[] for name in ("all","interior","wall","corner","wall_ex_corner")}
-        for coarse, refined in zip(self.lines, fine.lines):
+        sums = {name:[] for name in ("all","interior","wall","corner","wall_ex_corner",
+                                     "lid_corners","bottom_corners")}
+        for axis,(coarse, refined) in enumerate(zip(self.lines, fine.lines)):
             for i,line in enumerate(coarse):
                 for j,x in enumerate(line):
                     a,b = refined[2*i][2*j:2*j+2]
@@ -58,9 +59,31 @@ class Grid:
                         names.append("interior")
                     else:
                         names.extend(["wall","corner" if max(distances)<n/8 else "wall_ex_corner"])
+                        if max(distances)<n/8:
+                            y = j+.5 if axis == 0 else i
+                            names.append("lid_corners" if y>n/2 else "bottom_corners")
                     for name in names:
                         sums[name].append((square*weight,weight))
         return {k:math.sqrt(sum(a for a,b in v)/sum(b for a,b in v)) for k,v in sums.items()}
+
+
+    def spectral_observables(self):
+        n = self.n
+        u,v = (lines[n//2] for lines in self.lines)
+
+        def extremum(line, choose):
+            k = choose(range(n),key=line.__getitem__)
+            assert 0<k<n-1
+            left,mid,right = line[k-1:k+2]
+            delta = (left-right)/(2*(left+right-2*mid))
+            return mid+delta*(right-left)/4, (k+.5+delta)/n
+
+        k = n//2
+        curl = n*((v[k]-v[k-1])-(u[k]-u[k-1]))
+        # At the lid v is identically zero. Differentiate the quadratic
+        # through the imposed speed and the first two interior u samples.
+        lid = -n*(8-9*u[-1]+u[-2])/3
+        return (*extremum(u,min),*extremum(v,max),*extremum(v,min),curl,lid)
 
 
 def estimate(values):
@@ -82,3 +105,10 @@ if __name__ == "__main__":
         print(region,values,"orders",[math.log2(a/b) for a,b in zip(values,values[1:])])
     for label, values in zip(("energy","x","y","psi"),zip(*[(g.energy,*g.core) for g in grids])):
         print(label,estimate(values[:-1]),estimate(values))
+    # Botella & Peyret (1998) Tables 2,3,5 at Re=100. Reflect x for
+    # their left-moving lid: u and curl reverse sign, v is unchanged.
+    reference = (-.2140424,.4581,.1795728,.2370,-.2538030,.8104,-1.174412,-6.564094)
+    labels = ("umin","y","vmax","x","vmin","x","centre curl","lid curl")
+    rows = [g.spectral_observables() for g in grids]
+    for name,target,values in zip(labels,reference,zip(*rows)):
+        print(name,target,values,"errors",[round(x-target,9) for x in values],estimate(values))
