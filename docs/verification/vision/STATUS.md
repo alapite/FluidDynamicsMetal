@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V8 complete**, started clean at `ad5e2f7`. Snapshot `$RUN/V8`, patch `$RUN/V8.patch` against `V7-final`. [V8 evidence and changed paths](V8.md).
+- **Authorized endpoint:** **V9 complete**, started at pushed `3181278`. Snapshot `$RUN/V9`, patch `$RUN/V9.patch` against `V8`. [V9 evidence and changed paths](V9.md).
 - **V6 → V7:** `$RUN/V7-final.patch` against V6, snapshot `$RUN/V7-final`; original `$RUN/V7.patch` and `$RUN/V7` retained. [V7 evidence](V7.md).
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
@@ -12,6 +12,9 @@
 
 | ID | depends | state | HEAD + snapshot ID | checks/results | evidence | next action |
 |---|---|---|---|---|---|---|
+| 9.1 Vortex ring | V0 | Focused PASS | df494fc, a30ce79 | 120 steps, +7.675 / −7.369 cells | [V9](V9.md) | Gate regression |
+| 9.2 Curl surface and lighting | V0 | Focused PASS | 9bf5688, e132045, 7016125 | Sphere depth error 0.0772 voxel; rigid curl, clip, opacity and transitions | [V9](V9.md) | Gate regression |
+| V9 gate | 9.1, 9.2 | PASS | d6c48d6 + `V9` | Both builds; 86 state, 7 Mac UI, 32 3D, 1 inspection, 12 volume and 12 baseline/workspace tests passed | [V9](V9.md), `.build/vision/V9/session/` | Stop at V9 |
 | 8.1 Mirrored swirl | V7 | Focused PASS | d8f3d68 | Warm fork, refusal, drag, zero difference, confinement split | `.build/vision/V8/drag.log` | Gate regression |
 | 8.2 Physical pairs | 8.1 | Focused PASS | 9eee240 | Ten matched samples; at 1 T absolute E/E₀ error 2.16e−4 → 5.44e−5 | `.build/vision/V8/matched.log` | Gate regression |
 | 8.3 Periodic spectrum | 8.2 | Focused PASS | cef6b96, 39e5354 | Shell 1; Parseval 1.28e−14; 20 cycles 0 B growth after drawable pool correction | [V8](V8.md) | Gate regression |
