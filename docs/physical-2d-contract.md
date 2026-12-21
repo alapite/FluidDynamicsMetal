@@ -188,7 +188,7 @@ is not a required field or a substitute for the **CPU** reference.
 
 ## Results (verified, December 2026)
 
-V7 offers exactly these additional settings. All three finished with zero
+V7 offers exactly these additional settings. All four finished with zero
 unconverged solves. Times are physical T, velocities L/T. Diagnostics use
 the unused inlet lane for Eᵥ only in shear; the session reports no inflow.
 
@@ -197,6 +197,13 @@ the unused inlet lane for Eᵥ only in shear; the session reports no inflow.
 | Periodic shear 256², δ=0.05 | 1 | Eᵥ relative errors 0.1052%, 0.3795% at 0.25, 0.5; final RMS divergence 1.98e−5 T⁻¹ |
 | Couette 64² from rest, U=1, ν=0.1 | 8 | Relative L2 0.0001154 against transient at 1 and 0.0003062 against steady at 8; zero divergence |
 | Isolated Lamb–Oseen 256² | 1 | Maximum relative velocity L2 0.000201 and peak curl error 0.547%; RMS divergence below 1e−6 T⁻¹ |
+| Lid-driven cavity 128², Re=100 | 22 | 18,040 steps, centre (u,v) = (−0.208827, 0.057514); renderer faces identical to revision 2 benchmark |
+
+The cavity clips Δt at every integer T, including during interactive runs.
+Report the minimum of ψ reconstructed by integrating u from the bottom,
+with a local quadratic fit including the mixed derivative. The two plotted
+profiles use the native faces at x=0.5 and y=0.5. Signed curl is qualitative
+at the lid corners; the experiment does not measure wall shear.
 
 Run after the Mac build, serially:
 

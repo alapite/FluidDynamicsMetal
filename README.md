@@ -196,13 +196,14 @@ With every tool on or off, velocity, dye, pressure, curl and particles are bitwi
 
 ### Physical experiments: how does viscosity change a flow?
 
-Three more experiments are available in Free Play. Make a prediction, then run each to its endpoint:
+Four more experiments are available in Free Play. Make a prediction, then run each to its endpoint:
 
 - **Kelvin–Helmholtz shear:** watch the two bands of opposite curl roll up. Does the energy of sideways motion increase? The late pattern is qualitative.
 - **Couette flow:** follow the momentum of a moving lid into fluid initially at rest. Compare the speed profile with the dashed steady line at 8 T.
 - **Lamb–Oseen vortex:** compare the radius of the fastest ring at the start and after 1 T. The plot averages tangential speed over concentric rings.
+- **Lid-driven cavity:** predict which way the fluid turns as the lid slides right. At 22 T, look for a clockwise vortex near (0.616, 0.737) L. The solid line shows horizontal velocity from bottom to top; the dashed line shows vertical velocity from left to right. Both pass through the middle of the box.
 
-See [V7 qualification](docs/verification/vision/V7.md) for the supported grids. The 128² cavity passed the revised numerical checks and awaits app-session qualification.
+See [V7 qualification](docs/verification/vision/V7.md) for the supported grids and measured results.
 
 The lessons above use solver units (cells, steps), and their swirl enhancement and motion damping are numerical choices: they **cannot be converted** to a viscosity. To experiment with a real viscosity, turn on **Open physical experiments** in Free Play. Free Play pauses and stays untouched. A separate solver then runs in units: lengths in L, times in T, ν in L²/T. Each experiment offers only settings that the benchmarks verified (`docs/physical-2d-contract.md`, `docs/verification/fluid-lab/F1.md`–`F5.md`). Changing an experiment, ν or the grid restarts at t = 0. Run and Step stop at the verified end time, and **Restart** starts again.
 
