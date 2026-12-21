@@ -22,6 +22,18 @@ struct LabComparisonHarness {
 @MainActor
 final class ComparisonCheck: LabCheck {
     func matched() {
+        pairLifecycle()
+        let setup = PhysicalLab().setup
+        let n = setup.nx
+        let constant = [Float](repeating: 3, count: n*(n+1))
+        let still = EnergySpectrum.measure(setup, u: constant, v: constant)!
+        require(still.shells.allSatisfy { $0 == 0 }, "Remove uniform velocity")
+        let sine = constant.indices.map { Float(sin(6*Double.pi*Double($0/(n+1))/Double(n))) }
+        let mode = EnergySpectrum.measure(setup, u: sine, v: constant)!
+        require(abs(mode.shells[3]-0.25) < 1e-6 && mode.relativeError < 1e-5, "Both signs of sine mode")
+        var walls = setup
+        walls.y = .walls
+        require(EnergySpectrum.measure(walls, u: sine, v: constant) == nil, "Reject walls")
         for location in [MatchedGrid.Location.cell, .u, .v] {
             func linear(_ n: Int) -> [Float] {
                 var data = [Float]()
@@ -50,6 +62,10 @@ final class ComparisonCheck: LabCheck {
             a.encodeReset(command: reset)
             pair.b.encodeReset(command: reset)
             finish(reset)
+            let spectrum = EnergySpectrum.snapshot(a.solver)!
+            let expected = 0.25 * pow(cos(Double.pi/Double(n)),2)
+            require(abs(spectrum.shells[1]-expected) < 1e-6 && spectrum.relativeError < 1e-5, "Centred diagonal modes")
+            note(spectrum.summary)
             for k in 1...10 {
                 let command = metal.newCommandBuffer()
                 pair.advance(command)
@@ -73,6 +89,76 @@ final class ComparisonCheck: LabCheck {
             finish(extra)
             require(pair.sample().halt != nil, "Unequal times rejected")
         }
+    }
+    func pairLifecycle() {
+        let view = MTKView(frame: CGRect(x: 0, y: 0, width: 320, height: 180), device: device)
+        let r = Renderer(metalView: view, metal: metal)
+        r.selectMode(.freePlay)
+        func frame() {
+            r.draw(in: view)
+            drainGPU()
+            // Direct delegate calls bypass MTKView.draw's drawable retirement.
+            view.releaseDrawables()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.005))
+        }
+        // Establish the presentation pool before measuring optional owners,
+        // just as the workspace allocation fixture does for its offscreen view.
+        let cold = device.currentAllocatedSize
+        for _ in 0..<20 { autoreleasepool { frame() } }
+        note("Plain Free Play warm-up: \(view.drawableSize), \(cold) → \(device.currentAllocatedSize) B")
+        // CAMetalLayer lazily grows its pool as presentation overlaps GPU
+        // completion. Measure its actual footprint independently of both pairs.
+        autoreleasepool {
+            let layer = view.layer as! CAMetalLayer
+            layer.drawableSize = view.drawableSize
+            let pool = (0..<layer.maximumDrawableCount).compactMap { _ in layer.nextDrawable() }
+            note("Layer pool: \(pool.map { $0.texture.allocatedSize }) B; device \(device.currentAllocatedSize) B")
+        }
+        r.setPhysicalShown(true)
+        r.allocationPolicy.failNextAllocationForTesting(.physicalPair)
+        r.choosePhysicalPair(1)
+        frame()
+        require(r.state.physical.failure != nil && r.state.physical.latest?.steps == 0, "Pair refusal keeps A usable")
+        r.allocationPolicy.failNextAllocationForTesting(.spectrum)
+        r.setSpectrumShown(true)
+        frame()
+        require(r.state.physical.spectrumFailed, "Spectrum failure visible")
+        r.setPhysicalShown(false)
+        var sizes: [Int] = []
+        for cycle in 0..<20 {
+            weak var fork: SwirlPair?
+            weak var owner: PhysicalLabSession?
+            weak var branch: FluidSimulation?
+            weak var snapshot: FluidSimulation?
+            autoreleasepool {
+                r.setComparisonShown(true)
+                fork = r.swirlPair
+                require(fork != nil, "Swirl fork")
+                branch = fork?.b
+                snapshot = fork?.snapshot
+                r.setComparisonShown(false)
+                let afterFork = device.currentAllocatedSize
+                r.setPhysicalShown(true)
+                r.choosePhysicalPair(1)
+                frame()
+                owner = r.physicalSession
+                let afterPair = device.currentAllocatedSize
+                require(r.state.physical.latest?.comparison != nil, "Pair reset")
+                let before = owner!.solver.faceValues()
+                r.setSpectrumShown(true)
+                frame()
+                require(r.state.physical.spectrum != nil && before == owner!.solver.faceValues(), "Passive spectrum")
+                r.setPhysicalShown(false)
+                note("cycle \(cycle): fork \(afterFork), pair \(afterPair), closed \(device.currentAllocatedSize)")
+            }
+            drainGPU()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.005))
+            require(fork == nil && owner == nil && branch == nil && snapshot == nil, "Pair retained")
+            sizes.append(device.currentAllocatedSize)
+        }
+        let growth = sizes.last! - sizes[1]
+        require(growth <= 1<<20, "Sustained growth \(sizes)")
+        note("20 fork, pair and spectrum cycles: \(growth) B growth, \(sizes)")
     }
     func fields(_ s: FluidSimulation) -> [[UInt8]] {
         var out = [s.velocity.ping, s.density.ping, s.pressure.ping, s.finalCurl.ping].map { t -> [UInt8] in read(t).withUnsafeBytes { Array($0) } }
@@ -167,7 +253,7 @@ final class ComparisonCheck: LabCheck {
         drag(100)
         let before = fields(r.simulation)
         require(read(r.simulation.pressure.ping).contains { $0.x != 0 }, "Warm pressure")
-        ComparisonSession.failNextAllocationForTesting = true
+        r.allocationPolicy.failNextAllocationForTesting(.swirlPair)
         r.setComparisonShown(true)
         require(r.swirlPair == nil && fields(r.simulation) == before, "Failed fork preserves A")
         r.setComparisonShown(true)
