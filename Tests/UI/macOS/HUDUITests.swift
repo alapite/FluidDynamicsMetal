@@ -1269,8 +1269,15 @@ final class HUDUITests: XCTestCase {
         let volumeShot = XCTAttachment(screenshot: app.screenshot())
         volumeShot.name = "H3 Volume view after comparing"; volumeShot.lifetime = .keepAlways; add(volumeShot)
 
-        reveal(display, in: scrollView)
-        display.radioButtons["Combined"].click()
+        // The explanation changes the stack height. A whole-page swipe can
+        // jump past this row; scroll toward the actual segment in small steps.
+        let combined = display.radioButtons["Combined"]
+        for _ in 0..<20 where !combined.isHittable {
+            let offset = scrollView.frame.midY - combined.frame.midY
+            scrollView.scroll(byDeltaX:0, deltaY:offset > 0 ? 60 : -60)
+        }
+        XCTAssertTrue(combined.isHittable)
+        combined.click()
         XCTAssertEqual(help.value as? String, Self.combinedHelp)
         XCTAssertTrue(clip.isEnabled)
         clip.click()
