@@ -16,6 +16,9 @@ class LabVolumeTests(LabHarnessTestCase):
     HARNESS = "VolumeHarness.swift"
     TOPIC = "volume"
 
+    def test_v9_ring(self):
+        self.run_mode("ring", timeout=900)
+
     def test_h1_volume_reference(self):
         self.run_mode("volume", timeout=900)
 

@@ -1,5 +1,107 @@
 import Foundation
 import simd
+import Accelerate
+
+/// Unit cube with its origin translated to the centre. No forcing after reset.
+enum RingRecipe3D {
+    static func profile(_ x: Double, _ y: Double, _ z: Double) -> Double {
+        let dr = hypot(x,y) - 0.22, dz = z + 0.15
+        return exp(-(dr*dr + dz*dz)/(0.055*0.055))
+    }
+
+    static func source(_ i: Int, _ j: Int, _ k: Int, n: Int, axis: Int) -> Double {
+        guard axis != 2 else { return 0 }
+        let h = 1 / Double(n)
+        let x = (Double(i) + (axis == 0 ? 0.5 : 0))*h - 0.5
+        let y = (Double(j) + (axis == 1 ? 0.5 : 0))*h - 0.5
+        let r = hypot(x,y)
+        return r == 0 ? 0 : profile(x,y,Double(k)*h-0.5) * (axis == 0 ? -y : x)/r
+    }
+
+    // Solve for Ax on n × (n+1) × (n+1) x-edges. The y problem is
+    // exactly its negative transpose (same cube, exchanged wall conditions).
+    // Az has zero RHS. The unused tangential wall rows stay zero throughout.
+    static func potential(n: Int) -> (values: [Double], residual: Double)? {
+        let plane = n*(n+1), count = plane*(n+1)
+        var rhs = [Double](repeating: 0, count: count)
+        for k in 1..<n { for j in 1..<n { for i in 0..<n {
+            rhs[k*plane+j*n+i] = source(i,j,k,n:n,axis:0)/Double(n*n)
+        } } }
+        func apply(_ x: [Double], _ out: inout [Double]) {
+            for k in 1..<n { for j in 1..<n {
+                let start = k*plane+j*n
+                for p in start..<(start+n) {
+                    out[p] = 6*x[p] - x[p-n] - x[p+n] - x[p-plane] - x[p+plane]
+                }
+                // Normal component: even ghost reflection at x = 0 and 1.
+                out[start] -= x[start] + x[start+1]
+                for p in (start+1)..<(start+n-1) { out[p] -= x[p-1] + x[p+1] }
+                out[start+n-1] -= x[start+n-2] + x[start+n-1]
+            } }
+        }
+        var x = [Double](repeating: 0, count: count), product = x
+        var r = rhs, direction = rhs
+        let initial = vDSP.sumOfSquares(rhs)
+        if initial == 0 { return (x,0) }
+        var rr = initial
+        for _ in 0..<512 {
+            apply(direction, &product)
+            let denominator = vDSP.dot(direction, product)
+            guard denominator > 0, denominator.isFinite else { return nil }
+            let alpha = rr/denominator
+            cblas_daxpy(Int32(count), alpha, direction, 1, &x, 1)
+            cblas_daxpy(Int32(count), -alpha, product, 1, &r, 1)
+            let next = vDSP.sumOfSquares(r)
+            if next <= initial*1e-16 {
+                apply(x, &product)
+                let error = sqrt(vDSP.sumOfSquares(vDSP.subtract(rhs,product))/initial)
+                return error <= 1e-8 ? (x,error) : nil
+            }
+            cblas_dscal(Int32(count), next/rr, &direction, 1)
+            cblas_daxpy(Int32(count), 1, r, 1, &direction, 1)
+            rr = next
+        }
+        return nil
+    }
+
+    struct Seed: Sendable {
+        let fields: Fluid3DInitialState
+        let relativeResidual, divergence: Double
+    }
+
+    static let cached = make(n: 64)
+
+    static func make(n: Int) -> Seed? {
+        guard n >= 2, let (a,residual) = potential(n:n) else { return nil }
+        let plane = n*(n+1), side = Double(n)
+        func ax(_ i: Int, _ j: Int, _ k: Int) -> Double { a[k*plane+j*n+i] }
+        func ay(_ i: Int, _ j: Int, _ k: Int) -> Double { -ax(j,i,k) }
+        var u = [Double](repeating: 0, count: plane*n), v = u, w = u
+        var dye = [Float](repeating: 0, count: n*n*n)
+        // Oriented circulation / area: each edge has length h.
+        for k in 0..<n { for j in 0..<n { for i in 0..<n {
+            if i > 0 { u[k*plane+j*(n+1)+i] = (ay(i,j,k)-ay(i,j,k+1))*side }
+            if j > 0 { v[k*plane+j*n+i] = (ax(i,j,k+1)-ax(i,j,k))*side }
+            if k > 0 { w[(k*n+j)*n+i] = (ay(i+1,j,k)-ay(i,j,k)-ax(i,j+1,k)+ax(i,j,k))*side }
+            dye[(k*n+j)*n+i] = Float(profile((Double(i)+0.5)/side-0.5, (Double(j)+0.5)/side-0.5,
+                                              (Double(k)+0.5)/side-0.5))
+        } } }
+        var peak = 0.0, divergence = 0.0
+        for k in 0..<n { for j in 0..<n { for i in 0..<n {
+            let p = k*plane+j*(n+1)+i, q = k*plane+j*n+i, s = (k*n+j)*n+i
+            let centre = SIMD3(u[p]+u[p+1], v[q]+v[q+n], w[s]+w[s+n*n])*0.5
+            peak = max(peak, simd_length(centre))
+            let flux = (u[p+1]-u[p]) + (v[q+n]-v[q]) + (w[s+n*n]-w[s])
+            divergence = max(divergence, abs(flux)*side)
+        } } }
+        guard peak > 0, peak.isFinite else { return nil }
+        let scale = 0.25*60/side/peak
+        guard divergence*scale <= 1e-10 else { return nil }
+        func scaled(_ values: [Double]) -> [Float] { values.map { Float($0*scale) } }
+        return Seed(fields: .init(u: scaled(u), v: scaled(v), w: scaled(w), dye: dye),
+                    relativeResidual: residual, divergence: divergence*scale)
+    }
+}
 
 /// Deterministic initial data for the first volumetric dye-advection lesson.
 /// This recipe is applied only by reset; every later velocity is transported

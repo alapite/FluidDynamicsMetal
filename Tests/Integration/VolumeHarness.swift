@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 @main @MainActor struct VolumeHarness {
     static func main() throws {
         try runLabHarness(["volume": { try ($0 as! VolumeCheck).volume() },
+                           "ring": { try ($0 as! VolumeCheck).ring() },
                            "tubes": { try ($0 as! VolumeCheck).tubes() },
                            "presentation": { try ($0 as! VolumeCheck).presentation() },
                            "timing": { try ($0 as! VolumeCheck).timing() },
@@ -90,6 +91,73 @@ func pathInterval(_ o: SIMD3<Double>, _ d: SIMD3<Double>, _ limits: RayLimits) -
 }
 
 @MainActor final class VolumeCheck: LabCheck {
+    func ring() throws {
+        let x = 0.125, y = -0.25, z = -0.125, r = hypot(x,y)
+        let g = exp(-(pow(r-0.22,2)+pow(z+0.15,2))/pow(0.055,2))
+        require(abs(RingRecipe3D.source(5,2,3,n:8,axis:0) -
+                    RingRecipe3D.profile(0.1875,y,z)*(-y)/hypot(0.1875,y)) < 1e-14, "x edge")
+        require(abs(RingRecipe3D.source(5,2,3,n:8,axis:1) -
+                    RingRecipe3D.profile(x,-0.1875,z)*x/hypot(x,-0.1875)) < 1e-14, "y edge")
+        require(RingRecipe3D.source(5,2,3,n:8,axis:2) == 0 && abs(g-RingRecipe3D.profile(x,y,z)) < 1e-14, "profile")
+        require(RingRecipe3D.make(n:8) != nil, "tiny-grid div curl")
+        let start = Date()
+        guard let seed = RingRecipe3D.cached else { fatalError("ring CG or div curl failed") }
+        note("CG \(seed.relativeResidual), Double divergence \(seed.divergence), seed time \(Date().timeIntervalSince(start)) s")
+        let initial = seed.fields
+        for sign: Float in [1,-1] {
+            let sim = try FluidSimulation3D(metal: metal)
+            let input = Fluid3DInitialState(u: initial.u.map { sign*$0 }, v: initial.v.map { sign*$0 },
+                                           w: initial.w.map { sign*$0 }, dye: initial.dye)
+            var mass0 = 0.0, z0 = 0.0, displacement = 0.0, maxDiv: Float = 0
+            for step in 0...120 {
+                let c = metal.newCommandBuffer()
+                let slot = try step == 0 ? sim.encodeReset(command:c, initialState:input) : sim.encodeStep(command:c)
+                finish(c)
+                let d = slot.diagnostics()
+                require(d.failure == .none && d.converged && !d.capHit && d.trueResidualDTInf <= 1e-5 &&
+                        d.projectedDivergenceDTInf <= 1e-5 && d.identityDTError <= 2e-5 && d.maximumWallNormalValue == 0,
+                        "ring sign \(sign) step \(step) \(d)")
+                maxDiv = max(maxDiv, Float(d.projectedDivergenceDTInf))
+                guard step % 20 == 0 else { continue }
+                func readField(_ field: VolumeField3D) throws -> [Float] {
+                    let command = metal.newCommandBuffer()
+                    let buffer = try field.encodeReadback(from: field.ping, command: command)
+                    finish(command)
+                    let values = try field.decodeReadback(buffer)
+                    require(values.allSatisfy(\.isFinite), "nonfinite ring field")
+                    return values
+                }
+                let dye = try readField(sim.dye)
+                if step == 0 {
+                    let u = try readField(sim.u), v = try readField(sim.v), w = try readField(sim.w)
+                    var peak: Float = 0, symmetry: Float = 0
+                    for k in 0..<64 { for j in 0..<64 { for i in 0..<64 {
+                        let a = k*4160+j*65+i, b = k*4160+j*64+i, p = k*4096+j*64+i
+                        let centre = SIMD3(u[a]+u[a+1],v[b]+v[b+64],w[p]+w[p+4096])*0.5
+                        peak = max(peak,simd_length(centre))
+                        symmetry = max(symmetry, abs(u[a]-v[k*4160+i*64+j]), abs(w[p]-w[k*4096+i*64+j]))
+                    } } }
+                    require(abs(peak-0.234375) < 2e-5 && symmetry < 2e-5, "peak \(peak) symmetry \(symmetry)")
+                }
+                var mass = 0.0, moment = 0.0, second = 0.0, wall = 0.0
+                for p in dye.indices {
+                    let i = p%64, j = (p/64)%64, k = p/4096
+                    let dr = hypot(Double(i)-31.5,Double(j)-31.5) - 0.22*64
+                    let value = Double(dye[p])
+                    mass += value
+                    moment += Double(k)*value
+                    second += (dr*dr+Double(k*k))*value
+                    if min(i,j,k) == 0 || max(i,j,k) == 63 { wall = max(wall,value) }
+                }
+                let centre = moment/mass
+                if step == 0 { mass0 = mass; z0 = centre }
+                let shift = (centre-z0)*Double(sign)
+                if wall < 0.001 { displacement = max(displacement,shift) }
+                note("sign \(sign) step \(step) dz \(centre-z0) cells loss \(1-mass/mass0) RMS core \(sqrt(second/mass-centre*centre)) cells wall \(wall) max dt div \(maxDiv)")
+            }
+            require(displacement >= 2, "insufficient pre-contact translation \(displacement)")
+        }
+    }
     // MARK: Helpers
 
     func dyeTexture(_ value: (Int, Int, Int) -> Float) -> MTLTexture {

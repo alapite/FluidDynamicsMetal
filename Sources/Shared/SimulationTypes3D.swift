@@ -224,7 +224,7 @@ struct Fluid3DPCGTraceRecord {
 
 /// Explicit deterministic reset payload. Recipe selection belongs to the next
 /// plan; this encoder accepts a complete initial state without view dependencies.
-struct Fluid3DInitialState {
+struct Fluid3DInitialState: Sendable {
     let u: [Float]
     let v: [Float]
     let w: [Float]
