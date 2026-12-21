@@ -1,8 +1,8 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V7**. Started clean at `52354c8`, pushed through V6.
-- **V6 → V7:** `$RUN/V7.patch`; changed paths via `git diff --name-only 52354c8 HEAD`. [V7 evidence](V7.md). Cavity remains harness-only.
+- **Authorized endpoint:** **V7 complete** under revision 2. Started clean at `52354c8`.
+- **V6 → V7:** `$RUN/V7-final.patch` against V6, snapshot `$RUN/V7-final`; original `$RUN/V7.patch` and `$RUN/V7` retained. [V7 evidence](V7.md).
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
 - **Host:** Apple M3 Pro, macOS 27.2.1, Xcode 27.3, Swift 6.4.4
@@ -44,8 +44,8 @@
 | 7.2 Shear | 7.1 | PASS | `458e8a4` | 256² errors below 0.38% | V7.md | — |
 | 7.3 Couette | 7.1 | PASS | `f0e8a4f` | 64² final L2 0.0306% | V7.md | — |
 | 7.4 Cavity (revision 1) | 7.3 | FAIL | `11b21e1` | Ghia RMS increases; all 17 GPU256 values closer to independent CPU512 than Ghia | V7.md | Historical result retained |
-| 7.4 Cavity (revision 2) | 7.3 | PASS | `4eddf34` | Fresh 128² numerical gate; interior order 2.113, maximum profile RMS 0.000207 | V7.md | Harness only pending 7.7 |
+| 7.4 Cavity (revision 2) | 7.3 | PASS | `4eddf34` | Fresh 128² numerical gate; interior order 2.113, maximum profile RMS 0.000207 | V7.md | Promoted at 128² only |
 | 7.5 Edge velocities | 7.4 | PASS | `ef58e03` | Both schemes, incompatible flux, F1–F5 | `.build/vision/V7/75/` | — |
 | 7.6 Lamb–Oseen | 7.5 | PASS | `e15ab16` | 256² peak error ≤0.547% | V7.md | — |
-| 7.7 Qualification | 7.1–7.6 | PARTIAL | `21f87dc` | Original 4/5 slow; 6/6 F1–F5; three settings promoted | V7.md | Verify cavity session, plot, prediction, restoration and regressions |
+| 7.7 Qualification | 7.1–7.6 | PASS | `482291e` / V7-final | 5/5 slow, 6/6 F1–F5, 121 broader checks; four settings promoted | V7.md | — |
 | 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
