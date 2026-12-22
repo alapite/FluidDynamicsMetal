@@ -80,7 +80,7 @@ The smallest grid still has little room for another overlay. Two other timing ch
 | Suite | Result |
 |---|---|
 | Mac state tests | 89 of 89 passed |
-| Mac interface journeys | 53 of 55 passed on 21 December, 2 BLOCKED because other apps' windows covered an alert. On 22 December a third test also failed, probably because the controls panel covered the canvas; it needs a rerun |
+| Mac interface journeys | All 55 have passed, across several runs. Two were BLOCKED by other apps' windows until a rerun on a clear desktop; a third failed once because the controls panel covered the canvas, and that test was corrected |
 | iPhone and iPad simulator journeys | 34 passed on each; the one skipped journey passed separately with Reduce Motion on |
 | Integration checks | 136 of 136 passed on 22 December |
 | Slow physical qualification | 5 of 5 passed |
