@@ -1222,6 +1222,18 @@ final class HUDUITests: XCTestCase {
         return (selector, panel, scrollView)
     }
 
+    /// The controls panel reopens where it was last left, which can be over the middle of the canvas. Returns a start
+    /// point at mid-height from which a rightward drag of `distance` stays on the wider uncovered side.
+    private func exposedDragStart(on canvas: XCUIElement, beside panel: XCUIElement, distance: CGFloat) -> XCUICoordinate {
+        let frame = canvas.frame, cover = panel.frame
+        let left = frame.minX...max(frame.minX, min(cover.minX, frame.maxX))
+        let right = min(max(cover.maxX, frame.minX), frame.maxX)...frame.maxX
+        let side = right.upperBound - right.lowerBound > left.upperBound - left.lowerBound ? right : left
+        XCTAssertGreaterThan(side.upperBound - side.lowerBound, distance + 40, "The panel leaves no room to drag on the canvas")
+        let x = (side.lowerBound + side.upperBound - distance) / 2
+        return canvas.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x - frame.minX, dy: frame.height / 2))
+    }
+
     private func reveal(_ element: XCUIElement, in scrollView: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing \(element)")
         for _ in 0..<8 where !element.isHittable { scrollView.swipeUp() }
@@ -1388,17 +1400,17 @@ final class HUDUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["--fluid3d-test-failure=volume-target"]
         app.launch()
-        let (selector, _, scrollView) = enterThreeDVolumePanel()
+        let (selector, panel, scrollView) = enterThreeDVolumePanel()
         let display = app.radioGroups["lab.volume.display"]
         reveal(display, in: scrollView)
         display.radioButtons["Volume"].click()
 
         // The first drag casts fewer rays into a reduced target, whose allocation is made to fail once.
         let canvas = app.windows["FluidDynamicsMetalOSX"]
-        let centre = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        centre.click()   // make the canvas window key so the drag reaches it
+        let start = exposedDragStart(on: canvas, beside: panel, distance: 120)
+        start.click()   // make the canvas window key so the drag reaches it
         if !app.dialogs.firstMatch.exists {
-            centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 120, dy: 30)),
+            start.click(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 120, dy: 30)),
                          withVelocity: .slow, thenHoldForDuration: 1)
         }
         let alert = app.dialogs.firstMatch
@@ -1420,9 +1432,9 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(selector.value as? String, "3D Dye Advection", "3D must be retryable after the failure")
         reveal(display, in: scrollView)
         display.radioButtons["Volume"].click()
-        centre.click()   // make the canvas window key so the drag reaches it
+        start.click()   // make the canvas window key so the drag reaches it
         if !app.dialogs.firstMatch.exists {
-            centre.click(forDuration: 0.2, thenDragTo: centre.withOffset(CGVector(dx: 120, dy: 30)),
+            start.click(forDuration: 0.2, thenDragTo: start.withOffset(CGVector(dx: 120, dy: 30)),
                          withVelocity: .slow, thenHoldForDuration: 1)
         }
         XCTAssertFalse(app.dialogs.firstMatch.waitForExistence(timeout: 2), "The retried session drags without failing")
