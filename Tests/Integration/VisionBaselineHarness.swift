@@ -390,6 +390,7 @@ final class BaselineCheck: LabCheck {
                 let visualization = FieldVisualization(metal: metal)
                 let reset = metal.newCommandBuffer()
                 simulation.encodeReset(command: reset, mode: config.mode, adjustment: config.adjustment); finish(reset)
+                markUndrawn(target)
                 var times: [Double] = [], all: [MTLCommandBuffer] = [], inFlight: [MTLCommandBuffer] = []
                 for step in 0..<360 {
                     let command = metal.newCommandBuffer()
@@ -400,7 +401,7 @@ final class BaselineCheck: LabCheck {
                                           mode: config.mode, adjustment: config.adjustment, step: step)
                     visualization.encodePresentation(command: command, simulation: simulation, destination: target, viewport: viewport,
                                                      pointSize: SIMD2(512, 512), mode: config.mode, field: .density, options: DisplayOptions(),
-                                                     style: .plain, lic: nil, contourExtent: 0) {}
+                                                     style: .plain, lic: nil, contourExtent: 0, labOverlay: {})
                     command.commit(); inFlight.append(command)
                     if step >= 60 { all.append(command) }
                     if inFlight.count == 3 {
@@ -419,6 +420,7 @@ final class BaselineCheck: LabCheck {
                 stepMedians.append(sorted[sorted.count / 2]); frameP95.append(sorted[Int(Double(sorted.count) * 0.95)])
                 busy.append(total * 1000 / Double(all.count))
             }
+            requireFieldDrawn(target, config.name)
             let median = stepMedians.sorted()[2]
             out[config.name] = ["medianGPUmsPerStep": median, "runMedians": stepMedians, "p95ms": frameP95.sorted()[2],
                                 "busyMsPerStep": busy.sorted()[2], "peakAllocatedBytes": peak]

@@ -88,7 +88,7 @@ final class GateCheck: LabCheck {
             visualization.encodePresentation(command: command, simulation: simulation, destination: target, viewport: viewport,
                                              pointSize: pointSize, mode: mode, field: field, options: DisplayOptions(arrows: true),
                                              style: configuration == .overlaysEngraved ? .engraved : .plain, lic: lic,
-                                             contourExtent: overlays && lesson == .interactingVortices ? 0.08 : 0) {
+                                             contourExtent: overlays && lesson == .interactingVortices ? 0.08 : 0, labOverlay: {
                 guard overlays else { return }
                 if let grid = simulation.materialGrid {
                     grid.encodeDisplay(command: command, destination: target, viewport: viewport, pointSize: pointSize, selected: SIMD2(3, 3), grid: SIMD2(repeating: Float(self.n)))
@@ -100,7 +100,7 @@ final class GateCheck: LabCheck {
                     tools.loop.encodeGlyph(command: command, destination: target, viewport: viewport, pointSize: pointSize,
                                            circle: LoopPreset.bothCores.circle, grid: Float(self.n), handles: true)
                 }
-            }
+            })
             if overlays {   // the measurements a running lesson publishes (every step here: worst case)
                 if lesson == .interactingVortices {
                     tools.loop.encode(command: command, velocity: simulation.velocity.ping, curl: simulation.finalCurl.ping,
@@ -139,7 +139,9 @@ final class GateCheck: LabCheck {
         var overBudget: [String] = []
         for (lesson, adjustment) in [(ExperimentID.dyeStretching, ExperimentAdjustment.strength(.strong)), (.interactingVortices, .rotation(.same))] {
             for configuration in Configuration.allCases {   // warm-up
+                markUndrawn(target)
                 _ = timedRun(configuration, lesson: lesson, adjustment: adjustment, steps: 600, target: target, tools: tools)
+                requireFieldDrawn(target, "\(lesson.title) · \(configuration.rawValue)")
             }
             var runs: [Configuration: [RunTiming]] = [:]
             let before = device.currentAllocatedSize

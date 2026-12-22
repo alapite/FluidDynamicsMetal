@@ -63,6 +63,28 @@ class LabCheck {
         }
     }
     /// rg16Float texels as (x, y); r32Float texels (pressure) as (value, 0).
+    /// Fills a timing target with a colour no field uses, so `requireFieldDrawn` can tell a drawn frame from a skipped one.
+    func markUndrawn(_ target: MTLTexture) {
+        let pass = MTLRenderPassDescriptor(), command = metal.newCommandBuffer()
+        pass.colorAttachments[0].texture = target; pass.colorAttachments[0].loadAction = .clear; pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(1, 0, 1, 1)
+        command.makeRenderCommandEncoder(descriptor: pass)!.endEncoding(); finish(command)
+    }
+    /// A timed frame must contain the field: a run that skips it is cheaper and makes every ratio against it wrong.
+    func requireFieldDrawn(_ target: MTLTexture, _ what: String) {
+        autoreleasepool {
+            precondition(target.pixelFormat == .bgra8Unorm)
+            let w = target.width, h = target.height, buffer = device.makeBuffer(length: w * h * 4, options: .storageModeShared)!
+            let command = metal.newCommandBuffer(), blit = command.makeBlitCommandEncoder()!
+            blit.copy(from: target, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+                      sourceSize: MTLSize(width: w, height: h, depth: 1), to: buffer, destinationOffset: 0,
+                      destinationBytesPerRow: w * 4, destinationBytesPerImage: w * h * 4)
+            blit.endEncoding(); finish(command)
+            let pixels = buffer.contents().bindMemory(to: UInt32.self, capacity: w * h)
+            let undrawn = (0..<(w * h)).count { pixels[$0] == 0xFFFF00FF }
+            require(undrawn == 0, "\(what): the timed frame never drew the field (\(undrawn) of \(w * h) pixels untouched)")
+        }
+    }
     func read(_ texture: MTLTexture) -> [SIMD2<Float>] {
         let w = texture.width, h = texture.height
         let buffer = device.makeBuffer(length: w * h * 4, options: .storageModeShared)!
