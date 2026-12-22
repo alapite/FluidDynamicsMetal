@@ -55,6 +55,48 @@ Run the Metal regression check after a fresh Mac Debug build. An arm64 build on 
 
 Run build-setting checks with `python3 -m unittest Tests.Integration.test_phase02_settings`. To include bundle installation and launch checks on iPhone and iPad simulators, build both Debug schemes first, then run `python3 -m unittest discover -s Tests/Integration`. Integration checks locate the project and Swift harnesses relative to their own files; they can also be run directly from another working directory.
 
+## Find your way around
+
+| To… | Go to |
+|---|---|
+| Stir freely | **Free Play**, the launch screen |
+| Follow a guided question | The **Experiments** menu, or **Learn** in Free Play |
+| Measure what is on screen | **Investigate** ([views](#explore-learn-and-investigate)) |
+| Compare two runs, prescribe a velocity or use a real viscosity | The matching switches in Free Play. The fluid you stirred waits, paused, and comes back when you close them |
+| See only the fluid | **Hide panels** |
+
+**Pause**, **Step** and **Restart** always act on the experiment on screen. While a physical or prescribed experiment covers Free Play, they never advance the fluid underneath. If you resize the window or rotate the device meanwhile, the fluid moves to the new grid, with a notice, when you return.
+
+### Experiment catalogue
+
+| Experiment | Ends at | Question to test |
+|---|---|---|
+| Free Play | — | What happens to a parcel inside a vortex you made? |
+| Dye carried by a flow | 600 steps | Do a path, a streamline and a streakline agree? |
+| Two interacting vortices | 600 steps | Is fast motion the same as spin? |
+| Stretching dye by stirring | 600 steps | Can a patch lengthen without growing? |
+| Prescribed: rotation, saddle, steady and oscillating double gyre, your own formula | 2π P or 20 P | Can stirring be undone? |
+| Physical: decaying swirl | 1 T | How fast does viscosity remove energy? |
+| Physical: channel flow | 8 T | When does the profile stop changing? |
+| Physical: cylinder, Re 20 or 100 | 6 or 12 T | When does a wake start to swing? |
+| Physical: Kelvin–Helmholtz shear | 1 T | Does sideways motion grow? |
+| Physical: Couette flow | 8 T | How does a moving wall drag fluid along? |
+| Physical: Lamb–Oseen vortex | 1 T | Where does the fastest ring go? |
+| Physical: lid-driven cavity (128² only) | 22 T | Which way does the box turn? |
+| 3D Dye Advection (Mac) | 1,200 steps | When dye leaves the slice, has it disappeared? |
+| 3D Vortex Ring (Mac) | 120 steps | Which way does a ring move? |
+
+### Units
+
+| Where | Length | Time | Notes |
+|---|---|---|---|
+| Free Play, lessons, two-run comparison | cells | steps | A step is not a second. Swirl enhancement and motion damping are numerical controls, not viscosity |
+| Prescribed velocity | formula units | P | No pressure solve |
+| Physical experiments | L | T | Viscosity ν in L²/T; only benchmarked settings are offered |
+| Mac 3D | cube widths or cells | steps | Curl levels are in inverse simulation-time units |
+
+These systems cannot be converted into one another.
+
 ## Learning with the simulation
 
 Launch opens a running **Free Play** canvas with Tuning collapsed. A short demonstration shows two dye strokes curling into a vortex, then holds the final image. With Reduce Motion enabled, the final image appears immediately. Touch or click the canvas to dismiss the demonstration and start with fresh fluid, or choose a simulation control. Drag to add dye and motion. Choose a lesson from the illustrated **Experiments** menu:
@@ -95,7 +137,7 @@ The arrow at the selected cell shows velocity; its length is relative to the spe
 
 Units are solver units: velocity in cells per step, curl and spin per step, cell spacing 1. Positive curl is anticlockwise with y up. Edge cells have no centred stencil, so their curl is shown as unavailable. Inspecting never advances or perturbs the solver: with Inspect on and off, velocity, dye, curl, pressure and particle history are bitwise identical at steps 0, 1, 100 and 600. See `docs/visual-fluid-lab-verification.md`.
 
-These are two-dimensional qualitative demonstrations. Each step solves for pressure with 20 red-black over-relaxation sweeps (40 passes), and passive markers move with the pressure-corrected velocity. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. Physical viscosity, calibrated units, obstacles, and replay remain deferred.
+These are two-dimensional qualitative demonstrations. Each step solves for pressure with 20 red-black over-relaxation sweeps (40 passes), and passive markers move with the pressure-corrected velocity. The counter measures steps, not physical time. Repeatability means matching settings and step counts on the same implementation and device; playback duration depends on render callbacks and GPU load. For a viscosity with units, walls and an obstacle, use the separate [physical experiments](#physical-experiments-how-does-viscosity-change-a-flow); to run a motion backwards, use [prescribed velocity](#prescribed-velocity-can-you-undo-stirring).
 
 ### Quantitative fields and vortex anatomy
 
@@ -309,6 +351,22 @@ For each platform:
 5. On physical iPhone/iPad hardware, check concurrent touches and the two-finger shortcut. Simulator results alone do not establish physical multitouch behaviour.
 
 See [preview and thumbnail regeneration](Tests/Integration/presentation-assets.md) for the capture recipes. The [visual presentation verification report](docs/visual-presentation-verification.md) records the current release checks and captures. See [educational release verification](docs/educational-release-verification.md) for actual environments, measurements, results, and unavailable coverage. macOS 27 testing does not establish macOS 26 runtime behaviour. Mark unavailable hardware checks **NOT TESTED**.
+
+### Verifying the combined laboratory
+
+Build both Debug schemes first. Mac UI tests need an unlocked desktop that nobody is using, with no other window over the app.
+
+```bash
+# Every integration check, including the combined journeys
+python3 -m unittest discover -s Tests/Integration
+# Only the combined journeys: background, covered sessions, rapid changes, GPU refusals and total cost
+python3 -m unittest discover -s Tests/Integration -p test_vision_journeys.py -v
+# Slow physical qualification, about 20 minutes, not part of discovery. The cavity check needs the
+# reference environment described in docs/verification/vision/V7.md
+.build/vision/V7/ref-env/bin/python -m unittest -v Tests.Integration.slow_vision_physical
+```
+
+Run the timing checks (`test_vision_workspace`, `test_vision_baseline`, `test_lab_gate`, `test_lab_volume`) on a machine doing nothing else. `test_tool_overlay_costs` usually just misses its 1.25× limit on the smallest grid on the development M3 Pro (1.20–1.30×); see the V10 record. The iOS Reduce Motion journey is skipped unless that setting is on in the simulator. Results and open items are in the [verification ledger](docs/verification/vision/STATUS.md), the [V10 record](docs/verification/vision/V10.md) and the [latest assessment](docs/visual-fluid-dynamics-assessment-2026-12-21.md). Checks that need people or hardware are in the [human protocol](docs/verification/vision/HUMAN.md).
 
 The production GPU harness loads the freshly built Mac Metal library and compares floating-point state with relative `1e-3` plus absolute `1e-4` tolerance. Under `.build/educational-evidence` it saves hardware timings and captures at steps 0/120/240/600. The `lesson-` captures use the opening presentation, `field-` shows the field alone, and `stress-` enables all overlays. The same test writes a step-240 still and short advection animation under `.build/visual-presentation/after`.
 

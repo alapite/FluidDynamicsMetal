@@ -1,7 +1,9 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V9 complete**, started at pushed `3181278`. Snapshot `$RUN/V9`, patch `$RUN/V9.patch` against `V8`. [V9 evidence and changed paths](V9.md).
+- **Authorized endpoint:** **V10**, reached with one open failure and uncommitted, started at pushed `92c877d`. Snapshot `$RUN/V10`, patch `$RUN/V10.patch` against `V9`. [V10 evidence and changed paths](V10.md).
+- **Correction (V10):** tools-off ratios recorded from V4 to V9 are invalid; the test had stopped drawing the field. Corrected V10 result against V0: at most 1.002×. See [V10](V10.md).
+- **V8 → V9:** snapshot `$RUN/V9`, patch `$RUN/V9.patch` against `V8`. [V9 evidence](V9.md).
 - **V6 → V7:** `$RUN/V7-final.patch` against V6, snapshot `$RUN/V7-final`; original `$RUN/V7.patch` and `$RUN/V7` retained. [V7 evidence](V7.md).
 - **Run directory:** `/Users/abiola/Code/Swift/FluidDynamicsMetal/.build/vision/run.1mDtPu` (recorded in `.build/vision/CURRENT_RUN`)
 - **History:** V0–V1 started at `648a2fd`, committed as `69ad7e4`. V2 resumed at `0f804dd` on `vision-v0-v1`; local implementation and tests `2f26a39` through `8fc6e3b`, exercise and contract `a73d894`.
@@ -12,6 +14,10 @@
 
 | ID | depends | state | HEAD + snapshot ID | checks/results | evidence | next action |
 |---|---|---|---|---|---|---|
+| 10.1 Automated journeys | V1–V9 | PASS (2 Mac UI BLOCKED, environment) | 92c877d + `V10` | New journeys passed on Mac, iPhone and iPad; five defects fixed; every failure in the matrix compared individually | [V10](V10.md), `.build/vision/V10/session/` | — |
+| 10.2 Human evidence | V1 | NOT TESTED | 92c877d + `V10` | Six-task protocol and blank tables ready; no sessions or physical devices | [HUMAN](HUMAN.md) | Recruit participants; run on physical devices |
+| 10.3 Closeout | 10.1 | PASS | 92c877d + `V10` | README, dated assessment and this ledger updated; original assessment unchanged | `docs/visual-fluid-dynamics-assessment-2026-12-21.md` | — |
+| V10 gate | 10.1–10.3 | ACTIVE: one check fails | 92c877d + `V10` | Both builds; 89 state; Mac UI 53/55, 2 BLOCKED; iPhone and iPad 34 + Reduce Motion; integration 135/136; slow 5/5. **Workspace overlay budget at 320×180 fails: 5 of 7 runs over 1.25× (1.203–1.297)**. Fluid Lab gate budget corrected, 3/3 | [V10](V10.md) | Decide: reduce overlay cost or accept the miss |
 | 9.1 Vortex ring | V0 | Focused PASS | df494fc, a30ce79 | 120 steps, +7.675 / −7.369 cells | [V9](V9.md) | Gate regression |
 | 9.2 Curl surface and lighting | V0 | Focused PASS | 9bf5688, e132045, 7016125 | Sphere depth error 0.0772 voxel; rigid curl, clip, opacity and transitions | [V9](V9.md) | Gate regression |
 | V9 gate | 9.1, 9.2 | PASS | d6c48d6 + `V9` | Both builds; 86 state, 7 Mac UI, 32 3D, 1 inspection, 12 volume and 12 baseline/workspace tests passed | [V9](V9.md), `.build/vision/V9/session/` | Stop at V9 |
@@ -55,4 +61,3 @@
 | 7.5 Edge velocities | 7.4 | PASS | `ef58e03` | Both schemes, incompatible flux, F1–F5 | `.build/vision/V7/75/` | — |
 | 7.6 Lamb–Oseen | 7.5 | PASS | `e15ab16` | 256² peak error ≤0.547% | V7.md | — |
 | 7.7 Qualification | 7.1–7.6 | PASS | `482291e` / V7-final | 5/5 slow, 6/6 F1–F5, 121 broader checks; four settings promoted | V7.md | — |
-| 10.2 Human evidence | V1 | NOT TESTED | — | Protocol and blank table prepared; no sessions | `HUMAN.md` | Recruit participants; run on physical devices |
