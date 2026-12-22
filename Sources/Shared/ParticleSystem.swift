@@ -53,14 +53,18 @@ final class ParticleSystem {
         encoder.endEncoding()
     }
     func encodeAdvance(command: MTLCommandBuffer, velocity: MTLTexture) {
+        let encoder = command.makeComputeCommandEncoder()!
+        advance(in: encoder, velocity: velocity)
+        encoder.endEncoding()
+    }
+    /// Reads only `velocity` and writes only its own buffers, so it can share a concurrent encoder with other tracers.
+    func advance(in encoder: MTLComputeCommandEncoder, velocity: MTLTexture) {
         head = (head + 1) % UInt32(Self.historyLength); sampleCount = min(UInt32(Self.historyLength), sampleCount + 1)
         var slot = head
-        let encoder = command.makeComputeCommandEncoder()!
         encoder.setComputePipelineState(advancePipeline)
         encoder.setBuffer(positions, offset: 0, index: 0); encoder.setBuffer(history, offset: 0, index: 1)
         encoder.setBytes(&slot, length: 4, index: 2); encoder.setTexture(velocity, index: 0)
         encoder.dispatchThreads(MTLSize(width: Self.count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        encoder.endEncoding()
     }
     func encodeDisplay(command: MTLCommandBuffer, destination: MTLTexture, viewport: MTLViewport, pointSize: SIMD2<Float>, trails: Bool, sparse: Bool = false) {
         var parameters = SIMD4<Float>(pointSize.x, pointSize.y, Float(head), Float(sampleCount))

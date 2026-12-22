@@ -79,14 +79,18 @@ final class MaterialGrid {
     }
     /// `step` is the step being completed; an escaping node records step + 1.
     func encodeAdvance(command: MTLCommandBuffer, velocity: MTLTexture, step: Int) {
-        var parameters = MaterialGridParams(step: UInt32(max(0, step)))
         let encoder = command.makeComputeCommandEncoder()!
         encoder.label = "Material grid advance"
+        advance(in: encoder, velocity: velocity, step: step)
+        encoder.endEncoding()
+    }
+    func advance(in encoder: MTLComputeCommandEncoder, velocity: MTLTexture, step: Int) {
+        var parameters = MaterialGridParams(step: UInt32(max(0, step)))
         encoder.setComputePipelineState(advancePipeline)
         encoder.setBuffer(nodes, offset: 0, index: 0)
         encoder.setBytes(&parameters, length: MemoryLayout<MaterialGridParams>.stride, index: 1)
         encoder.setTexture(velocity, index: 0)
-        dispatch(encoder); encoder.endEncoding()
+        dispatch(encoder)
     }
     /// Copies every node into `buffer` at `offset` for a bounded asynchronous readback.
     func encodeCopy(command: MTLCommandBuffer, to buffer: MTLBuffer, offset: Int) {

@@ -812,6 +812,9 @@ final class Renderer: NSObject, MTKViewDelegate {
         var quantitative: (() -> Void)?
         let combineLines = state.quantitativeDisplay && !state.displayOptions.particles && !state.displayOptions.arrows
             && state.field != .velocity && !state.showsStartingOutline
+        // The streamline walk is serial and slow. When this command traces one, only the flow lines wait for it: the
+        // field and material grid draw meanwhile, and everything above them follows in a second pass, in the same order.
+        let linesFollow = combineLines && state.showsPaths && state.paths.showsStreamline && tracedCommand === command
         if state.displaysInks, let pair = inkPair {
             quantitative = { [self] in
                 pair.present(command,simulation:simulation,destination:destination,viewport:viewport,
@@ -825,7 +828,7 @@ final class Renderer: NSObject, MTKViewDelegate {
                                   destination: destination, viewport: viewport, index: index, scale: settings.scales[index],
                                   contours: settings.contours, paused: paused,
                                   trace: trace,
-                                  lines: combineLines ? { self.drawLabLines(in:$0,pointSize:pointSize) } : nil) { [weak self] sample in
+                                  lines: combineLines ? { self.drawLabLines(in:$0,pointSize:pointSize,above:!linesFollow) } : nil) { [weak self] sample in
                     guard let self, let view, self.scientific === scientific, self.state.science.enabled else { return }
                     let previous = self.state.science
                     self.state.publishScience(sample?.peak,truncated: sample?.truncated ?? false,id: id)
@@ -844,9 +847,9 @@ final class Renderer: NSObject, MTKViewDelegate {
                                          scaleLocks: probeScaleLocks, probeGlyphs: probeGlyphs() + seedGlyphs(),
                                          style: state.style == .engraved && lic == nil ? .plain : state.style, lic: lic,
                                          contourExtent: contourExtent, quantitative: quantitative) { [self] in
-            if !combineLines && labToolsShown {
+            if (!combineLines || linesFollow) && labToolsShown {
                 let lines = FieldVisualization.encoder(command:command,destination:destination,viewport:viewport,load:.load)
-                drawLabLines(in:lines,pointSize:pointSize)
+                drawLabLines(in:lines,pointSize:pointSize,grid:!linesFollow)
                 lines.endEncoding()
             }
         }
@@ -1842,15 +1845,17 @@ final class Renderer: NSObject, MTKViewDelegate {
         if state.acceptLoop(value, id: id) { publishLabResult(step: id.step) }
         retryLabIfNeeded()
     }
-    private func drawLabLines(in lines: MTLRenderCommandEncoder, pointSize: SIMD2<Float>) {
+    /// `grid` draws the material grid; `above` draws the flow lines and loop that lie over it.
+    private func drawLabLines(in lines: MTLRenderCommandEncoder, pointSize: SIMD2<Float>, grid: Bool = true, above: Bool = true) {
         guard let simulation, labToolsShown else { return }
         let geometry = simulation.geometry
         // Share tile storage across all line layers instead of loading and
         // storing the entire presentation target for each instrument.
-        if state.showsGrid, let materialGrid = simulation.materialGrid {
+        if grid, state.showsGrid, let materialGrid = simulation.materialGrid {
             materialGrid.draw(in: lines, pointSize: pointSize,
                                        selected: state.shape.cell, grid: geometry.size)
         }
+        guard above else { return }
         if state.showsPaths, let tools = labTools, let tracer = simulation.seedTracer {
             tools.flowLines.draw(in: lines, pointSize: pointSize,
                                           tracer: tracer, streamline: state.paths.showsStreamline, trail: state.paths.showsTrail,

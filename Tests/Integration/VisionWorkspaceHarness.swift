@@ -546,11 +546,14 @@ final class WorkspaceCheck: LabCheck {
                                    destination:target,viewport:viewport,index:0,scale:ScientificScale(),contours:true,paused:false,
                                    lines: { lines in
                         simulation.materialGrid!.draw(in:lines,pointSize:SIMD2(512,512),selected:MaterialLattice.defaultCell,grid:geometry.size)
-                        tools.flowLines.draw(in:lines,pointSize:SIMD2(512,512),tracer:simulation.seedTracer!,streamline:true,trail:true,streak:true)
-                        tools.circulation.drawPolygon(polygon,in:lines,pointSize:SIMD2(512,512),geometry:geometry)
                     }) {
                         if $0 == nil { fatalError("timed field maximum") }
                     }
+                    // As in Renderer.render: a traced streamline and the lines above it follow in a second pass.
+                    let above = FieldVisualization.encoder(command:command,destination:target,viewport:viewport,load:.load)
+                    tools.flowLines.draw(in:above,pointSize:SIMD2(512,512),tracer:simulation.seedTracer!,streamline:true,trail:true,streak:true)
+                    tools.circulation.drawPolygon(polygon,in:above,pointSize:SIMD2(512,512),geometry:geometry)
+                    above.endEncoding()
                 } else {
                     visualization.encodePresentation(command: command, simulation: simulation, destination: target, viewport: viewport,
                                                      pointSize: SIMD2(512, 512), mode: config.mode, field: .density, options: DisplayOptions())

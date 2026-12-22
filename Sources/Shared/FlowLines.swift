@@ -25,6 +25,10 @@ final class Streakline {
     }
     func advance(_ command: MTLCommandBuffer, _ velocity: MTLTexture?) {
         guard let encoder = command.makeComputeCommandEncoder() else { return }
+        advance(in: encoder, velocity)
+        encoder.endEncoding()
+    }
+    func advance(in encoder: MTLComputeCommandEncoder, _ velocity: MTLTexture?) {
         var source = seed, slot = UInt32(next)
         count = min(Self.capacity, count + 1)
         next = (next + 1) % Self.capacity
@@ -35,7 +39,6 @@ final class Streakline {
         encoder.setTexture(velocity, index: 0)
         encoder.dispatchThreads(MTLSize(width: count, height: 1, depth: 1),
                                 threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
-        encoder.endEncoding()
     }
 }
 
@@ -96,15 +99,18 @@ final class SeedTracer {
         encoder.endEncoding()
     }
     func encodeAdvance(command: MTLCommandBuffer, velocity: MTLTexture) {
-        streak?.advance(command, velocity)
-        var capacity = UInt32(FlowLineLimits.trailCapacity)
         let encoder = command.makeComputeCommandEncoder()!
         encoder.label = "Seed tracer advance"
+        advance(in: encoder, velocity: velocity)
+        encoder.endEncoding()
+    }
+    func advance(in encoder: MTLComputeCommandEncoder, velocity: MTLTexture) {
+        streak?.advance(in: encoder, velocity)
+        var capacity = UInt32(FlowLineLimits.trailCapacity)
         encoder.setComputePipelineState(advancePipeline)
         encoder.setBuffer(state, offset: 0, index: 0); encoder.setBuffer(history, offset: 0, index: 1)
         encoder.setBytes(&capacity, length: 4, index: 2); encoder.setTexture(velocity, index: 0)
         encoder.dispatchThreads(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-        encoder.endEncoding()
     }
 }
 

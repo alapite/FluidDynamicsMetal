@@ -282,9 +282,14 @@ final class FluidSimulation {
         trace?.record(.corrected, from: velocity.ping, command: command)
         // Passive markers, the material grid and the seed trail move with the pressure-corrected
         // velocity, the most nearly divergence-free field of the step.
-        particles.encodeAdvance(command: command, velocity: velocity.ping)
-        materialGrid?.encodeAdvance(command: command, velocity: velocity.ping, step: step)
-        seedTracer?.encodeAdvance(command: command, velocity: velocity.ping)
+        // They share one concurrent encoder: each only reads that velocity and writes its own buffers, and on a small
+        // grid the idle gaps between separate encoders cost more than the work in them.
+        let tracers = command.makeComputeCommandEncoder(dispatchType: .concurrent)!
+        tracers.label = "Tracer advance"
+        particles.advance(in: tracers, velocity: velocity.ping)
+        materialGrid?.advance(in: tracers, velocity: velocity.ping, step: step)
+        seedTracer?.advance(in: tracers, velocity: velocity.ping)
+        tracers.endEncoding()
         encodeFinalCurl(command: command, data: data)
     }
     /// Creates the material grid on first use. Nil when the policy refuses or the buffer cannot be allocated; then
