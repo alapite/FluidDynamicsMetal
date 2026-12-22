@@ -1,7 +1,7 @@
 # Visual fluid gap closure — verification ledger
 
 - **Plan:** `docs/plans/2026-12-19-visual-fluid-gap-closure.md`
-- **Authorized endpoint:** **V10**, reached with one open failure and uncommitted, started at pushed `92c877d`. Snapshot `$RUN/V10`, patch `$RUN/V10.patch` against `V9`. [V10 evidence and changed paths](V10.md).
+- **Authorized endpoint:** **V10**, started at pushed `92c877d`, committed as `80c8fea` to `577c956`. Its overlay failure was fixed on 22 December; one Mac UI test needs a rerun. Snapshot `$RUN/V10`, patch `$RUN/V10.patch` against `V9`. [V10 evidence and changed paths](V10.md).
 - **Correction (V10):** tools-off ratios recorded from V4 to V9 are invalid; the test had stopped drawing the field. Corrected V10 result against V0: at most 1.002×. See [V10](V10.md).
 - **V8 → V9:** snapshot `$RUN/V9`, patch `$RUN/V9.patch` against `V8`. [V9 evidence](V9.md).
 - **V6 → V7:** `$RUN/V7-final.patch` against V6, snapshot `$RUN/V7-final`; original `$RUN/V7.patch` and `$RUN/V7` retained. [V7 evidence](V7.md).
@@ -17,7 +17,8 @@
 | 10.1 Automated journeys | V1–V9 | PASS (2 Mac UI BLOCKED, environment) | 92c877d + `V10` | New journeys passed on Mac, iPhone and iPad; five defects fixed; every failure in the matrix compared individually | [V10](V10.md), `.build/vision/V10/session/` | — |
 | 10.2 Human evidence | V1 | NOT TESTED | 92c877d + `V10` | Six-task protocol and blank tables ready; no sessions or physical devices | [HUMAN](HUMAN.md) | Recruit participants; run on physical devices |
 | 10.3 Closeout | 10.1 | PASS | 92c877d + `V10` | README, dated assessment and this ledger updated; original assessment unchanged | `docs/visual-fluid-dynamics-assessment-2026-12-21.md` | — |
-| V10 gate | 10.1–10.3 | ACTIVE: one check fails | 92c877d + `V10` | Both builds; 89 state; Mac UI 53/55, 2 BLOCKED; iPhone and iPad 34 + Reduce Motion; integration 135/136; slow 5/5. **Workspace overlay budget at 320×180 fails: 5 of 7 runs over 1.25× (1.203–1.297)**. Fluid Lab gate budget corrected, 3/3 | [V10](V10.md) | Decide: reduce overlay cost or accept the miss |
+| V10 follow-up: overlay cost | V10 | PASS | 577c956 + follow-up change | 320×180 all tools on: 7 of 7 runs under 1.25× (1.115–1.205). Pixels and state identical in 36 combinations; integration 136/136; 89 state; iPhone and iPad 34 each | [V10](V10.md#follow-up-22-december-overlay-cost-reduced), `.build/vision/overlay/session/` | — |
+| V10 gate | 10.1–10.3 | ACTIVE: one Mac UI rerun due | 92c877d + `V10` | Both builds; 89 state; Mac UI 53/55, 2 BLOCKED; iPhone and iPad 34 + Reduce Motion; integration 135/136; slow 5/5. At V10 the 320×180 overlay budget failed 5 of 7 runs (1.203–1.297×); fixed in the follow-up. Fluid Lab gate budget corrected, 3/3. **Follow-up Mac UI 52/55: 2 BLOCKED, and the volume reduced-target alert test FAILED** with the controls panel over its drag point | [V10](V10.md) | Rerun that test on an unlocked desktop |
 | 9.1 Vortex ring | V0 | Focused PASS | df494fc, a30ce79 | 120 steps, +7.675 / −7.369 cells | [V9](V9.md) | Gate regression |
 | 9.2 Curl surface and lighting | V0 | Focused PASS | 9bf5688, e132045, 7016125 | Sphere depth error 0.0772 voxel; rigid curl, clip, opacity and transitions | [V9](V9.md) | Gate regression |
 | V9 gate | 9.1, 9.2 | PASS | d6c48d6 + `V9` | Both builds; 86 state, 7 Mac UI, 32 3D, 1 inspection, 12 volume and 12 baseline/workspace tests passed | [V9](V9.md), `.build/vision/V9/session/` | Stop at V9 |

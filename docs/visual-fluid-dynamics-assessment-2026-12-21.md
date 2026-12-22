@@ -1,6 +1,6 @@
 # FluidDynamicsMetal: how closely does the app match the vision now?
 
-**Assessment date:** 21 December 2026 · **Revision:** `92c877d` plus the uncommitted V10 changes listed in [V10](verification/vision/V10.md)
+**Assessment date:** 21 December 2026 · **Revision:** `92c877d` plus the V10 changes listed in [V10](verification/vision/V10.md) · **Updated:** 22 December 2026, after the overlay cost was reduced
 
 **Compared with:** the [assessment of 19 December](visual-fluid-dynamics-assessment.md) (revision `7787ab2`), which is kept unchanged, and the design report [Seeing the mathematics of fluid dynamics](visual-fluid-dynamics.html)
 
@@ -11,7 +11,7 @@ The main gap in the first assessment is closed. A learner can stir a vortex in F
 Every one of the ten priorities gained the capability the first assessment asked for. All six missing experiments now exist. Three limits remain:
 
 - **Nobody has tried it.** No learner session, physical iPhone or iPad, real VoiceOver or macOS 26 check has been run. The [protocol](verification/vision/HUMAN.md) is ready and its results table is empty.
-- **Overlay cost is at its limit on the smallest grid** and usually just over it. See [Performance](#performance).
+- **Overlay cost has little room on the smallest grid**, though it is now within its limit. See [Performance](#performance).
 - **Some claims are deliberately narrow.** Physical experiments offer only benchmarked settings, and 3D stays Mac-only.
 
 This document gives no coverage percentages. The earlier ones were judgements, and a new set would look like a measurement. The table below lists what can be checked instead.
@@ -65,28 +65,28 @@ The V10 journeys found defects that single-tool tests had missed. All are fixed 
 
 On an M3 Pro, with instruments off, the app costs the same as before this work: 0.997 to 1.002 times the original GPU time. Combining instruments took at most 2.9 ms per step and a mirrored pair 5.0 ms, against a 16.7 ms frame at 60 Hz.
 
-**One overlay budget is not reliably met.** Overlays should cost at most 1.25 times the same view without them.
+**All overlay budgets are now met.** Overlays should cost at most 1.25 times the same view without them. On 21 December the smallest grid usually missed this, at 1.20 to 1.30×; it was fixed the next day without changing the picture or the limit.
 
 | Check | Result | State |
 |---|---|---|
-| Workspace instruments, smallest grid (320×180) | 1.20 to 1.30× over seven runs; five were over | **Fails** |
-| Workspace instruments, other grids | 0.76× and 1.16× | Passes |
+| Workspace instruments, smallest grid (320×180) | 1.12 to 1.21× over seven runs | Passes |
+| Workspace instruments, other grids | 0.74 to 0.76× and 1.10 to 1.13× | Passes |
 | Fluid Lab gate, both lessons | 1.06 to 1.14× over three runs | Passes |
 
-The miss is small in time, about 0.3 ms per step, but it leaves no room for another overlay. Two other timing checks had stopped drawing the fluid since stage V4 because of a mistake in the tests. They are corrected and now refuse to time an undrawn frame. The [V10 record](verification/vision/V10.md) explains this and which earlier figures it invalidates.
+The smallest grid still has little room for another overlay. Two other timing checks had stopped drawing the fluid since stage V4 because of a mistake in the tests. They are corrected and now refuse to time an undrawn frame. The [V10 record](verification/vision/V10.md) explains this and which earlier figures it invalidates.
 
 ## Verification
 
 | Suite | Result |
 |---|---|
 | Mac state tests | 89 of 89 passed |
-| Mac interface journeys | 53 of 55 passed; 2 BLOCKED because other apps' windows covered an alert |
+| Mac interface journeys | 53 of 55 passed on 21 December, 2 BLOCKED because other apps' windows covered an alert. On 22 December a third test also failed, probably because the controls panel covered the canvas; it needs a rerun |
 | iPhone and iPad simulator journeys | 34 passed on each; the one skipped journey passed separately with Reduce Motion on |
-| Integration checks | 135 of 136 passed after individual reruns; the overlay budget above still fails |
+| Integration checks | 136 of 136 passed on 22 December |
 | Slow physical qualification | 5 of 5 passed |
 | Original scenario hashes | All unchanged |
 
-The first full integration pass had three failures: the overlay check above, a timing check that was measuring the wrong picture, and a timing assumption in a new test. The last two are corrected. The [V10 record](verification/vision/V10.md) keeps all of them.
+The first full integration pass had three failures: the overlay check above, a timing check that was measuring the wrong picture, and a timing assumption in a new test. All three are now corrected. The [V10 record](verification/vision/V10.md) keeps all of them.
 
 ## What stays switched off or limited
 
@@ -111,4 +111,4 @@ The first full integration pass had three failures: the overlay check above, a t
 
 1. **Watch five people use it** before adding any control. The app now has many instruments, and whether learners can find them is the largest unknown.
 2. **Check it on a real iPhone, iPad and macOS 26 Mac.**
-3. **Bring the overlay cost back under its limit** on small grids before adding another overlay.
+3. **Measure the smallest grid again** before adding another overlay; it has the least room.
