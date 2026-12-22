@@ -244,6 +244,8 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         hidePanelsButton.showsLargeContentViewer = true; hidePanelsButton.largeContentTitle = "Hide panels"
         experimentSelector.setContentHuggingPriority(.defaultLow, for: .horizontal)
         experimentSelector.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // The experiment title gets the spare width, never the icon.
+        hidePanelsButton.widthAnchor.constraint(lessThanOrEqualToConstant: 60).isActive = true
         selectorRow.axis = .horizontal; selectorRow.spacing = 6; selectorRow.alignment = .center
         for view in [experimentSelector, viewMenuButton, hidePanelsButton] { selectorRow.addArrangedSubview(view) }
         equation.accessibilityIdentifier = "vision.workspace.equation"
@@ -284,7 +286,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
             let name = UILabel(); label(name, title)
             let toggle = UISwitch(); toggle.tag = index; toggle.accessibilityLabel = title; toggle.accessibilityIdentifier = "overlay.\(index)"
             toggle.addTarget(self, action: #selector(changeOverlay), for: .valueChanged); overlaySwitches.append(toggle)
-            let row = UIStackView(arrangedSubviews: [name, toggle]); row.alignment = .center; row.spacing = 8
+            let row = UIStackView(arrangedSubviews: [name, toggle]); row.keepSwitchWhole(toggle)
             row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true; bodyStack.addArrangedSubview(row)
         }
         let trailsHint = UILabel(); label(trailsHint, LearningCopy.trails, style: .caption1); bodyStack.addArrangedSubview(trailsHint)
@@ -348,7 +350,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         let name = UILabel(); label(name, title)
         toggle.accessibilityLabel = title; toggle.accessibilityIdentifier = id
         toggle.addTarget(self, action: action, for: .valueChanged)
-        let row = UIStackView(arrangedSubviews: [name, toggle]); row.alignment = .center; row.spacing = 8
+        let row = UIStackView(arrangedSubviews: [name, toggle]); row.keepSwitchWhole(toggle)
         row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         return row
     }
@@ -507,8 +509,24 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
 
     @objc private func updateTextSize() { refreshControls() }
 
+    /// On a phone with large text the view choice becomes an icon, so the experiment title keeps readable lines
+    /// and the instruments keep room to scroll. VoiceOver hears the same label and value.
+    private func refreshViewButton() {
+        let view = renderer.state.workspaceView
+        let phone = traitCollection.verticalSizeClass == .compact || traitCollection.horizontalSizeClass == .compact
+        let compact = phone && traitCollection.preferredContentSizeCategory > .extraLarge
+        let title = compact ? nil : view.title + "\u{00A0}▾"
+        // Layout calls this, and writing a configuration asks for layout again: write only a change.
+        guard viewMenuButton.configuration?.title != title || viewMenuButton.largeContentTitle != view.title else { return }
+        viewMenuButton.configuration?.title = title; viewMenuButton.setTitle(title, for: .normal)
+        let icon = [WorkspaceView.explore: "hand.draw", .learn: "questionmark.circle", .investigate: "magnifyingglass"][view]!
+        viewMenuButton.configuration?.image = compact ? UIImage(systemName: icon) : nil
+        viewMenuButton.showsLargeContentViewer = compact; viewMenuButton.largeContentTitle = view.title
+    }
+
     private func updateControlLayout() {
         guard renderer != nil else { return }
+        refreshViewButton()
         let safe = metalView.safeAreaLayoutGuide.layoutFrame
         guard safe.width > 32, safe.height > 32 else { return }
         let text = LabPanelModel.wideEquation(renderer.state, width: safe.width)
@@ -529,7 +547,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
             // Hide panels: only the toolbar (transport, view choice, Show panels) stays over the canvas.
             height = min(safe.height - 32, pinnedHeight + 24)
         } else if lesson {
-            height = landscape ? safe.height - 32 : min(safe.height * 0.6, max(safe.height * 0.4, pinnedHeight + 72))
+            height = landscape ? safe.height - 32 : min(safe.height * 0.6, max(safe.height * 0.4, pinnedHeight + (traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 140 : 72)))
         } else { height = min(safe.height - 32, max(pinnedHeight + 100, safe.height * 0.65)) }
         hudHeight?.constant = height
         let available = landscape
@@ -580,9 +598,9 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         if pauseButton.accessibilityLabel != pauseLabel { pauseButton.accessibilityLabel = pauseLabel }
         if pauseButton.isEnabled == state.transportFinished { pauseButton.isEnabled = !state.transportFinished }
         if stepButton.isEnabled != state.transportCanStep { stepButton.isEnabled = state.transportCanStep }
-        let restartTitle = state.mode == .freePlay && !state.prescribed.shows ? "Reset fluid" : "Restart"
+        let restartTitle = state.transportResetsFluid ? "Reset fluid" : "Restart"
         if restartButton.title(for: .normal) != restartTitle { restartButton.setTitle(restartTitle, for: .normal) }
-        let restartLabel = state.mode == .freePlay && !state.prescribed.shows ? "Reset fluid" : "Restart experiment"
+        let restartLabel = state.transportResetsFluid ? "Reset fluid" : "Restart experiment"
         if restartButton.accessibilityLabel != restartLabel { restartButton.accessibilityLabel = restartLabel }
         if lastComplete != state.complete { lastComplete = state.complete; updateControlLayout() }
     }
@@ -611,7 +629,7 @@ class RenderViewController: UIViewController, UIGestureRecognizerDelegate {
         }
         refreshTransport()
         let state = renderer.state
-        viewMenuButton.setTitle(state.workspaceView.title + "\u{00A0}▾", for: .normal)
+        refreshViewButton()
         viewMenuButton.accessibilityValue = state.workspaceView.title
         viewMenuButton.accessibilityHint = WorkspaceView.allCases.map(\.help).joined(separator: " ")
         viewMenuButton.isHidden = state.mode.is3D

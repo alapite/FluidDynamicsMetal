@@ -231,7 +231,10 @@ final class Renderer: NSObject, MTKViewDelegate {
         metalView.preferredFramesPerSecond = 60
         replaceSimulation(reset: true)
     }
-    func nextSlab() { state.nextField(); redrawIfPaused(); stateDidChange?() }
+    func nextSlab() {
+        guard !state.prescribed.shows, !state.showsPhysical else { return }   // the fluid's field is not on screen
+        state.nextField(); redrawIfPaused(); stateDidChange?()
+    }
     func selectField(_ field: DisplayField) { state.selectField(field); redrawIfPaused(); stateDidChange?() }
     func setDisplayOptions(_ options: DisplayOptions) { state.setDisplayOptions(options); redrawIfPaused(); stateDidChange?() }
     func setStartingOutline(_ enabled: Bool) {
@@ -280,6 +283,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     func togglePause() {
         if state.prescribed.shows { prescribedAction("run"); return }
+        if state.showsPhysical { setPhysicalRunning(!state.physical.running); return }
         state.togglePause()
         clearInput()
         updateScheduling()
@@ -344,6 +348,7 @@ final class Renderer: NSObject, MTKViewDelegate {
             return
         }
         if state.prescribed.shows { prescribedAction("reset"); return }
+        if state.showsPhysical { restartPhysical(); return }
         if state.mode.is3D {
             transitionTo3D(state.mode, intent: .restart)
             return
@@ -356,6 +361,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     }
     func requestSingleStep() {
         if state.prescribed.shows { prescribedAction("step"); return }
+        if state.showsPhysical { stepPhysical(); return }
         guard state.requestSingleStep() else { return }
         scheduleStepDrain()
     }
@@ -1011,6 +1017,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     func closePrescribed() {
         rootTask?.cancel(); rootTask = nil
         prescribedCanvas = nil; prescribedRun = nil; state.prescribed = PrescribedLab()
+        if state.mode == .freePlay { replaceSimulation(reset: false) }   // a resize or rotation while Free Play was covered
         updateScheduling(); redrawIfPaused(); stateDidChange?()
     }
     func editExpression(_ id: String, _ value: String) {

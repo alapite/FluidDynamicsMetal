@@ -150,8 +150,21 @@ final class HUDUITests: XCTestCase {
         app.buttons["experimentSelector"].tap()
         let lesson = app.buttons[title]
         let menu = app.collectionViews.firstMatch
-        for _ in 0..<5 where !lesson.isHittable && menu.exists { menu.swipeUp() }
-        XCTAssertTrue(lesson.isHittable, "\(title) must be reachable in the experiment menu")
+        XCTAssertTrue(lesson.waitForExistence(timeout: 5) || menu.exists)
+        // At large text sizes the menu scrolls and one swipe can pass an item: drag it to the middle of the visible part.
+        for _ in 0..<10 where menu.exists {
+            let visible = menu.frame.intersection(app.frame)
+            guard lesson.exists else { menu.swipeUp(velocity: .slow); continue }
+            let offset = visible.midY - lesson.frame.midY
+            if lesson.isEnabled, visible.insetBy(dx: 0, dy: -1).contains(lesson.frame) || abs(offset) < visible.height / 6 { break }
+            let start = menu.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: menu.frame.width / 2, dy: visible.midY - menu.frame.minY))
+            let distance = max(-visible.height * 0.4, min(visible.height * 0.4, offset)), before = lesson.frame.midY
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: 250, thenHoldForDuration: 0.1)
+            if menu.exists, lesson.exists, abs(lesson.frame.midY - before) < 1 { break } // the end of the menu
+        }
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: lesson)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed, "\(title) must be reachable in the experiment menu")
         lesson.tap()
         XCTAssertTrue(app.staticTexts["Step 0"].waitForExistence(timeout: 5))
     }
@@ -605,6 +618,139 @@ final class HUDUITests: XCTestCase {
         waitForLabel("lab.compare.readout", containing: "Step 0 (latest")
         tap(app.switches["lab.compare.show"])
         XCTAssertTrue(app.switches["lab.loop.show"].waitForExistence(timeout: 5), "Tools return after the comparison")
+    }
+
+    // MARK: V10 — combined laboratory
+
+    /// The number after `prefix` in a readout, such as the ∮ of a polygon.
+    private func value(after prefix: String, in id: String) -> Double? {
+        guard let tail = app.staticTexts[id].label.components(separatedBy: prefix).dropFirst().first else { return nil }
+        return Double(tail.replacingOccurrences(of: "−", with: "-").prefix { "-0123456789.".contains($0) })
+    }
+    private func pressureRange() -> String? {
+        app.staticTexts["vision.fields.legend"].label.components(separatedBy: ": ").dropFirst().first?.components(separatedBy: " pressure").first
+    }
+
+    /// Probe, magnifier, polygon cancellation and locked pressure contours share one step of one scene.
+    func testInstrumentsAgreeOnOneSharedStep() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.buttons["experimentAdjustment"]); app.buttons["Opposite rotation"].tap()
+        tap(app.switches["lab.probe.inspect"]); tap(app.buttons["lab.probe.core"])
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        tap(app.switches["lab.loop.show"]); tap(app.switches["vision.polygon.show"]); tap(app.buttons["vision.polygon.rectangle"])
+        waitForLabel("vision.polygon.result", containing: "Step 0")
+        XCTAssertLessThan(abs(value(after: "∮ u·dl = ", in: "vision.polygon.result") ?? .infinity), 1,
+                          "Opposite cores cancel: \(app.staticTexts["vision.polygon.result"].label)")
+        app.buttons["transport.step"].tap()
+        tap(app.switches["vision.fields.show"]); tap(app.buttons["vision.fields.quantity.1"])
+        waitForLabel("vision.fields.legend", containing: "Step 1: ")
+        waitForLabel("vision.fields.legend", containing: "positive solid, negative dashed")
+        let range = app.segmentedControls["vision.fields.range"]
+        reveal(range); range.buttons["Lock"].tap()
+        waitForLabel("vision.fields.legend", containing: "Step 1: ")
+        let locked = pressureRange()
+        XCTAssertNotNil(locked)
+        steps(3)
+        waitForLabel("vision.fields.legend", containing: "Step 4: ")
+        XCTAssertEqual(pressureRange(), locked, "A locked pressure scale keeps its range as the field changes")
+        waitForLabel("vision.polygon.result", containing: "Step 4")
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 4")
+        shot("v10-shared-step")
+    }
+
+    /// The pinned transport drives the experiment on screen; Free Play waits, and a rotation meanwhile is applied to it.
+    func testCoveringSessionsHoldFreePlayThroughTransportAndRotation() {
+        rotate(to: .portrait)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        app.buttons["transport.pause"].tap()
+        chooseView("Investigate")
+        tap(app.switches["lab.grid.show"])
+        waitForLabel("lab.grid.readout", containing: "A/A₀ = 1.000")
+        let held = app.staticTexts["stepCount"].label
+        tap(app.switches["lab.physical.show"])
+        waitForLabel("lab.physical.readout", containing: "0 steps")
+        XCTAssertEqual(app.buttons["transport.restart"].label, "Restart experiment")
+        app.buttons["transport.step"].tap()
+        waitForLabel("lab.physical.readout", containing: "1 step ·")
+        app.buttons["transport.pause"].tap()
+        waitForLabel("lab.physical.readout", containing: "Finished at the verified end time", timeout: 90)
+        XCTAssertFalse(app.buttons["transport.pause"].isEnabled || app.buttons["transport.step"].isEnabled, "A finished run offers only Restart")
+        app.buttons["transport.restart"].tap()
+        waitForLabel("lab.physical.readout", containing: "0 steps")
+        tap(app.switches["lab.physical.show"])
+        XCTAssertEqual(app.staticTexts["stepCount"].label, held, "The physical transport never touched Free Play")
+        tap(app.buttons["vision.prescribed.open"])
+        waitForLabel("vision.prescribed.roots", containing: "centre")
+        app.buttons["transport.step"].tap()
+        waitForLabel("vision.prescribed.clock", containing: "0.0083")
+        rotate(to: .landscapeLeft)
+        tap(app.buttons["vision.prescribed.close"])
+        XCTAssertEqual(app.staticTexts["stepCount"].label, held)
+        waitForLabel("vision.input.notice", containing: "Grid resized to")
+        waitForLabel("lab.grid.readout", containing: "A/A₀ = 1.000")
+        steps(1)
+        shot("v10-covered-rotation")
+    }
+
+    func testBackgroundHoldsThePausedInvestigation() {
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        chooseLesson("Two interacting vortices")
+        tap(app.switches["lab.probe.inspect"]); tap(app.buttons["lab.probe.core"])
+        steps(2)
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 2")
+        let reading = app.staticTexts["lab.probe.readout"].label
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertEqual(app.staticTexts["stepCount"].label, "Step 2")
+        waitForLabel("lab.probe.readout", containing: "cell (89, 127) · step 2")
+        XCTAssertEqual(app.staticTexts["lab.probe.readout"].label, reading, "The reading survives the background unchanged")
+        steps(1)
+        waitForLabel("lab.probe.readout", containing: "step 3")
+    }
+
+    /// At the largest text size the pinned controls stay usable and every instrument is reachable by scrolling.
+    func testLargeTextKeepsInstrumentsReachable() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(app.buttons["experimentSelector"].waitForExistence(timeout: 15))
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            rotate(to: orientation)
+            chooseLesson("Two interacting vortices")
+            for id in ["transport.pause", "transport.step", "transport.restart", "vision.view", "vision.panels.hide"] {
+                XCTAssertTrue(app.buttons[id].isHittable, "\(id) must stay reachable in \(orientation.rawValue)")
+            }
+            tap(app.switches["lab.probe.inspect"])
+            XCTAssertEqual(app.switches["lab.probe.inspect"].value as? String, "1")
+            let body = app.scrollViews["controlsBody"].frame, grid = app.switches["lab.grid.show"]
+            XCTAssertGreaterThan(body.height, 80, "The instruments need room to scroll at the largest text size")
+            tap(grid)
+            XCTAssertGreaterThan(grid.frame.width, 50, "A long label must not squeeze its switch")
+            XCTAssertLessThanOrEqual(grid.frame.maxX, body.maxX + 0.5, "The switch must not be clipped")
+            waitForLabel("lab.grid.readout", containing: "A/A₀ = 1.000")
+            app.buttons["vision.panels.hide"].tap()
+            XCTAssertFalse(app.switches["lab.grid.show"].isHittable)
+            XCTAssertTrue(app.buttons["transport.step"].isHittable && app.buttons["vision.panels.hide"].isHittable)
+            app.buttons["vision.panels.hide"].tap()
+            shot("v10-large-text-\(orientation.rawValue)")
+        }
+    }
+
+    /// Runs only when the simulator's Reduce Motion setting is on.
+    func testReduceMotionKeepsEngravingPausedOnly() throws {
+        try XCTSkipUnless(UIAccessibility.isReduceMotionEnabled, "Turn on Reduce Motion in the simulator to run this journey")
+        XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout: 15))
+        chooseView("Investigate")
+        let style = app.segmentedControls["lab.style.choice"]
+        reveal(style); style.buttons["Engraved"].tap()
+        waitForLabel("vision.lic.quality", containing: "Reduce Motion is on")
+        app.buttons["transport.pause"].tap()
+        waitForLabel("vision.lic.quality", containing: "Paused · full quality")
     }
 
     func testEveryLessonWorkflowAndSquareLayout() {

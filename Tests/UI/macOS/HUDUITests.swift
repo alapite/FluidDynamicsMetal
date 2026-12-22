@@ -2146,6 +2146,127 @@ final class HUDUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["stepCount"].value as? String, "Step 0")
     }
 
+    // MARK: V10 — combined laboratory
+
+    /// The number after `prefix` in a readout, such as the ∮ of a polygon.
+    private func value(after prefix: String, in id: String) -> Double? {
+        guard let tail = readout(id).components(separatedBy: prefix).dropFirst().first else { return nil }
+        return Double(tail.replacingOccurrences(of: "−", with: "-").prefix { "-0123456789.".contains($0) })
+    }
+    private func pressureRange() -> String? {
+        readout("vision.fields.legend").components(separatedBy: ": ").dropFirst().first?.components(separatedBy: " pressure").first
+    }
+
+    /// Probe, magnifier, polygon cancellation and locked pressure contours share one step of one scene.
+    func testInstrumentsAgreeOnOneSharedStep() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let adjustment = app.popUpButtons["experimentAdjustment"]
+        adjustment.click(); adjustment.menuItems["Opposite rotation"].click()
+        app.checkBoxes["lab.probe.inspect"].click(); app.buttons["lab.probe.core"].click()
+        waitForText("lab.probe.readout", containing: "cell (89, 127) · step 0")
+        app.checkBoxes["lab.loop.show"].click()
+        app.checkBoxes["vision.polygon.show"].click(); app.buttons["vision.polygon.rectangle"].click()
+        waitForText("vision.polygon.result", containing: "Step 0")
+        XCTAssertLessThan(abs(value(after: "∮ u·dl = ", in: "vision.polygon.result") ?? .infinity), 1,
+                          "Opposite cores cancel: \(readout("vision.polygon.result"))")
+        step(1)
+        app.checkBoxes["vision.fields.show"].click(); app.buttons["vision.fields.quantity.1"].click()
+        waitForText("vision.fields.legend", containing: "Step 1: ")
+        waitForText("vision.fields.legend", containing: "positive solid, negative dashed")
+        app.radioButtons["Lock"].click()
+        waitForText("vision.fields.legend", containing: "Step 1: ")
+        let locked = pressureRange()
+        XCTAssertNotNil(locked)
+        step(3)
+        waitForText("vision.fields.legend", containing: "Step 4: ")
+        XCTAssertEqual(pressureRange(), locked, "A locked pressure scale keeps its range as the field changes")
+        waitForText("vision.polygon.result", containing: "Step 4")
+        waitForText("lab.probe.readout", containing: "cell (89, 127) · step 4")
+        captureLab("v10-shared-step")
+    }
+
+    /// Menu keys and Space drive the experiment on screen; Free Play waits, and a resize meanwhile is applied to it.
+    func testCoveringSessionsHoldFreePlayThroughTransportAndResize() {
+        XCTAssertTrue(app.buttons["Pause simulation"].waitForExistence(timeout: 10))
+        app.buttons["Pause simulation"].click()
+        app.windows["Simulation Controls"].descendants(matching: .any)["vision.view.investigate"].click()
+        app.checkBoxes["lab.grid.show"].click()
+        waitForText("lab.grid.readout", containing: "A/A₀ = 1.000")
+        let held = readout("stepCount")
+        app.checkBoxes["lab.physical.show"].click()
+        waitForText("lab.physical.readout", containing: "0 steps")
+        XCTAssertEqual(app.buttons["transport.restart"].label, "Restart experiment")
+        command(XCUIKeyboardKey.rightArrow.rawValue)
+        waitForText("lab.physical.readout", containing: "1 step ·")
+        command("p")
+        waitForText("lab.physical.readout", containing: "Finished at the verified end time", timeout: 60)
+        XCTAssertFalse(app.buttons["transport.pause"].isEnabled || app.buttons["transport.step"].isEnabled, "A finished run offers only Restart")
+        command("r")
+        waitForText("lab.physical.readout", containing: "0 steps")
+        app.checkBoxes["lab.physical.show"].click()
+        XCTAssertEqual(readout("stepCount"), held, "The physical transport never touched Free Play")
+        app.buttons["vision.prescribed.open"].click()
+        waitForText("vision.prescribed.roots", containing: "centre")
+        command(XCUIKeyboardKey.rightArrow.rawValue)
+        waitForText("vision.prescribed.clock", containing: "0.0083")
+        let canvas = app.windows["FluidDynamicsMetalOSX"], before = canvas.frame.size
+        let corner = canvas.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.2, thenDragTo: corner.withOffset(CGVector(dx: -90, dy: -60)))
+        XCTAssertNotEqual(canvas.frame.size, before, "The window must actually resize")
+        app.buttons["vision.prescribed.close"].click()
+        XCTAssertEqual(readout("stepCount"), held)
+        waitForText("vision.input.notice", containing: "Grid resized to")
+        waitForText("lab.grid.readout", containing: "A/A₀ = 1.000")
+        step(1)
+        captureLab("v10-covered-resize")
+    }
+
+    func testBackgroundHoldsThePausedInvestigation() {
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        app.checkBoxes["lab.probe.inspect"].click(); app.buttons["lab.probe.core"].click()
+        step(2)
+        waitForText("lab.probe.readout", containing: "cell (89, 127) · step 2")
+        let reading = readout("lab.probe.readout")
+        app.typeKey("h", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(app.windows["Simulation Controls"].waitForExistence(timeout: 5))
+        XCTAssertEqual(readout("stepCount"), "Step 2")
+        XCTAssertEqual(readout("lab.probe.readout"), reading, "The reading survives the background unchanged")
+        step(1)
+        waitForText("lab.probe.readout", containing: "step 3")
+    }
+
+    /// A narrow panel wraps the instruments instead of clipping them, and Tab reaches them.
+    func testConstrainedPanelKeepsInstrumentsReachable() {
+        app.terminate()
+        app = XCUIApplication()
+        app.launchArguments = ["--fluid3d-test-visible-width=256"]
+        app.launch()
+        XCTAssertTrue(app.popUpButtons["experimentSelector"].waitForExistence(timeout: 10))
+        command("3")
+        let panel = app.windows["Simulation Controls"]
+        XCTAssertLessThanOrEqual(panel.frame.width, 260)
+        for id in ["transport.pause", "transport.step", "transport.restart"] { XCTAssertTrue(app.buttons[id].isHittable, id) }
+        for name in ["explore", "learn", "investigate"] {
+            let view = panel.descendants(matching: .any)["vision.view." + name]
+            XCTAssertTrue(view.isHittable && panel.frame.contains(view.frame), "\(name) must fit the narrow panel")
+        }
+        let scroll = panel.scrollViews.firstMatch
+        for id in ["lab.probe.inspect", "lab.grid.show", "lab.loop.show"] {
+            let control = app.checkBoxes[id]
+            reveal(control, in: scroll)
+            XCTAssertTrue(control.frame.minX >= panel.frame.minX && control.frame.maxX <= panel.frame.maxX, "\(id) is clipped")
+            control.click()
+            XCTAssertEqual(control.value as? Int, 1, id)
+        }
+        XCTAssertEqual(readout("stepCount"), "Step 0")
+        captureLab("v10-narrow-panel")
+    }
+
     private func command(_ key: String) {
         app.activate()
         app.typeKey(key, modifierFlags: .command)

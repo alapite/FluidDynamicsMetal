@@ -621,7 +621,8 @@ struct SimulationState {
     /// whether the size actually changed: a display-only change (same grid) changes nothing.
     @discardableResult mutating func gridDidChange(_ geometry: GridGeometry2D) -> Bool {
         guard geometry != grid else { return false }
-        let toolsShown = showsGrid || showsPaths || showsLoop || showsProbe
+        // The switches, not `showsGrid` and friends: a session covering Free Play hides the tools without turning them off.
+        let toolsShown = shape.showsGrid || paths.showsStreamline || paths.showsTrail || paths.showsStreak || loop.shows || lab.isInspecting
         adoptGrid(geometry)
         history.reset()
         if loop.polygon != nil { loop.polygon = PolygonLoop() }
@@ -663,9 +664,16 @@ struct SimulationState {
         }
         return complete ? "Experiment complete. Restart to compare." : "Step \(stepCount)"
     }
-    var transportPaused: Bool { prescribed.shows ? !prescribed.running : userPaused }
-    var transportFinished: Bool { prescribed.shows ? prescribed.finished || prescribed.diffusionSteps>0 : complete }
-    var transportCanStep: Bool { prescribed.shows ? !prescribed.running && !transportFinished && !inactive : canStep }
+    // The transport acts on the session on screen, never on a Free Play fluid hidden behind it.
+    var transportPaused: Bool { prescribed.shows ? !prescribed.running : showsPhysical ? !physical.running : userPaused }
+    var transportFinished: Bool {
+        prescribed.shows ? prescribed.finished || prescribed.diffusionSteps>0 : showsPhysical ? physical.finished : complete
+    }
+    var transportCanStep: Bool {
+        prescribed.shows || showsPhysical ? transportPaused && !transportFinished && !inactive : canStep
+    }
+    /// Restart empties Free Play only when Free Play itself is on screen.
+    var transportResetsFluid: Bool { mode == .freePlay && !prescribed.shows && !showsPhysical }
     mutating func nextField() {
         guard !mode.is3D else { return }
         selectField(DisplayField(rawValue: (field.rawValue + 1) % DisplayField.allCases.count)!)
@@ -750,7 +758,7 @@ struct SimulationState {
         playback = PlaybackClock()
         paths = PathLab(); paths.resetSeed(for: mode.experiment, geometry: grid); projection = ProjectionLab()
         let wide = comparison.wide; comparison = ComparisonLab(); comparison.wide = wide
-        physical = PhysicalLab()
+        physical = PhysicalLab(after: physical)
         prescribed = PrescribedLab()
         if let lesson = mode.experiment {
             adjustment = lesson.defaultAdjustment; tuning = .lesson
@@ -777,11 +785,12 @@ struct SimulationState {
             setInputOwner(.brush)
         } else {
             let experiment = physical.experiment
-            physical = PhysicalLab(); physical.choose(experiment)
+            // Keep counting: a sample still in flight must not match a session opened later.
+            physical = PhysicalLab(after: physical); physical.choose(experiment)
             settleInputOwner()
         }
     }
-    mutating func failPhysical(_ reason: String) { physical = PhysicalLab(); physical.failure = reason }
+    mutating func failPhysical(_ reason: String) { physical = PhysicalLab(after: physical); physical.failure = reason }
     mutating func choosePhysicalExperiment(_ value: PhysicalExperiment) { guard showsPhysical else { return }; physical.choose(value) }
     mutating func choosePhysicalViscosity(_ index: Int) { guard showsPhysical else { return }; physical.chooseViscosity(index) }
     mutating func choosePhysicalResolution(_ index: Int) { guard showsPhysical else { return }; physical.chooseResolution(index) }

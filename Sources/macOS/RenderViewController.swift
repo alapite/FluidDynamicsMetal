@@ -601,10 +601,10 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         if menuItem.action == #selector(toggleControlsPanel(_:)) {
             menuItem.title = controlsPanel?.isVisible == true ? "Hide Simulation Controls" : "Show Simulation Controls"
         }
-        if menuItem.action == #selector(singleStep(_:)) { return !modeTransitionInProgress && renderer.state.canStep }
+        if menuItem.action == #selector(singleStep(_:)) { return !modeTransitionInProgress && renderer.state.transportCanStep }
         if menuItem.action == #selector(togglePause(_:)) {
             menuItem.title = pauseButton.title
-            return !modeTransitionInProgress && !renderer.state.complete
+            return !modeTransitionInProgress && !renderer.state.transportFinished
         }
         if menuItem.action == #selector(restart(_:)) { menuItem.title = restartButton.title }
         if menuItem.action == #selector(selectExperimentMenu(_:)) {
@@ -1727,7 +1727,7 @@ class RenderViewController: NSViewController, NSWindowDelegate, NSMenuDelegate, 
         stepButton.isEnabled = !modeTransitionInProgress && state.transportCanStep
         experimentSelector.isEnabled = !modeTransitionInProgress
         restartButton.isEnabled = !modeTransitionInProgress
-        restartButton.title = state.mode == .freePlay && !state.prescribed.shows ? "Reset fluid" : "Restart experiment"
+        restartButton.title = state.transportResetsFluid ? "Reset fluid" : "Restart experiment"
         restartButton.setAccessibilityLabel(restartButton.title)
     }
 

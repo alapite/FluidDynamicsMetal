@@ -157,6 +157,10 @@ struct PhysicalLab: Equatable, Sendable {
     var failure: String?
     static let historyLimit = 240
 
+    init() {}
+    /// A closed lab whose generation continues from `previous`.
+    init(after previous: PhysicalLab) { generation = previous.generation &+ 1 }
+
     var nu: Double { experiment.viscosities[viscosityIndex] }
     var cells: Int { experiment.resolutions[resolutionIndex] }
     var endTime: Double { experiment.endTime(nu: nu) }

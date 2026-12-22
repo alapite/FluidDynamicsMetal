@@ -514,4 +514,47 @@ final class VisionWorkspaceTests: XCTestCase {
         var lesson = SimulationState(); lesson.selectMode(.experiment(.advection)); lesson.finishReset()
         XCTAssertEqual(lesson.mode.lessonStepLimit, SimulationState.lessonSteps)
     }
+
+    // MARK: V10 — sessions over Free Play
+
+    func testTransportDescribesTheSessionOnScreen() {
+        var state = SimulationState(); state.finishReset(); state.togglePause()
+        XCTAssertTrue(state.transportPaused && state.transportCanStep && state.transportResetsFluid)
+        state.setPhysicalShown(true)
+        XCTAssertTrue(state.transportPaused && state.transportCanStep, "An idle experiment can run or step")
+        XCTAssertFalse(state.transportResetsFluid, "Restart must not promise to empty the hidden fluid")
+        state.setPhysicalRunning(true)
+        XCTAssertFalse(state.transportPaused || state.transportCanStep)
+        XCTAssertTrue(state.userPaused, "Free Play stays paused underneath")
+        var end = PhysicalSample(); end.finished = true
+        XCTAssertTrue(state.acceptPhysical(end, generation: state.physical.generation))
+        XCTAssertTrue(state.transportFinished && state.transportPaused && !state.transportCanStep)
+        state.setPhysicalShown(false)
+        XCTAssertTrue(state.transportPaused && state.transportCanStep && !state.transportFinished && state.transportResetsFluid)
+    }
+
+    func testPhysicalGenerationsNeverRepeatAcrossReopening() {
+        var state = SimulationState(); state.finishReset()
+        var seen = Set<UInt64>()
+        for _ in 0..<5 {
+            state.setPhysicalShown(true)
+            XCTAssertTrue(seen.insert(state.physical.generation).inserted, "A reopened experiment reused a generation")
+            state.setPhysicalShown(false)
+            XCTAssertFalse(state.acceptPhysical(PhysicalSample(), generation: state.physical.generation), "A closed experiment accepts nothing")
+        }
+        state.setPhysicalShown(true); let old = state.physical.generation
+        state.selectMode(.experiment(.advection)); state.finishReset()
+        state.selectMode(.freePlay); state.finishReset(); state.setPhysicalShown(true)
+        XCTAssertGreaterThan(state.physical.generation, old)
+    }
+
+    func testResizeUnderAPhysicalExperimentStillExplainsTheTools() {
+        var state = SimulationState(); state.finishReset()
+        state.adoptGrid(GridGeometry2D(width: 320, height: 180)!)
+        state.setGridShown(true); state.setPhysicalShown(true)
+        XCTAssertFalse(state.showsGrid)
+        XCTAssertTrue(state.gridDidChange(GridGeometry2D(width: 180, height: 320)!))
+        state.setPhysicalShown(false)
+        XCTAssertTrue(state.showsGrid && state.toolNotice?.hasPrefix("Grid resized to") == true)
+    }
 }

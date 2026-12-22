@@ -112,7 +112,7 @@ final class LabPanelView: UIStackView {
                 guard let toggle else { return }
                 self?.perform?(.toggle(id, toggle.isOn))
             }, for: .valueChanged)
-            let row = UIStackView(arrangedSubviews: [name, toggle]); row.alignment = .center; row.spacing = 8
+            let row = UIStackView(arrangedSubviews: [name, toggle]); row.keepSwitchWhole(toggle)
             row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             return row
         case .choice(let id, let label, let titles, _, let compact):
@@ -227,4 +227,17 @@ final class LabPlotView: UIStackView {
 
 private extension UIFont {
     func withWeight(_ weight: UIFont.Weight) -> UIFont { UIFont.systemFont(ofSize: pointSize, weight: weight) }
+}
+
+extension UIStackView {
+    /// Lays out a label and its switch: a long label wraps instead of squeezing the switch, whose artwork extends 2 pt
+    /// past its alignment rectangle.
+    func keepSwitchWhole(_ toggle: UISwitch) {
+        alignment = .center; spacing = 8
+        toggle.setContentCompressionResistancePriority(.required, for: .horizontal)
+        toggle.setContentHuggingPriority(.required, for: .horizontal)
+        isLayoutMarginsRelativeArrangement = true
+        directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 2)
+        insetsLayoutMarginsFromSafeArea = false
+    }
 }
